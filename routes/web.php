@@ -51,3 +51,6 @@ Route::get('/curator/students/{user}/edit', [App\Http\Controllers\Curator\Studen
 Route::put('/curator/students/{user}', [App\Http\Controllers\Curator\StudentProfileController::class, 'update'])
     ->middleware('auth')
     ->name('curator.students.update');
+
+// Таблица раписаний экзаменов и дифференцированных зачётов
+Route::get('/schedules/schedule', [App\Http\Controllers\ScheduleController::class, 'index']);
