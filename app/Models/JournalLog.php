@@ -9,23 +9,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class JournalLog extends Model
 {
     use HasFactory;
+        public const UPDATED_AT = null;
 
-    public const UPDATED_AT = null;
-
-    protected $fillable = [
-        'journal_record_id',
-        'changed_by',
+       protected $fillable = [
+        'user_id',
+        'record_id',
         'action',
-        'reason',
     ];
 
     public function journalRecord(): BelongsTo
     {
-        return $this->belongsTo(JournalRecord::class);
+        return $this->belongsTo(JournalRecord::class, 'record_id');
     }
 
     public function changedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'changed_by');
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

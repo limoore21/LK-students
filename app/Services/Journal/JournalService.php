@@ -45,10 +45,9 @@ class JournalService
             if ($statusId === null) {
                 if ($existing !== null) {
                     JournalLog::create([
-                        'journal_record_id' => $existing->id,
-                        'changed_by' => $actor->id,
-                        'action' => 'deleted',
-                        'reason' => $reason,
+                        'record_id' => $existing->id, // или $record->id при создании
+                        'user_id' => $actor->id,
+                        'action' => 'deleted', // или 'updated' / 'created'
                     ]);
 
                     $existing->delete();
@@ -67,10 +66,9 @@ class JournalService
                 ]);
 
                 JournalLog::create([
-                    'journal_record_id' => $existing->id,
-                    'changed_by' => $actor->id,
-                    'action' => 'updated',
-                    'reason' => $reason,
+                    'record_id' => $existing->id, // или $record->id при создании
+                    'user_id' => $actor->id,
+                    'action' => 'deleted', // или 'updated' / 'created'
                 ]);
 
                 return $existing->fresh();
@@ -88,10 +86,9 @@ class JournalService
             ]);
 
             JournalLog::create([
-                'journal_record_id' => $record->id,
-                'changed_by' => $actor->id,
+                'record_id' => $record->id,
+                'user_id' => $actor->id,
                 'action' => 'created',
-                'reason' => $reason,
             ]);
 
             return $record;
