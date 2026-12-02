@@ -6,6 +6,7 @@ use App\Http\Requests\StoreJournalAttendanceRequest;
 use App\Models\Group;
 use App\Models\JournalRecord;
 use App\Models\Status;
+use App\Models\User;
 use App\Services\Journal\JournalService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -25,10 +26,21 @@ class JournalController extends Controller
             ? Carbon::parse($request->string('week')->toString())->startOfWeek()
             : now()->startOfWeek();
 
-        $weekEnd = $weekStart->copy()->endOfWeek();
+        $weekEnd = $weekStart->copy()->addDays(5); // Понедельник — Суббота
+
+        $days = collect(range(0, 5))->map(
+            fn (int $offset) => $weekStart->copy()->addDays($offset)
+        );
 
         $groups = Group::query()->orderBy('name')->get();
         $selectedGroupId = $request->integer('group_id') ?: $groups->first()?->id;
+
+        $cadets = $selectedGroupId
+            ? User::query()
+                ->whereHas('studentProfile', fn ($q) => $q->where('group_id', $selectedGroupId))
+                ->orderBy('name')
+                ->get()
+            : collect();
 
         $statuses = Status::query()->orderBy('id')->get();
 
@@ -38,13 +50,45 @@ class JournalController extends Controller
             ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
             ->get();
 
+        // Быстрый поиск отметки по ключу: "userId_Y-m-d_lessonNumber"
+        $recordsMap = $records->keyBy(
+            fn (JournalRecord $r) => "{$r->user_id}_{$r->date->toDateString()}_{$r->lesson_number}"
+        );
+
+        // Итоги по каждому курсанту
+        $cadetTotals = [];
+        foreach ($cadets as $cadet) {
+            $cadetRecords = $records->where('user_id', $cadet->id);
+            $excused = $cadetRecords->filter(fn ($r) => $r->status?->is_excused === true)->count();
+            $unexcused = $cadetRecords->filter(fn ($r) => $r->status?->is_excused === false)->count();
+
+            $cadetTotals[$cadet->id] = [
+                'total' => $cadetRecords->count(),
+                'excused' => $excused,
+                'unexcused' => $unexcused,
+            ];
+        }
+
+        // Общие итоги за неделю по кодам статусов
+        $weeklySummary = [
+            'Н' => $records->filter(fn ($r) => $r->status?->code === 'Н')->count(),
+            'Б' => $records->filter(fn ($r) => $r->status?->code === 'Б')->count(),
+            'Р' => $records->filter(fn ($r) => $r->status?->code === 'Р')->count(),
+            'П' => $records->filter(fn ($r) => $r->status?->code === 'П')->count(),
+            'excused' => $records->filter(fn ($r) => $r->status?->is_excused === true)->count(),
+        ];
+
         return view('journal.index', [
             'weekStart' => $weekStart,
             'weekEnd' => $weekEnd,
+            'days' => $days,
             'groups' => $groups,
             'selectedGroupId' => $selectedGroupId,
+            'cadets' => $cadets,
             'statuses' => $statuses,
-            'records' => $records,
+            'recordsMap' => $recordsMap,
+            'cadetTotals' => $cadetTotals,
+            'weeklySummary' => $weeklySummary,
         ]);
     }
 

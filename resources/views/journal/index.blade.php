@@ -1,23 +1,23 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Электронный старшинский журнал
+            Посещение и успеваемость курсантов за неделю
         </h2>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="py-6">
+        <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             @if (session('status'))
-                <div class="p-4 bg-green-100 text-green-800 rounded-lg">
+                <div class="p-3 bg-green-100 text-green-800 rounded-lg text-sm">
                     {{ session('status') }}
                 </div>
             @endif
 
-            <div class="bg-white p-6 rounded-lg shadow">
+            <div class="bg-white p-4 rounded-lg shadow">
                 <form method="GET" action="{{ route('journal.index') }}" class="flex flex-wrap gap-4 items-end">
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Группа</label>
-                        <select name="group_id" class="mt-1 rounded-md border-gray-300">
+                        <select name="group_id" class="mt-1 rounded-md border-gray-300 text-sm">
                             @forelse ($groups as $group)
                                 <option value="{{ $group->id }}" @selected($selectedGroupId === $group->id)>
                                     {{ $group->name }}
@@ -29,47 +29,109 @@
                     </div>
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700">Неделя (дата)</label>
-                        <input type="date" name="week" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border-gray-300">
+                        <label class="block text-sm font-medium text-gray-700">Неделя</label>
+                        <input type="date" name="week" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border-gray-300 text-sm">
                     </div>
 
-                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
                         Показать
                     </button>
                 </form>
             </div>
 
-            <div class="bg-white p-6 rounded-lg shadow">
-                <h3 class="text-lg font-medium mb-4">
-                    Записи за неделю: {{ $weekStart->format('d.m.Y') }} — {{ $weekEnd->format('d.m.Y') }}
-                </h3>
+            <div class="bg-white p-4 rounded-lg shadow overflow-x-auto">
+                <div class="text-sm font-medium text-gray-700 mb-3">
+                    Неделя: {{ $weekStart->format('d.m.Y') }} — {{ $weekEnd->format('d.m.Y') }}
+                </div>
 
-                @if ($records->isEmpty())
-                    <p class="text-gray-500">За эту неделю отметок об отсутствии нет (все присутствуют).</p>
+                @if ($cadets->isEmpty())
+                    <p class="text-gray-500 text-sm">В выбранной группе пока нет курсантов.</p>
                 @else
-                    <table class="min-w-full divide-y divide-gray-200 text-sm">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-4 py-2 text-left">Дата</th>
-                                <th class="px-4 py-2 text-left">Пара</th>
-                                <th class="px-4 py-2 text-left">Курсант</th>
-                                <th class="px-4 py-2 text-left">Предмет</th>
-                                <th class="px-4 py-2 text-left">Статус</th>
+                    <table class="min-w-full border-collapse border border-gray-400 text-xs">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th rowspan="2" class="border border-gray-400 px-2 py-1 text-center">№</th>
+                                <th rowspan="2" class="border border-gray-400 px-2 py-1 text-left min-w-[160px]">Курсант</th>
+                                @foreach ($days as $day)
+                                    <th colspan="6" class="border border-gray-400 px-1 py-1 text-center uppercase">
+                                        {{ $day->translatedFormat('l') }}<br>
+                                        <span class="font-normal text-gray-600">{{ $day->format('d.m') }}</span>
+                                    </th>
+                                @endforeach
+                                <th rowspan="2" class="border border-gray-400 px-2 py-1 text-center">Всего</th>
+                                <th rowspan="2" class="border border-gray-400 px-2 py-1 text-center">Уваж.</th>
+                                <th rowspan="2" class="border border-gray-400 px-2 py-1 text-center">Неуваж.</th>
+                            </tr>
+                            <tr class="bg-gray-50">
+                                @foreach ($days as $day)
+                                    @for ($lesson = 1; $lesson <= 6; $lesson++)
+                                        <th class="border border-gray-400 px-1 py-1 text-center w-10">{{ $lesson }}</th>
+                                    @endfor
+                                @endforeach
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-200">
-                            @foreach ($records as $record)
-                                <tr>
-                                    <td class="px-4 py-2">{{ $record->date?->format('d.m.Y') }}</td>
-                                    <td class="px-4 py-2">{{ $record->lesson_number }}</td>
-                                    <td class="px-4 py-2">{{ $record->user?->name ?? '—' }}</td>
-                                    <td class="px-4 py-2">{{ $record->subject_name }}</td>
-                                    <td class="px-4 py-2 font-semibold">{{ $record->status?->code ?? '—' }}</td>
+                        <tbody>
+                            @foreach ($cadets as $index => $cadet)
+                                <tr class="hover:bg-gray-50">
+                                    <td class="border border-gray-400 px-2 py-1 text-center">{{ $index + 1 }}</td>
+                                    <td class="border border-gray-400 px-2 py-1 font-medium whitespace-nowrap">{{ $cadet->name }}</td>
+
+                                    @foreach ($days as $day)
+                                        @php $dateStr = $day->toDateString(); @endphp
+                                        @for ($lesson = 1; $lesson <= 6; $lesson++)
+                                            @php
+                                                $record = $recordsMap->get("{$cadet->id}_{$dateStr}_{$lesson}");
+                                            @endphp
+                                            <td class="border border-gray-400 p-0 text-center">
+                                                <form method="POST" action="{{ route('journal.attendance.store') }}">
+                                                    @csrf
+                                                    <input type="hidden" name="user_id" value="{{ $cadet->id }}">
+                                                    <input type="hidden" name="group_id" value="{{ $selectedGroupId }}">
+                                                    <input type="hidden" name="date" value="{{ $dateStr }}">
+                                                    <input type="hidden" name="lesson_number" value="{{ $lesson }}">
+                                                    <input type="hidden" name="subject_name" value="Занятие {{ $lesson }}">
+                                                    <select
+                                                        name="status_id"
+                                                        onchange="this.form.submit()"
+                                                        class="w-full border-0 bg-transparent text-center text-xs py-1 px-0 focus:ring-0"
+                                                    >
+                                                        <option value=""></option>
+                                                        @foreach ($statuses as $status)
+                                                            <option value="{{ $status->id }}" @selected($record?->status_id === $status->id)>
+                                                                {{ $status->code }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </form>
+                                            </td>
+                                        @endfor
+                                    @endforeach
+
+                                    <td class="border border-gray-400 px-2 py-1 text-center font-semibold">
+                                        {{ $cadetTotals[$cadet->id]['total'] ?? 0 }}
+                                    </td>
+                                    <td class="border border-gray-400 px-2 py-1 text-center text-green-700">
+                                        {{ $cadetTotals[$cadet->id]['excused'] ?? 0 }}
+                                    </td>
+                                    <td class="border border-gray-400 px-2 py-1 text-center text-red-700 font-semibold">
+                                        {{ $cadetTotals[$cadet->id]['unexcused'] ?? 0 }}
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 @endif
+            </div>
+
+            <div class="bg-white p-4 rounded-lg shadow text-sm">
+                <h3 class="font-semibold mb-2">ИТОГИ ЗА НЕДЕЛЮ</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div>Наряд (Н): <strong>{{ $weeklySummary['Н'] }}</strong></div>
+                    <div>Болезнь (Б): <strong>{{ $weeklySummary['Б'] }}</strong></div>
+                    <div>Рапорт (Р): <strong>{{ $weeklySummary['Р'] }}</strong></div>
+                    <div>Прогул (П): <strong class="text-red-600">{{ $weeklySummary['П'] }}</strong></div>
+                    <div>Всего уваж.: <strong class="text-green-700">{{ $weeklySummary['excused'] }}</strong></div>
+                </div>
             </div>
         </div>
     </div>
