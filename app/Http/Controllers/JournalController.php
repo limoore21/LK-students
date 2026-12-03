@@ -37,7 +37,9 @@ class JournalController extends Controller
 
         $cadets = $selectedGroupId
             ? User::query()
-                ->whereHas('studentProfile', fn ($q) => $q->where('group_id', $selectedGroupId))
+                ->whereIn('id', \App\Models\StudentProfile::query()
+                    ->where('group_id', $selectedGroupId)
+                    ->select('user_id'))
                 ->orderBy('name')
                 ->get()
             : collect();
