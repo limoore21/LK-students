@@ -46,3 +46,6 @@ Route::middleware(['auth'])->group(function () {
     });
 
 });
+
+Route::middleware('web')
+    ->group(base_path('routes/journal-grades.php'));
