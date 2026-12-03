@@ -21,11 +21,12 @@ class SurveyAndSuggestionsTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_add_appeal_poll(): void {
-        $user = User::factory()->create();
+    //public function test_add_appeal_poll(): void {
+    //    $user = User::factory()->create();
 
+    //    $response = $this
         
-    }
+    //}
 
     // public function test_add_appeal_post(): void {
 
