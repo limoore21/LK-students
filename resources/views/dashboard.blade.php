@@ -40,6 +40,12 @@
                         </a>
                     @endif
 
+                    {{-- 5. МОИ ЗАЯВКИ (Твоя новая карточка) --}}
+                    <a href="{{ route('student.requests.index') }}" class="block p-6 bg-green-50 rounded-lg hover:bg-green-100 transition border border-green-200">
+                        <h4 class="font-semibold text-lg mb-2">Мои заявки</h4>
+                        <p class="text-sm text-gray-600">Заказ справок и отслеживание статуса</p>
+                    </a>
+
                 </div>
             </div>
         </div>
