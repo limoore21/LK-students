@@ -1,12 +1,14 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                {{ __('Заказ справки') }}
-            </h2>
-            <a href="{{ route('student.requests.index') }}" class="text-gray-600 hover:text-gray-900 text-sm font-medium">
-                &larr; Назад к моим заявкам
-            </a>
+            <div class="flex items-center gap-4">
+                <a href="{{ route('student.requests.index') }}" class="text-gray-500 hover:text-gray-700 text-sm font-medium">
+                    &larr; Назад к моим заявкам
+                </a>
+                <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                    {{ __('Заказ справки') }}
+                </h2>
+            </div>
         </div>
     </x-slot>
 
@@ -90,11 +92,11 @@
                             @error('comment') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
                         </div>
 
-                        <div class="flex items-center gap-4">
-                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded focus:outline-none focus:shadow-outline">
+                        {{-- Кнопки внизу --}}
+                        <div class="flex justify-end mt-6">
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-8 rounded focus:outline-none focus:shadow-outline">
                                 Отправить заявку
                             </button>
-                            <a href="{{ route('student.requests.index') }}" class="text-gray-500 hover:text-gray-800">Отмена</a>
                         </div>
                     </form>
 
