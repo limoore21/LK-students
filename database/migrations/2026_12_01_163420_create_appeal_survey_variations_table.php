@@ -8,10 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('poll_variations', function (Blueprint $table) {
+        Schema::create('appeal_survey_variations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('appeal_poll_id')->constrained('appeal_polls')->cascadeOnDelete();
-            $table->string('content', 255);
+            $table->foreignId('appeal_survey_id')->constrained('appeal_surveys')->cascadeOnDelete();
+            $table->string('content', 100);
             // $table->timestamps();
         });
     }

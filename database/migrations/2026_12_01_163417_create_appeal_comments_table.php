@@ -8,9 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('comments', function (Blueprint $table) {
+        Schema::create('appeal_comments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('appeal_post_id')->constrained('appeal_posts')->cascadeOnDelete();
+            $table->foreignId('appeal_suggestion_id')->constrained('appeal_suggestions')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->text('content');
             $table->timestamps();

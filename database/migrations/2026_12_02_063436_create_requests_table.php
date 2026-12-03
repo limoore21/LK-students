@@ -30,8 +30,10 @@ return new class extends Migration
             $table->index('status');
         });
 
-
-        DB::statement('ALTER TABLE requests ADD CONSTRAINT requests_quantity_check CHECK (quantity BETWEEN 1 AND 5)');
+        // Вот эту хуйню пожалуйста исправьте 
+        if (DB::getDriverName() != 'sqlite') {
+            DB::statement('ALTER TABLE requests ADD CONSTRAINT requests_quantity_check CHECK (quantity BETWEEN 1 AND 5)');
+        }
     }
 
     public function down(): void
