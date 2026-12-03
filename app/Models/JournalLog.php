@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class JournalLog extends Model
 {
     use HasFactory;
-        public const UPDATED_AT = null;
+
+    public const UPDATED_AT = null;
 
     protected $fillable = [
         'user_id',
@@ -17,6 +18,9 @@ class JournalLog extends Model
         'action',
         'old_status',
         'new_status',
+        'cadet_name',
+        'record_date',
+        'lesson_number',
     ];
 
     public function journalRecord(): BelongsTo

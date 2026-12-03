@@ -31,7 +31,7 @@ return new class extends Migration
         });
 
 
-        DB::statement('ALTER TABLE requests ADD CONSTRAINT requests_quantity_check CHECK (quantity BETWEEN 1 AND 5)');
+        // DB::statement('ALTER TABLE requests ADD CONSTRAINT requests_quantity_check CHECK (quantity BETWEEN 1 AND 5)');
     }
 
     public function down(): void

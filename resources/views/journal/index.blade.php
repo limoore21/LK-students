@@ -93,7 +93,7 @@
                                                     <select
                                                         name="status_id"
                                                         onchange="this.form.submit()"
-                                                        class="w-full border-0 bg-transparent text-center text-xs py-1 px-0 focus:ring-0"
+                                                        class="w-full border-0 bg-transparent bg-none appearance-none text-center text-xs py-1 px-0 focus:ring-0 cursor-pointer"
                                                     >
                                                         <option value=""></option>
                                                         @foreach ($statuses as $status)
@@ -154,9 +154,10 @@
                                 <tr>
                                     <td class="px-3 py-2">{{ $log->created_at?->format('d.m.Y H:i') }}</td>
                                     <td class="px-3 py-2">{{ $log->changedBy?->name ?? '—' }}</td>
-                                    <td class="px-3 py-2">{{ $log->journalRecord?->user?->name ?? '—' }}</td>
+                                    <td class="px-3 py-2">{{ $log->cadet_name ?? $log->journalRecord?->user?->name ?? '—' }}</td>
                                     <td class="px-3 py-2">
-                                        {{ $log->journalRecord?->date?->format('d.m') }} / {{ $log->journalRecord?->lesson_number }} пара
+                                        {{ $log->record_date ? \Carbon\Carbon::parse($log->record_date)->format('d.m') : $log->journalRecord?->date?->format('d.m') }} / {{ $log->lesson_number ?? $log->journalRecord?->lesson_number }} пара
+                                    
                                     <td class="px-3 py-2 font-medium">
                                         @if ($log->action === 'created')
                                             Добавлено: {{ $log->new_status ?? '—' }}

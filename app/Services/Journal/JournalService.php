@@ -35,6 +35,8 @@ class JournalService
             $statusId,
             $documentId,
         ) {
+            $cadetName = User::find($cadetId)?->name;
+
             $existing = JournalRecord::query()
                 ->with('status')
                 ->where('user_id', $cadetId)
@@ -53,6 +55,9 @@ class JournalService
                         'action' => 'deleted',
                         'old_status' => $oldName,
                         'new_status' => 'Присутствует',
+                        'cadet_name' => $cadetName,
+                        'record_date' => $date,
+                        'lesson_number' => $lessonNumber,
                     ]);
 
                     $existing->delete();
@@ -80,6 +85,9 @@ class JournalService
                     'action' => 'updated',
                     'old_status' => $oldName,
                     'new_status' => $newName,
+                    'cadet_name' => $cadetName,
+                    'record_date' => $date,
+                    'lesson_number' => $lessonNumber,
                 ]);
 
                 return $existing->fresh();
@@ -102,6 +110,9 @@ class JournalService
                 'action' => 'created',
                 'old_status' => 'Присутствует',
                 'new_status' => $newName,
+                'cadet_name' => $cadetName,
+                'record_date' => $date,
+                'lesson_number' => $lessonNumber,
             ]);
 
             return $record;

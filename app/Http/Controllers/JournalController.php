@@ -81,11 +81,13 @@ class JournalController extends Controller
             'excused' => $records->filter(fn ($r) => $r->status?->is_excused === true)->count(),
         ];
 
-        $logs = JournalLog::query()
+                $logs = JournalLog::query()
             ->with(['changedBy', 'journalRecord.user', 'journalRecord.status'])
-            ->whereHas('journalRecord', function ($q) use ($selectedGroupId, $weekStart, $weekEnd) {
-                $q->when($selectedGroupId, fn ($sub) => $sub->where('group_id', $selectedGroupId))
-                  ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()]);
+            ->where(function ($query) use ($selectedGroupId, $weekStart, $weekEnd) {
+                $query->whereHas('journalRecord', function ($q) use ($selectedGroupId, $weekStart, $weekEnd) {
+                    $q->when($selectedGroupId, fn ($sub) => $sub->where('group_id', $selectedGroupId))
+                      ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()]);
+                })->orWhereNull('record_id');
             })
             ->latest('created_at')
             ->limit(30)
