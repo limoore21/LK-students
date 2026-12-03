@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('appeal_poll_id')->constrained('appeal_polls')->cascadeOnDelete();
             $table->string('content', 255);
-            $table->timestamps();
+            // $table->timestamps();
         });
     }
 

@@ -12,6 +12,7 @@ Route::get('/', function () {
 
 // Роуты авторизации от Breeze (логин, регистрация, сброс пароля)
 require __DIR__.'/auth.php';
+require __DIR__.'/survey-and-suggestions.php';
 
 Route::middleware(['auth'])->group(function () {
 

@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('answer_poll_variant')->constrained('poll_variations')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->timestamps();
+            // $table->timestamps();
             $table->unique(['answer_poll_variant', 'user_id'], 'user_variant_unique');
         });
     }
