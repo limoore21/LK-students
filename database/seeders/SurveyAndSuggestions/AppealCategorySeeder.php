@@ -2,8 +2,7 @@
 
 namespace Database\Seeders\SurveyAndSuggestions;
 
-use App\Models\SurveyAndSuggestions\AppealCategories;
-use App\Models\SurveyAndSuggestions\Category;
+use App\Models\SurveyAndSuggestions\AppealCategory;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -21,6 +20,6 @@ class AppealCategorySeeder extends Seeder
             [ 'name'=> 'Учебный процесс' ],
             [ 'name'=> 'Другое' ],
         ];
-        AppealCategories::insert($categoriesName);
+        AppealCategory::insert($categoriesName);
     }
 }

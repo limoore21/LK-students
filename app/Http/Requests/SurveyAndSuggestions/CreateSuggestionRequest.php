@@ -12,7 +12,7 @@ class CreateSuggestionRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +23,13 @@ class CreateSuggestionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'user_id' => 'required|integer',
+            'title' => 'required|string|min:2|max:100',
+            'content' => 'required|string|min:2',
+            'group_id' => 'nullable|integer',
+            'appeal_category_id' => 'required|integer',
+            'is_anonymously' => 'nullable|boolean',
+            'status' => 'nullable|string',
         ];
     }
 }
