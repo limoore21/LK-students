@@ -4,6 +4,7 @@ namespace App\Services\Journal;
 
 use App\Models\JournalLog;
 use App\Models\JournalRecord;
+use App\Models\Status;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -33,9 +34,9 @@ class JournalService
             $subjectName,
             $statusId,
             $documentId,
-            $reason,
         ) {
             $existing = JournalRecord::query()
+                ->with('status')
                 ->where('user_id', $cadetId)
                 ->where('date', $date)
                 ->where('lesson_number', $lessonNumber)
@@ -44,10 +45,14 @@ class JournalService
             // 1. Снятие отметки (курсант присутствует — клетка должна быть пустой)
             if ($statusId === null) {
                 if ($existing !== null) {
+                    $oldName = $existing->status?->name;
+
                     JournalLog::create([
-                        'record_id' => $existing->id, // или $record->id при создании
+                        'record_id' => $existing->id,
                         'user_id' => $actor->id,
-                        'action' => 'deleted', // или 'updated' / 'created'
+                        'action' => 'deleted',
+                        'old_status' => $oldName,
+                        'new_status' => 'Присутствует',
                     ]);
 
                     $existing->delete();
@@ -56,8 +61,12 @@ class JournalService
                 return null;
             }
 
+            $newName = Status::find($statusId)?->name;
+
             // 2. Обновление существующей отметки
             if ($existing !== null) {
+                $oldName = $existing->status?->name;
+
                 $existing->update([
                     'group_id' => $groupId,
                     'subject_name' => $subjectName,
@@ -66,9 +75,11 @@ class JournalService
                 ]);
 
                 JournalLog::create([
-                    'record_id' => $existing->id, // или $record->id при создании
+                    'record_id' => $existing->id,
                     'user_id' => $actor->id,
-                    'action' => 'deleted', // или 'updated' / 'created'
+                    'action' => 'updated',
+                    'old_status' => $oldName,
+                    'new_status' => $newName,
                 ]);
 
                 return $existing->fresh();
@@ -89,6 +100,8 @@ class JournalService
                 'record_id' => $record->id,
                 'user_id' => $actor->id,
                 'action' => 'created',
+                'old_status' => 'Присутствует',
+                'new_status' => $newName,
             ]);
 
             return $record;

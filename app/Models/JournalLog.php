@@ -11,10 +11,12 @@ class JournalLog extends Model
     use HasFactory;
         public const UPDATED_AT = null;
 
-       protected $fillable = [
+    protected $fillable = [
         'user_id',
         'record_id',
         'action',
+        'old_status',
+        'new_status',
     ];
 
     public function journalRecord(): BelongsTo

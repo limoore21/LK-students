@@ -123,7 +123,7 @@
                 @endif
             </div>
 
-            <div class="bg-white p-4 rounded-lg shadow text-sm">
+                        <div class="bg-white p-4 rounded-lg shadow text-sm">
                 <h3 class="font-semibold mb-2">ИТОГИ ЗА НЕДЕЛЮ</h3>
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     <div>Наряд (Н): <strong>{{ $weeklySummary['Н'] }}</strong></div>
@@ -132,6 +132,47 @@
                     <div>Прогул (П): <strong class="text-red-600">{{ $weeklySummary['П'] }}</strong></div>
                     <div>Всего уваж.: <strong class="text-green-700">{{ $weeklySummary['excused'] }}</strong></div>
                 </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-lg shadow text-sm">
+                <h3 class="font-semibold mb-3">История изменений за неделю</h3>
+                @if ($logs->isEmpty())
+                    <p class="text-gray-500">Изменений за эту неделю пока нет.</p>
+                @else
+                    <table class="min-w-full divide-y divide-gray-200 text-xs">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-3 py-2 text-left">Время</th>
+                                <th class="px-3 py-2 text-left">Кто изменил</th>
+                                <th class="px-3 py-2 text-left">Курсант</th>
+                                <th class="px-3 py-2 text-left">Дата / Пара</th>
+                                <th class="px-3 py-2 text-left">Действие</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            @foreach ($logs as $log)
+                                <tr>
+                                    <td class="px-3 py-2">{{ $log->created_at?->format('d.m.Y H:i') }}</td>
+                                    <td class="px-3 py-2">{{ $log->changedBy?->name ?? '—' }}</td>
+                                    <td class="px-3 py-2">{{ $log->journalRecord?->user?->name ?? '—' }}</td>
+                                    <td class="px-3 py-2">
+                                        {{ $log->journalRecord?->date?->format('d.m') }} / {{ $log->journalRecord?->lesson_number }} пара
+                                    <td class="px-3 py-2 font-medium">
+                                        @if ($log->action === 'created')
+                                            Добавлено: {{ $log->new_status ?? '—' }}
+                                        @elseif ($log->action === 'updated')
+                                            {{ $log->old_status ?? '—' }} → {{ $log->new_status ?? '—' }}
+                                        @elseif ($log->action === 'deleted')
+                                            {{ $log->old_status ?? '—' }} → Присутствует
+                                        @else
+                                            {{ $log->action }}
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
             </div>
         </div>
     </div>

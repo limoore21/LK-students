@@ -29,7 +29,6 @@ class JournalModelsTest extends TestCase
     {
         $this->assertSame(['code', 'name', 'is_excused'], (new Status())->getFillable());
         $this->assertSame(['user_id', 'type', 'file_path', 'start_date', 'end_date', 'status'], (new Document())->getFillable());
-        $this->assertSame(['user_id', 'record_id', 'action'], (new JournalLog())->getFillable());
-        $this->assertSame(['commander_id', 'group_id', 'user_id', 'content', 'signed_at'], (new Remark())->getFillable());
+        $this->assertSame(['user_id', 'record_id', 'action', 'old_status', 'new_status'], (new JournalLog())->getFillable());        $this->assertSame(['commander_id', 'group_id', 'user_id', 'content', 'signed_at'], (new Remark())->getFillable());
     }
 }

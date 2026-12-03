@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use App\Models\JournalLog;
 use App\Http\Requests\StoreJournalAttendanceRequest;
 use App\Models\Group;
 use App\Models\JournalRecord;
@@ -72,6 +72,7 @@ class JournalController extends Controller
         }
 
         // Общие итоги за неделю по кодам статусов
+                // Общие итоги за неделю по кодам статусов
         $weeklySummary = [
             'Н' => $records->filter(fn ($r) => $r->status?->code === 'Н')->count(),
             'Б' => $records->filter(fn ($r) => $r->status?->code === 'Б')->count(),
@@ -79,6 +80,16 @@ class JournalController extends Controller
             'П' => $records->filter(fn ($r) => $r->status?->code === 'П')->count(),
             'excused' => $records->filter(fn ($r) => $r->status?->is_excused === true)->count(),
         ];
+
+        $logs = JournalLog::query()
+            ->with(['changedBy', 'journalRecord.user', 'journalRecord.status'])
+            ->whereHas('journalRecord', function ($q) use ($selectedGroupId, $weekStart, $weekEnd) {
+                $q->when($selectedGroupId, fn ($sub) => $sub->where('group_id', $selectedGroupId))
+                  ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()]);
+            })
+            ->latest('created_at')
+            ->limit(30)
+            ->get();
 
         return view('journal.index', [
             'weekStart' => $weekStart,
@@ -91,6 +102,7 @@ class JournalController extends Controller
             'recordsMap' => $recordsMap,
             'cadetTotals' => $cadetTotals,
             'weeklySummary' => $weeklySummary,
+            'logs' => $logs,
         ]);
     }
 
