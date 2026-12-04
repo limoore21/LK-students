@@ -50,6 +50,7 @@ class JournalTest extends TestCase
     {
         $this->seed(StatusSeeder::class);
         [$group, $cadet] = $this->createGroupWithCadet();
+        /** @var User $sergeant */
         $sergeant = User::factory()->create(['role' => 'sergeant']);
 
         $response = $this->actingAs($sergeant)->get(route('journal.index', [
@@ -64,6 +65,7 @@ class JournalTest extends TestCase
     {
         $this->seed(StatusSeeder::class);
         [$group, $cadet] = $this->createGroupWithCadet();
+        /** @var User $sergeant */
         $sergeant = User::factory()->create(['role' => 'sergeant']);
 
         $statusN = Status::where('code', 'Н')->firstOrFail();
