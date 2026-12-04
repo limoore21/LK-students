@@ -26,4 +26,17 @@ class DocumentService
             'status' => 'pending',
         ]);
     }
+        public function approve(Document $document): Document
+    {
+        $document->update(['status' => 'approved']);
+
+        return $document->fresh();
+    }
+
+    public function reject(Document $document): Document
+    {
+        $document->update(['status' => 'rejected']);
+
+        return $document->fresh();
+    }
 }

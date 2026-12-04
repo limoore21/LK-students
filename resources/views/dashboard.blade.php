@@ -24,6 +24,19 @@
                         <p class="text-sm text-gray-600">Расписание экзаменов и дифференцированных зачётов</p>
                     </a>
 
+                    {{-- 2.5. Старшинский журнал / Справки и рапорты --}}
+                    @if(in_array(Auth::user()->role, ['sergeant', 'curator', 'commander', 'admin'], true))
+                        <a href="{{ route('journal.index') }}" class="block p-6 bg-green-50 rounded-lg hover:bg-green-100 transition border border-green-200">
+                            <h4 class="font-semibold text-lg mb-2">Старшинский журнал</h4>
+                            <p class="text-sm text-gray-600">Посещаемость, справки и рапорты</p>
+                        </a>
+                    @else
+                        <a href="{{ route('journal.documents.index') }}" class="block p-6 bg-green-50 rounded-lg hover:bg-green-100 transition border border-green-200">
+                            <h4 class="font-semibold text-lg mb-2">Справки и рапорты</h4>
+                            <p class="text-sm text-gray-600">Загрузка и статус моих документов</p>
+                        </a>
+                    @endif
+
                     {{-- 3. Панель старшины --}}
                     @if(Auth::user()->role === 'sergeant' || Auth::user()->role === 'admin')
                         <a href="{{ route('sergeant.avatars.index') }}" class="block p-6 bg-purple-50 rounded-lg hover:bg-purple-100 transition border border-purple-200">
