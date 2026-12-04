@@ -95,7 +95,7 @@
 
                 <div class="mt-4">
                     <button type="submit">Сохранить</button>
-                    <a href="">Отмена</a>
+                    <a href="@">Отмена</a>
                 </div>
             </form>
 

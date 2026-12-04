@@ -78,7 +78,7 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Аудитория</th>
                         <td class="px-6 py-4 text-sm">
                             <select name="room_id" required>
-                                <option value=""></option>
+                                <option value="#"></option>
                             </select>
                         </td>
                     </tr>
@@ -95,7 +95,7 @@
 
                 <div class="mt-4">
                     <button type="submit">Добавить</button>
-                    <a href="">Отмена</a>
+                    <a href="@">Отмена</a>
                 </div>
             </form>
 
