@@ -6,17 +6,23 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     */
     public function up(): void
     {
-        Schema::create('appeal_categories', function (Blueprint $table) {
-            $table->id();
-            $table->string('name', 100)->unique();
-            // $table->timestamps();
+        Schema::table('appeal_surveys', function (Blueprint $table) {
+            //
         });
     }
 
+    /**
+     * Reverse the migrations.
+     */
     public function down(): void
     {
-        Schema::dropIfExists('categories');
+        Schema::table('appeal_surveys', function (Blueprint $table) {
+            //
+        });
     }
 };
