@@ -12,7 +12,7 @@ class CreateSurveyRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +23,13 @@ class CreateSurveyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'user_id' => 'required|integer',
+            'title' => 'required|string|min:2|max:100',
+            'content' => 'required|string|min:2',
+            'group_id' => 'nullable|integer',
+            'appeal_category_id' => 'nullable|integer',
+            'is_anonymously' => 'nullable|boolean',
+            'expired_at' => 'nullable|date|after:now'
         ];
     }
 }

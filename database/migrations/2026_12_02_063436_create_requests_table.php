@@ -3,7 +3,6 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -29,9 +28,6 @@ return new class extends Migration
 
             $table->index('status');
         });
-
-
-        DB::statement('ALTER TABLE requests ADD CONSTRAINT requests_quantity_check CHECK (quantity BETWEEN 1 AND 5)');
     }
 
     public function down(): void

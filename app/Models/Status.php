@@ -2,15 +2,29 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Status extends Model
 {
-    protected $table = 'statuses';
+    use HasFactory;
 
     protected $fillable = [
-        'code',       // 'Н', 'У', 'Б'
-        'name',       // 'Неуважительная', 'Уважительная', 'Болезнь'
-        'is_excused', // 1 или 0 (уважительная или нет)
+        'code',
+        'name',
+        'is_excused',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_excused' => 'boolean',
+        ];
+    }
+
+    public function journalRecords(): HasMany
+    {
+        return $this->hasMany(JournalRecord::class);
+    }
 }
