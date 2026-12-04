@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('journal_logs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('record_id')->nullable()->constrained('journal_records')->nullOnDelete();
+            $table->foreignId('record_id')->constrained('journal_records')->cascadeOnDelete();
             $table->string('action');
             $table->timestamp('created_at')->nullable();
         });

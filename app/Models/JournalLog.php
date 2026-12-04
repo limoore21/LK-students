@@ -12,15 +12,12 @@ class JournalLog extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = [
+        protected $fillable = [
         'user_id',
         'record_id',
         'action',
         'old_status',
         'new_status',
-        'cadet_name',
-        'record_date',
-        'lesson_number',
     ];
 
     public function journalRecord(): BelongsTo
