@@ -40,7 +40,7 @@ class JournalService
             $existing = JournalRecord::query()
                 ->with('status')
                 ->where('user_id', $cadetId)
-                ->where('date', $date)
+                ->whereDate('date', $date)
                 ->where('lesson_number', $lessonNumber)
                 ->first();
 
