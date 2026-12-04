@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreAchievementRequest;
+use App\Models\AchievementCategory;
+use App\Models\AchievementLevel;
+use App\Models\Group;
+use App\Models\StudentAchievement;
+use App\Services\Achievements\AchievementService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class AchievementController extends Controller
+{
+    public function __construct(
+        private readonly AchievementService $achievementService
+    ) {
+    }
+
+    public function index(Request $request): View
+    {
+        $status = $request->string('status')->toString();
+
+        $achievements = StudentAchievement::with(['category', 'level'])
+            ->where('user_id', $request->user()->id)
+            ->when(in_array($status, ['draft', 'pending', 'approved', 'rejected']), fn ($q) => $q->where('status', $status))
+            ->latest()
+            ->paginate(10);
+
+        return view('achievements.index', compact('achievements'));
+    }
+
+    public function create(Request $request): View
+    {
+        $categories = AchievementCategory::where('is_active', true)->orderBy('sort_order')->get();
+        $levels = AchievementLevel::where('is_active', true)->orderBy('rank')->get();
+
+        $parentAchievement = $request->filled('resubmit')
+            ? StudentAchievement::where('id', $request->integer('resubmit'))
+                ->where('user_id', $request->user()->id)
+                ->where('status', 'rejected')
+                ->first()
+            : null;
+
+        return view('achievements.create', compact('categories', 'levels', 'parentAchievement'));
+    }
+
+    public function store(StoreAchievementRequest $request): RedirectResponse
+    {
+        $this->achievementService->create(
+            user: $request->user(),
+            data: $request->validated(),
+            document: $request->file('document'),
+        );
+
+        return redirect()->route('achievements.index');
+    }
+
+    public function edit(Request $request, StudentAchievement $achievement): View
+    {
+        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
+
+        $categories = AchievementCategory::where('is_active', true)->orderBy('sort_order')->get();
+        $levels = AchievementLevel::where('is_active', true)->orderBy('rank')->get();
+
+        return view('achievements.edit', compact('achievement', 'categories', 'levels'));
+    }
+
+    public function update(StoreAchievementRequest $request, StudentAchievement $achievement): RedirectResponse
+    {
+        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
+
+        $this->achievementService->updateDraft(
+            achievement: $achievement,
+            user: $request->user(),
+            data: $request->validated(),
+            document: $request->file('document'),
+        );
+
+        return redirect()->route('achievements.index');
+    }
+
+    public function destroy(Request $request, StudentAchievement $achievement): RedirectResponse
+    {
+        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
+
+        $this->achievementService->deleteDraft($achievement);
+
+        return redirect()->route('achievements.index');
+    }
+
+    public function downloadDocument(Request $request, StudentAchievement $achievement): BinaryFileResponse
+    {
+        $user = $request->user();
+        $isOwner = $achievement->user_id === $user->id;
+        $isCurator = $user->role === 'curator'
+            && Group::where('id', $achievement->group_id)->where('curator_id', $user->id)->exists();
+
+        abort_if(!$isOwner && !$isCurator, 403);
+        abort_if(!$achievement->document_path || !Storage::disk('local')->exists($achievement->document_path), 404);
+
+        return response()->file(Storage::disk('local')->path($achievement->document_path), [
+            'Content-Disposition' => 'inline; filename="' . $achievement->document_original_name . '"',
+        ]);
+    }
+}

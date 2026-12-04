@@ -47,4 +47,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Электронный старшинский журнал
     require __DIR__.'/journal.php';
+
+    // Модуль достижений и регалий курсанта
+    require __DIR__.'/achievements.php';
 });
