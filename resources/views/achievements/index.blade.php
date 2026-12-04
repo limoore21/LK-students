@@ -1,0 +1,104 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex justify-between items-center">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                {{ __('Мои достижения') }}
+            </h2>
+            <a href="{{ route('achievements.create') }}"
+               class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 transition">
+                + Добавить достижение
+            </a>
+        </div>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+            
+
+            {{-- Фильтры по статусам --}}
+            <div class="bg-white p-4 shadow-sm sm:rounded-lg flex flex-wrap gap-2">
+                @php
+                    $filters = [
+                        '' => 'Все',
+                        'pending' => 'На проверке',
+                        'approved' => 'Одобренные',
+                        'rejected' => 'Отклонённые',
+                        'draft' => 'Черновики',
+                    ];
+                @endphp
+                @foreach($filters as $key => $label)
+                    <a href="{{ route('achievements.index', $key ? ['status' => $key] : []) }}"
+                       class="px-3 py-1.5 rounded-md text-sm font-medium {{ request('status', '') === $key ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+
+            {{-- Список достижений --}}
+            <div class="space-y-4">
+                @forelse($achievements as $achievement)
+                    <div class="bg-white p-6 shadow-sm sm:rounded-lg border border-gray-100">
+                        <div class="flex flex-col md:flex-row md:justify-between md:items-start gap-4">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    <span class="text-xs font-mono text-gray-500">{{ $achievement->request_number }}</span>
+                                    @if($achievement->status === 'draft')
+                                        <span class="px-2 py-0.5 text-xs rounded-full bg-gray-200 text-gray-800">Черновик</span>
+                                    @elseif($achievement->status === 'pending')
+                                        <span class="px-2 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-800">На проверке</span>
+                                    @elseif($achievement->status === 'approved')
+                                        <span class="px-2 py-0.5 text-xs rounded-full bg-green-100 text-green-800">Одобрено</span>
+                                    @elseif($achievement->status === 'rejected')
+                                        <span class="px-2 py-0.5 text-xs rounded-full bg-red-100 text-red-800">Отклонено</span>
+                                    @endif
+                                </div>
+
+                                <h3 class="text-lg font-semibold text-gray-900">{{ $achievement->title }}</h3>
+
+                                <p class="text-sm text-gray-600 mt-1">
+                                    Категория: <span class="font-medium">{{ $achievement->category->name }}</span> •
+                                    Уровень: <span class="font-medium">{{ $achievement->level->name }}</span> •
+                                    Дата: <span class="font-medium">{{ $achievement->achieved_at->format('d.m.Y') }}</span>
+                                </p>
+
+                                @if($achievement->student_comment)
+                                    <p class="text-sm text-gray-500 mt-2">{{ $achievement->student_comment }}</p>
+                                @endif
+
+                                @if($achievement->status === 'rejected' && $achievement->rejection_reason)
+                                    <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+                                        <strong>Причина отказа:</strong> {{ $achievement->rejection_reason }}
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-3 shrink-0">
+                                @if($achievement->document_path)
+                                    <a href="{{ route('achievements.document', $achievement) }}" target="_blank"
+                                       class="text-sm text-indigo-600 hover:underline">
+                                        Документ
+                                    </a>
+                                @endif
+
+                                @if($achievement->status === 'rejected')
+                                    <a href="{{ route('achievements.create', ['resubmit' => $achievement->id]) }}"
+                                       class="px-3 py-1.5 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700">
+                                        Исправить и отправить повторно
+                                    </a>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="bg-white p-8 shadow-sm sm:rounded-lg text-center text-gray-500">
+                        У вас пока нет добавленных достижений.
+                    </div>
+                @endforelse
+            </div>
+
+            <div>
+                {{ $achievements->withQueryString()->links() }}
+            </div>
+        </div>
+    </div>
+</x-app-layout>
