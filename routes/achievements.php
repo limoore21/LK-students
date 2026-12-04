@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AchievementController;
+use App\Http\Controllers\Curator\AchievementModerationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['role:user'])->prefix('achievements')->name('achievements.')->group(function () {
@@ -12,3 +13,11 @@ Route::middleware(['role:user'])->prefix('achievements')->name('achievements.')-
 
 Route::get('/achievements/{achievement}/document', [AchievementController::class, 'downloadDocument'])
     ->name('achievements.document');
+
+// Модерация достижений классным руководителем
+Route::middleware(['role:curator'])->prefix('curator/achievements')->name('curator.achievements.')->group(function () {
+    Route::get('/', [AchievementModerationController::class, 'index'])->name('index');
+    Route::get('/{achievement}', [AchievementModerationController::class, 'show'])->name('show');
+    Route::get('/{achievement}/document', [AchievementModerationController::class, 'document'])->name('document');
+    Route::post('/{achievement}/decision', [AchievementModerationController::class, 'decide'])->name('decide');
+});

@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use App\Policies\AchievementPolicy;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[UsePolicy(AchievementPolicy::class)]
 class StudentAchievement extends Model
 {
     protected $fillable = [
@@ -13,7 +18,7 @@ class StudentAchievement extends Model
         'title', 'achieved_at', 'student_comment', 'document_path',
         'document_original_name', 'document_mime', 'document_size',
         'show_in_profile', 'status', 'parent_id', 'submitted_at',
-        'reviewed_at', 'reviewed_by', 'rejection_reason',
+        'reviewed_at', 'reviewed_by', 'rejection_reason', 'reviewer_comment',
     ];
 
     protected function casts(): array
@@ -33,4 +38,43 @@ class StudentAchievement extends Model
     public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
     public function parent(): BelongsTo { return $this->belongsTo(self::class, 'parent_id'); }
     public function history(): HasMany { return $this->hasMany(AchievementReviewHistory::class, 'achievement_id'); }
+    public function notifications(): HasMany { return $this->hasMany(AchievementNotification::class, 'achievement_id'); }
+
+    /**
+     * Заявки курсантов из учебных групп, закреплённых за классным руководителем
+     * (study_groups.curator_id = id куратора).
+     */
+    public function scopeForCurator(Builder $query, User $curator): Builder
+    {
+        return $query->whereIn(
+            'group_id',
+            Group::select('id')->where('curator_id', $curator->id)
+        );
+    }
+
+    /**
+     * ФИО курсанта из профиля, если профиль не заполнен — имя учётной записи.
+     */
+    protected function studentName(): Attribute
+    {
+        return Attribute::get(function (): string {
+            $profile = $this->user?->profile;
+
+            $fullName = $profile
+                ? trim(implode(' ', array_filter([$profile->last_name, $profile->first_name, $profile->middle_name])))
+                : '';
+
+            return $fullName !== '' ? $fullName : (string) $this->user?->name;
+        });
+    }
+
+    public function isPdf(): bool
+    {
+        return $this->document_mime === 'application/pdf';
+    }
+
+    public function isImage(): bool
+    {
+        return in_array($this->document_mime, ['image/jpeg', 'image/png'], true);
+    }
 }
