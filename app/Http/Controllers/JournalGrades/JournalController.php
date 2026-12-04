@@ -19,11 +19,12 @@ class JournalController extends Controller
         return view('journal-grades.journal-index', compact('records'));
     }
 
-    public function create()
+        public function create()
     {
-        $students = User::where('role', 'student')->get();
-        $groups = Group::all();
-        $statuses = Status::all();
+        $students = \App\Models\User::all();
+        $groups = \App\Models\Group::all();
+        $statuses = \App\Models\Status::all();
+        
         return view('journal-grades.journal-create', compact('students', 'groups', 'statuses'));
     }
 

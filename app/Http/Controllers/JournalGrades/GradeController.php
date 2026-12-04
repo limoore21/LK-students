@@ -16,10 +16,12 @@ class GradeController extends Controller
         return view('journal-grades.index', compact('grades'));
     }
 
-    public function create()
+        public function create()
     {
-        $students = User::where('role', 'student')->get();
-        $subjects = Subject::all();
+        // Берем всех пользователей (пока всех, потом отфильтруем по роли)
+        $students = \App\Models\User::all(); 
+        $subjects = \App\Models\Subject::all();
+        
         return view('journal-grades.create', compact('students', 'subjects'));
     }
 
