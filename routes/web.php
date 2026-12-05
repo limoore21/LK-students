@@ -4,7 +4,8 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Curator\StudentProfileController;
 use App\Http\Controllers\Sergeant\AvatarModerationController;
 use App\Http\Controllers\ScheduleController;
-use App\Models\DocumentType; 
+use App\Http\Controllers\StudentRequestController;
+use App\Http\Controllers\StudyOfficeRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -48,48 +49,20 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // =========================================================
-    // ЗАЯВКИ НА СПРАВКИ (ТВОЯ ЗОНА ОТВЕТСТВЕННОСТИ)
+    // ЗАЯВКИ НА СПРАВКИ — КУРСАНТ (роль user)
     // =========================================================
-    
-    // Временные роуты, чтобы ты могла проверить верстку. 
-    // Когда напарница напишет StudentRequestController, она заменит их на:
-    // Route::get('/student/requests', [StudentRequestController::class, 'index'])->name('student.requests.index');
-    
-    Route::prefix('student/requests')->name('student.requests.')->group(function () {
-        
-        // Список заявок
-        Route::get('/', function () {
-            // Пока передаем пустую коллекцию, чтобы вьюшка не падала
-            return view('student.requests.index', ['requests' => collect([])]); 
-        })->name('index');
-        
-        // Форма создания
-        Route::get('/create', function () {
-            $documentTypes = collect([
-                (object)['id' => 1, 'name' => 'Справка об обучении (общая)', 'processing_time' => 3],
-                (object)['id' => 2, 'name' => 'Справка для военкомата', 'processing_time' => 5],
-            ]);
-            return view('student.requests.create', compact('documentTypes'));
-        })->name('create');
-        
-                // ВРЕМЕННЫЙ POST-роут для проверки кнопки "Отправить"
-        // Напарница потом заменит его на [StudentRequestController::class, 'store']
-        Route::post('/', function (\Illuminate\Http\Request $request) {
-            // Валидация (как в ТЗ)
-            $validated = $request->validate([
-                'doc_type_id' => 'required',
-                'quantity' => 'required|integer|between:1,5',
-                'format' => 'required|in:pdf,paper',
-                'comment' => 'required_if:is_urgent,1|nullable|string',
-            ], [
-                'quantity.between' => 'Количество должно быть от 1 до 5.',
-                'comment.required_if' => 'Комментарий обязателен, если заявка срочная.',
-            ]);
+    Route::middleware('role:user')->prefix('student/requests')->name('student.requests.')->group(function () {
+        Route::get('/', [StudentRequestController::class, 'index'])->name('index');
+        Route::get('/create', [StudentRequestController::class, 'create'])->name('create');
+        Route::post('/', [StudentRequestController::class, 'store'])->name('store');
+        Route::patch('/{request}/cancel', [StudentRequestController::class, 'cancel'])->name('cancel');
+    });
 
-            // Просто выводим результат, чтобы ты увидела, что данные дошли
-            return back()->with('success', 'Ура! Форма работает. Данные: ' . json_encode($validated, JSON_UNESCAPED_UNICODE));
-        })->name('store');
-        // Здесь потом напарница добавит POST-роут для сохранения (store)
+    // =========================================================
+    // ЗАЯВКИ НА СПРАВКИ — УЧЕБНОЕ ОТДЕЛЕНИЕ (роль study_office)
+    // =========================================================
+    Route::middleware('role:study_office')->prefix('study-office/requests')->name('study-office.requests.')->group(function () {
+        Route::get('/', [StudyOfficeRequestController::class, 'index'])->name('index');
     });
 
 });
