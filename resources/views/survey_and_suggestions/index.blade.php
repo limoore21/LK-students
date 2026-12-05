@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex justify-between items-center">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Опросы и предложения по улучшению</h2>
-            <a href="/suggestions/create" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">+ Создать обращение</a>
+            <a href="{{ route('appeals.create')  }}" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">+ Создать обращение</a>
         </div>
     </x-slot>
 
@@ -15,11 +15,11 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
                     <p class="text-sm text-gray-600">Общее количество обращений</p>
-                    <p class="text-3xl font-bold text-gray-800 mt-2">{{ $totalCount ?? 0 }}</p>
+                    <p class="text-3xl font-bold text-gray-800 mt-2">{{ $total_appeals ?? 0 }}</p>
                 </div>
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
                     <p class="text-sm text-gray-600">Рассмотренных обращений</p>
-                    <p class="text-3xl font-bold text-gray-800 mt-2">{{ $reviewedCount ?? 0 }}</p>
+                    <p class="text-3xl font-bold text-gray-800 mt-2">{{ $total_reviewed_suggestions ?? 0 }}</p>
                 </div>
             </div>
 
@@ -87,7 +87,7 @@
 
                 <div class="space-y-4">
                     @forelse(($appeals ?? []) as $item)
-                        <a href="/suggestions/show" data-card-type="{{ $item->type ?? 'suggestion' }}"
+                        <a href="{{ route('appeals.show') }}" data-card-type="{{ $item->type ?? 'suggestion' }}"
                            class="appeal-card block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white hover:border-blue-400 hover:shadow transition {{ ($item->type ?? 'suggestion') !== $activeType ? 'hidden' : '' }}">
                             <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
                                 <div class="flex flex-wrap items-center gap-2">
@@ -108,7 +108,7 @@
                         </a>
                     @empty
                         {{-- Тестовые карточки для Предложений --}}
-                        <a href="/suggestions/show" data-card-type="suggestion"
+                        <a href="{{ route('appeals.show') }}" data-card-type="suggestion"
                            class="appeal-card block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white hover:border-blue-400 hover:shadow transition {{ $activeType === 'poll' ? 'hidden' : '' }}">
                             <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
                                 <div class="flex flex-wrap items-center gap-2">
@@ -127,7 +127,7 @@
                         </a>
 
                         {{-- Тестовые карточки для Опросов --}}
-                        <a href="/suggestions/show" data-card-type="poll"
+                        <a href="{{ route('appeals.show') }}" data-card-type="poll"
 			 class="appeal-card block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white hover:border-blue-400 hover:shadow transition {{ $activeType !== 'poll' ? 'hidden' : '' }}">
                             <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
                                 <div class="flex flex-wrap items-center gap-2">

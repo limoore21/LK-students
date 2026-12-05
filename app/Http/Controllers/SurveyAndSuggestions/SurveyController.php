@@ -15,6 +15,6 @@ class SurveyController extends Controller
 
         AppealSurvey::create($payload);
 
-        return redirect()->route('suggestions.index')->with('success_message', 'Опрос создан');
+        return redirect()->route('appeals.index')->with('success_message', 'Опрос создан');
     }
 }

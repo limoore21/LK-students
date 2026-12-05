@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SurveyAndSuggestions;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SurveyAndSuggestions\CreateAppealCommentRequest;
 use App\Models\User;
 use App\Services\SurveyAndSuggestions\SurveyAndSuggestionsService;
 use Illuminate\Http\Request;
@@ -29,5 +30,9 @@ class SurveyAndSuggestionController extends Controller
             // Общее кол-во расмотренных предложений
             'total_reviewed_suggestions' => $service->fetch_total_reviewed_suggestions(),
         ]);
+    }
+
+    public function create_comment(CreateAppealCommentRequest $request) {
+
     }
 }
