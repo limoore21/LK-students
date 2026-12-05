@@ -24,6 +24,12 @@
                 </div>
             @endif
 
+            @if(session('error'))
+                <div class="mb-4 p-4 bg-red-100 text-red-700 rounded shadow-sm">
+                    {{ session('error') }}
+                </div>
+            @endif
+
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     
@@ -38,6 +44,7 @@
                                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Тип справки</th>
                                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Кол-во</th>
                                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Статус</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Комментарий</th>
                                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Дата</th>
                                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Действия</th>
                                     </tr>
@@ -46,18 +53,26 @@
                                     @foreach($requests as $request)
                                         <tr>
                                             <td class="px-6 py-4 whitespace-nowrap">{{ $request->id }}</td>
-                                            <td class="px-6 py-4">{{ $request->documentType->name }}</td>
+                                            <td class="px-6 py-4">
+                                                <div>{{ $request->documentType->name }}</div>
+                                                <div class="text-xs text-gray-400">
+                                                    {{ $request->format === 'pdf' ? 'Электронный (PDF)' : 'Бумажный' }}
+                                                </div>
+                                            </td>
                                             <td class="px-6 py-4">{{ $request->quantity }}</td>
                                             <td class="px-6 py-4 whitespace-nowrap">
                                                 @if($request->status === 'pending')
                                                     <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">В ожидании</span>
                                                 @elseif($request->status === 'ready')
                                                     <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Готова</span>
-                                                @elseif($request->status === 'rejected_by_study_office')
+                                                @elseif($request->status === 'rejected')
                                                     <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Отклонена</span>
-                                                @elseif($request->status === 'cancelled_by_student')
+                                                @elseif($request->status === 'cancelled')
                                                     <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Отменена</span>
                                                 @endif
+                                            </td>
+                                            <td class="px-6 py-4 text-sm text-gray-600 whitespace-pre-line">
+                                                {{ $request->comment ?? '—' }}
                                             </td>
                                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                                 {{ $request->created_at->format('d.m.Y H:i') }}
@@ -65,6 +80,8 @@
                                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                                 @if($request->status === 'ready' && $request->format === 'pdf' && $request->file_path)
                                                     <a href="{{ route('student.requests.download', $request->id) }}" class="text-blue-600 hover:text-blue-900 mr-3 font-bold">Скачать PDF</a>
+                                                @elseif($request->status === 'ready' && $request->format === 'paper')
+                                                    <span class="text-green-600 text-xs font-semibold">Можно забрать в отделении</span>
                                                 @endif
 
                                                 @if($request->status === 'pending')
