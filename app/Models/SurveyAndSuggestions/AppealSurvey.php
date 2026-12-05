@@ -19,4 +19,8 @@ class AppealSurvey extends Model
         'expired_at',
         'updated_at',
     ];
+
+    public function getTypeAttribute(): string {
+        return 'poll';
+    }
 }

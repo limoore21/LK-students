@@ -25,7 +25,7 @@
                     </a>
 
                     {{-- Опросы и предложения (Добавили для всех) --}}
-                    <a href="{{ route('suggestions.index') }}" class="block p-6 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
+                    <a href="{{ route('appeals.index') }}" class="block p-6 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
                         <h4 class="font-semibold text-lg mb-2">Опросы и предложения</h4>
                         <p class="text-sm text-gray-600">Предложения по улучшению и опросы группы</p>
                     </a>

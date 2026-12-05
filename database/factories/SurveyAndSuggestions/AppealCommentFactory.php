@@ -21,9 +21,9 @@ class AppealCommentFactory extends Factory
     public function definition(): array
     {
         return [
-            'appeal_suggestion_id' => AppealSuggestion::factory(),
-            'user_id' => User::factory(),
-            'content' => fake()->text(),
+            'appeal_suggestion_id' => AppealSuggestion::inRandomOrder()->value('id') ?? AppealSuggestion::factory(),
+            'user_id' => User::inRandomOrder()->value('id') ?? User::factory(),
+            'content' => fake()->text(rand(50, 400)),
         ];
     }
 }

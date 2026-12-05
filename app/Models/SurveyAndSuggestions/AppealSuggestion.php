@@ -19,4 +19,8 @@ class AppealSuggestion extends Model
         'status',
         'updated_at',
     ];
+
+    public function getTypeAttribute(): string {
+        return 'suggestion';
+    }
 }

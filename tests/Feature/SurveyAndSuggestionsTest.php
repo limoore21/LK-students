@@ -19,7 +19,7 @@ class SurveyAndSuggestionsTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->get(route('suggestions.index'));
+        $response = $this->actingAs($user)->get(route('appeals.index'));
 
         $response->assertStatus(200);
     }
@@ -45,11 +45,11 @@ class SurveyAndSuggestionsTest extends TestCase
           'status' => 'open',
         ];
 
-        $response = $this->actingAs($user)->post(route('suggestions.create-suggestion'), $payload);
+        $response = $this->actingAs($user)->post(route('appeals.suggestions.create'), $payload);
 
         $response
             // Проверка что будет редирект именно на главную обращений
-            ->assertRedirect(route('suggestions.index'))
+            ->assertRedirect(route('appeals.index'))
             // Проверка что в сессии не сохранились ошибки валидации
             ->assertSessionHasNoErrors();
 
@@ -79,11 +79,11 @@ class SurveyAndSuggestionsTest extends TestCase
           'expired_at' => '2099-11-25 12:12:12',
         ];
 
-        $response = $this->actingAs($user)->post(route('suggestions.create-survey'), $payload);
+        $response = $this->actingAs($user)->post(route('appeals.surveys.create'), $payload);
 
         $response
             // Проверка что будет редирект именно на главную обращений
-            ->assertRedirect(route('suggestions.index'))
+            ->assertRedirect(route('appeals.index'))
             // Проверка что в сессии не сохранились ошибки валидации
             ->assertSessionHasNoErrors();
 

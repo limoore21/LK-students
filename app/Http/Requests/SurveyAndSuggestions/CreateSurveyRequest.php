@@ -32,4 +32,37 @@ class CreateSurveyRequest extends FormRequest
             'expired_at' => 'nullable|date|after:now'
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            // user_id
+            'user_id.required' => 'Необходимо указать идентификатор пользователя.',
+            'user_id.integer' => 'Идентификатор пользователя должен быть целым числом.',
+
+            // title
+            'title.required' => 'Поле «Заголовок» обязательно для заполнения.',
+            'title.string' => 'Заголовок должен быть строкой.',
+            'title.min' => 'Заголовок должен содержать минимум :min символа.',
+            'title.max' => 'Заголовок не должен превышать :max символов.',
+
+            // content
+            'content.required' => 'Поле «Описание» обязательно для заполнения.',
+            'content.string' => 'Описание должно быть текстом.',
+            'content.min' => 'Описание должно содержать минимум :min символа.',
+
+            // group_id
+            'group_id.integer' => 'Идентификатор группы должен быть целым числом.',
+
+            // appeal_category_id
+            'appeal_category_id.integer' => 'Выбрана некорректная категория.',
+
+            // is_anonymously
+            'is_anonymously.boolean' => 'Некорректное значение для параметра анонимности.',
+
+            // expired_at
+            'expired_at.date' => 'Поле «Дата окончания» должно быть корректной датой.',
+            'expired_at.after' => 'Дата окончания опроса должна быть позже текущего времени.',
+        ];
+    }
 }

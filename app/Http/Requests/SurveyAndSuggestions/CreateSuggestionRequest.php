@@ -32,4 +32,38 @@ class CreateSuggestionRequest extends FormRequest
             'status' => 'nullable|string',
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            // user_id
+            'user_id.required' => 'Необходимо указать идентификатор пользователя.',
+            'user_id.integer' => 'Идентификатор пользователя должен быть целым числом.',
+
+            // title
+            'title.required' => 'Поле «Заголовок» обязательно для заполнения.',
+            'title.string' => 'Заголовок должен быть строкой.',
+            'title.min' => 'Заголовок должен содержать минимум :min символа.',
+            'title.max' => 'Заголовок не должен превышать :max символов.',
+
+            // content
+            'content.required' => 'Поле «Содержание» обязательно для заполнения.',
+            'content.string' => 'Содержание должно быть текстом.',
+            'content.min' => 'Текст обращения должен содержать минимум :min символа.',
+
+            // group_id
+            'group_id.integer' => 'Идентификатор группы должен быть целым числом.',
+
+            // appeal_category_id
+            'appeal_category_id.required' => 'Пожалуйста, выберите категорию обращения.',
+            'appeal_category_id.integer' => 'Выбрана некорректная категория обращения.',
+
+            // is_anonymously
+            'is_anonymously.boolean' => 'Некорректное значение для параметра анонимности.',
+
+            // status
+            'status.string' => 'Статус должен быть строкой.',
+        ];
+    }
+
 }
