@@ -48,8 +48,6 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/avatars/{user}/reject', [AvatarModerationController::class, 'reject'])->name('sergeant.avatars.reject');
     });
 
-
-    // ЗАЯВКИ НА СПРАВКИ — КУРСАНТ (роль user)
     Route::middleware('role:user')->prefix('student/requests')->name('student.requests.')->group(function () {
         Route::get('/', [StudentRequestController::class, 'index'])->name('index');
         Route::get('/create', [StudentRequestController::class, 'create'])->name('create');
@@ -65,4 +63,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{request}', [StudyOfficeRequestController::class, 'show'])->name('show');
         Route::patch('/{request}/status', [StudyOfficeRequestController::class, 'updateStatus'])->name('update-status');
     });
+
+    // Электронный старшинский журнал
+    require __DIR__.'/journal.php';
+
 });

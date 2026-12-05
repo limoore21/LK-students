@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers;
+use App\Models\JournalLog;
+use App\Http\Requests\StoreJournalAttendanceRequest;
+use App\Models\Group;
+use App\Models\JournalRecord;
+use App\Models\Status;
+use App\Models\User;
+use App\Services\Journal\JournalService;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class JournalController extends Controller
+{
+    public function __construct(
+        private readonly JournalService $journalService
+    ) {
+    }
+
+    public function index(Request $request): View
+    {
+        $weekStart = $request->filled('week')
+            ? Carbon::parse($request->string('week')->toString())->startOfWeek()
+            : now()->startOfWeek();
+
+        $weekEnd = $weekStart->copy()->addDays(5); // Понедельник — Суббота
+
+        $days = collect(range(0, 5))->map(
+            fn (int $offset) => $weekStart->copy()->addDays($offset)
+        );
+
+        $groups = Group::query()->orderBy('name')->get();
+        $selectedGroupId = $request->integer('group_id') ?: $groups->first()?->id;
+
+        $cadets = $selectedGroupId
+            ? User::query()
+                ->whereIn('id', \App\Models\StudentProfile::query()
+                    ->where('group_id', $selectedGroupId)
+                    ->select('user_id'))
+                ->orderBy('name')
+                ->get()
+            : collect();
+
+        $statuses = Status::query()->orderBy('id')->get();
+
+        $records = JournalRecord::query()
+            ->with(['status', 'user'])
+            ->when($selectedGroupId, fn ($q) => $q->where('group_id', $selectedGroupId))
+            ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
+            ->get();
+
+        // Быстрый поиск отметки по ключу: "userId_Y-m-d_lessonNumber"
+        $recordsMap = $records->keyBy(
+            fn (JournalRecord $r) => "{$r->user_id}_{$r->date->toDateString()}_{$r->lesson_number}"
+        );
+
+        // Итоги по каждому курсанту
+        $cadetTotals = [];
+        foreach ($cadets as $cadet) {
+            $cadetRecords = $records->where('user_id', $cadet->id);
+            $excused = $cadetRecords->filter(fn ($r) => $r->status?->is_excused === true)->count();
+            $unexcused = $cadetRecords->filter(fn ($r) => $r->status?->is_excused === false)->count();
+
+            $cadetTotals[$cadet->id] = [
+                'total' => $cadetRecords->count(),
+                'excused' => $excused,
+                'unexcused' => $unexcused,
+            ];
+        }
+
+        // Общие итоги за неделю по кодам статусов
+                // Общие итоги за неделю по кодам статусов
+        $weeklySummary = [
+            'Н' => $records->filter(fn ($r) => $r->status?->code === 'Н')->count(),
+            'Б' => $records->filter(fn ($r) => $r->status?->code === 'Б')->count(),
+            'Р' => $records->filter(fn ($r) => $r->status?->code === 'Р')->count(),
+            'П' => $records->filter(fn ($r) => $r->status?->code === 'П')->count(),
+            'excused' => $records->filter(fn ($r) => $r->status?->is_excused === true)->count(),
+        ];
+
+                $logs = JournalLog::query()
+            ->with(['changedBy', 'journalRecord.user', 'journalRecord.status'])
+            ->where(function ($query) use ($selectedGroupId, $weekStart, $weekEnd) {
+                $query->whereHas('journalRecord', function ($q) use ($selectedGroupId, $weekStart, $weekEnd) {
+                    $q->when($selectedGroupId, fn ($sub) => $sub->where('group_id', $selectedGroupId))
+                      ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()]);
+                })->orWhereNull('record_id');
+            })
+            ->latest('created_at')
+            ->limit(30)
+            ->get();
+
+        return view('journal.index', [
+            'weekStart' => $weekStart,
+            'weekEnd' => $weekEnd,
+            'days' => $days,
+            'groups' => $groups,
+            'selectedGroupId' => $selectedGroupId,
+            'cadets' => $cadets,
+            'statuses' => $statuses,
+            'recordsMap' => $recordsMap,
+            'cadetTotals' => $cadetTotals,
+            'weeklySummary' => $weeklySummary,
+            'logs' => $logs,
+        ]);
+    }
+
+    public function store(StoreJournalAttendanceRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $this->journalService->setAttendance(
+            actor: $request->user(),
+            cadetId: (int) $data['user_id'],
+            groupId: (int) $data['group_id'],
+            date: $data['date'],
+            lessonNumber: (int) $data['lesson_number'],
+            subjectName: $data['subject_name'],
+            statusId: isset($data['status_id']) ? (int) $data['status_id'] : null,
+            reason: $data['reason'] ?? null,
+        );
+
+        return back()->with('status', 'Отметка сохранена.');
+    }
+}

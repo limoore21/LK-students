@@ -4,9 +4,9 @@ namespace App\Models\SurveyAndSuggestions;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Category extends Model
+class AppealCategory extends Model
 {
-    protected $table = "categories";
+    protected $table = "appeal_categories";
 
     protected $fillable = [
         'name',

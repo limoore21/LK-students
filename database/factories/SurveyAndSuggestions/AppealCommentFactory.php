@@ -3,14 +3,15 @@
 namespace Database\Factories\SurveyAndSuggestions;
 
 use App\Models\Model;
+use App\Models\SurveyAndSuggestions\AppealSuggestion;
+use App\Models\SurveyAndSuggestions\Suggestion;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
-
-// Здесь будут наш фабрики для тестов под таблицы в бд
 
 /**
  * @extends Factory<Model>
  */
-class SurveyFactory extends Factory
+class AppealCommentFactory extends Factory
 {
     /**
      * Define the model's default state.
@@ -20,7 +21,9 @@ class SurveyFactory extends Factory
     public function definition(): array
     {
         return [
-            // 
+            'appeal_suggestion_id' => AppealSuggestion::factory(),
+            'user_id' => User::factory(),
+            'content' => fake()->text(),
         ];
     }
 }
