@@ -7,8 +7,6 @@ use App\Models\SurveyAndSuggestions\AppealSuggestion;
 use App\Models\SurveyAndSuggestions\AppealSurvey;
 
 class SurveyAndSuggestionsService {
-    
-
     public function fetch_all_categories() {
         return AppealCategory::orderBy('id', 'asc')->get();
     }
@@ -18,34 +16,66 @@ class SurveyAndSuggestionsService {
     }
 
     public function fetch_all_surveys() {
-        return AppealSurvey::orderBy('created_at', 'desc')->get();
+        return AppealSurvey::orderBy('created_at', 'desc')->paginate(15);
     }
 
-    public function fetch_all_suggestions_by_filter($category = null, $status = null) {
+    /**
+     * Summary of fetch_all_suggestions_by_filter
+     * @param array $filter
+     * @return \Illuminate\Pagination\LengthAwarePaginator<int, AppealSuggestion>
+     * 
+     * Сбор всех предложений с учетом следующих фильтров:
+     * 'category' - выбранная категория
+     * 'status' - статус предложения: ['open', 'in_progress', 'apply', 'reject']
+     */
+    public function fetch_all_suggestions_by_filter(array $filter = null) {
         $query = AppealSuggestion::query();
 
-        if ($category) {
-            $query->where('appeal_category_id', $category);
+        if (isset($filter['category'])) {
+            $query->where('appeal_category_id', $filter['category']);
         }
-        if ($status) {
-            $query->where('status', $status);
+        if (isset($filter['status'])) {
+            $query->where('status', $filter['status']);
         }
 
-        return $query->get();
+        return $query->paginate(10);
     }
 
-    public function fetch_all_surveys_by_filter($category = null, $status = null, $expired_at = null) {
+    /**
+     * Summary of fetch_all_surveys_by_filter
+     * @param array $filter
+     * @return \Illuminate\Pagination\LengthAwarePaginator<int, AppealSurvey>
+     * 
+     * Сбор всех опросов с учетом следующих фильтров:
+     * 'category' - выбранная категория
+     * 'expired_at' - истечения опроса (будут выбранны все опросы которые активны)
+     */
+    public function fetch_all_surveys_by_filter(array $filter = null) {
         $query = AppealSurvey::query();
 
-        if ($category) {
-            $query->where('appeal_category_id', $category);
+        if (isset($filter['category'])) {
+            $query->where('appeal_category_id', $filter['category']);
         }
-        if ($status) {
-            $query->where('status', $status);
+        if (isset($filter['expired_at'])) {
+            $query->whereDate('expired_at', '<', $filter['expired_at']);
         }
-        if ($expired_at) {
-            $query->whereDate('expired_at', '<', $expired_at);
-        }
+
+        return $query->paginate(10);
     }
 
+    public function fetch_total_appeals() {
+        $countSuggestions = AppealSuggestion::where('is_anonymously', 'false')->count();
+        $countSurveys = AppealSurvey::where('is_anonymously', 'false')->count();
+
+        // Общее кол-во обращений
+        return $countSuggestions + $countSurveys;
+    }
+
+    public function fetch_total_reviewed_suggestions() {
+        $countSuggestions = AppealSuggestion::where('is_anonymously', 'false')
+            ->whereIn('status', ['apply', 'reject'])
+            ->count();
+
+        return $countSuggestions;
+    }
 }
