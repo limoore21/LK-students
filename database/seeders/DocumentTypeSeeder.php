@@ -16,12 +16,12 @@ class DocumentTypeSeeder extends Seeder
                 'processing_time' => 3,
             ],
             [
-                'name' => 'Справка об обучении для военкомата',
+                'name' => 'Справка для военкомата',
                 'description' => 'Для предоставления в военный комиссариат.',
                 'processing_time' => 3,
             ],
             [
-                'name' => 'Справка об обучении для банка',
+                'name' => 'Справка о стипендии',
                 'description' => 'Для предоставления в банковские учреждения.',
                 'processing_time' => 3,
             ],
