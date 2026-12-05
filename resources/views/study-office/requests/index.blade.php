@@ -18,11 +18,11 @@
                                 <option value="">Все</option>
                                 <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>В ожидании</option>
                                 <option value="ready" {{ request('status') == 'ready' ? 'selected' : '' }}>Готова</option>
-                                <option value="rejected_by_study_office" {{ request('status') == 'rejected_by_study_office' ? 'selected' : '' }}>Отклонена</option>
+                                <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Отклонена</option>
+                                <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Отменена</option>
                             </select>
                         </div>
                         
-                        {{-- Если напарница передает $documentTypes --}}
                         <div>
                             <label class="block text-sm font-medium text-gray-700">Тип справки</label>
                             <select name="doc_type_id" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
@@ -40,10 +40,13 @@
                             <input type="text" name="group" value="{{ request('group') }}" placeholder="Например, 31 ИСП" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm">
                         </div>
 
-                        <div class="flex items-end">
+                        <div class="flex items-end gap-2">
                             <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white font-bold py-2 px-4 rounded w-full">
-                                Применить фильтры
+                                Применить
                             </button>
+                            <a href="{{ route('study-office.requests.index') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-3 rounded">
+                                Сброс
+                            </a>
                         </div>
                     </form>
                 </div>
@@ -69,8 +72,8 @@
                                     <tr>
                                         <td class="px-6 py-4 whitespace-nowrap">{{ $request->id }}</td>
                                         <td class="px-6 py-4">
-                                            <div class="text-sm font-medium text-gray-900">{{ $request->user->name }}</div>
-                                            <div class="text-sm text-gray-500">{{ $request->user->studentProfile->group ?? '—' }}</div>
+                                            <div class="text-sm font-medium text-gray-900">{{ $request->user->profile->full_name ?? $request->user->name }}</div>
+                                            <div class="text-sm text-gray-500">{{ $request->user->profile->group ?? '—' }}</div>
                                         </td>
                                         <td class="px-6 py-4">{{ $request->documentType->name }}</td>
                                         <td class="px-6 py-4 whitespace-nowrap">
@@ -78,9 +81,9 @@
                                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">В ожидании</span>
                                             @elseif($request->status === 'ready')
                                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Готова</span>
-                                            @elseif($request->status === 'rejected_by_study_office')
+                                            @elseif($request->status === 'rejected')
                                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Отклонена</span>
-                                            @elseif($request->status === 'cancelled_by_student')
+                                            @elseif($request->status === 'cancelled')
                                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Отменена</span>
                                             @endif
                                         </td>

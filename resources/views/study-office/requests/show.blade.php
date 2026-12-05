@@ -17,6 +17,10 @@
                 <div class="mb-4 p-4 bg-green-100 text-green-700 rounded">{{ session('success') }}</div>
             @endif
 
+            @if(session('error'))
+                <div class="mb-4 p-4 bg-red-100 text-red-700 rounded">{{ session('error') }}</div>
+            @endif
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 
                 {{-- Информация о заявке --}}
@@ -34,8 +38,18 @@
                                     Нет
                                 @endif
                             </li>
-                            <li><strong>Статус:</strong> {{ $request->status }}</li>
-                            <li><strong>Комментарий курсанта:</strong> <br> <span class="text-gray-600">{{ $request->comment ?? '—' }}</span></li>
+                            <li><strong>Статус:</strong> 
+                                @if($request->status === 'pending')
+                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">В ожидании</span>
+                                @elseif($request->status === 'ready')
+                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">Готова</span>
+                                @elseif($request->status === 'rejected')
+                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-800">Отклонена</span>
+                                @elseif($request->status === 'cancelled')
+                                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">Отменена</span>
+                                @endif
+                            </li>
+                            <li><strong>Комментарий:</strong> <br> <span class="text-gray-600 whitespace-pre-line">{{ $request->comment ?? '—' }}</span></li>
                         </ul>
                     </div>
                 </div>
@@ -45,10 +59,22 @@
                     <div class="p-6 text-gray-900">
                         <h3 class="text-lg font-bold mb-4 border-b pb-2">Курсант</h3>
                         <ul class="space-y-3">
-                            <li><strong>ФИО:</strong> {{ $request->user->name }}</li>
-                            {{-- Если есть связь с профилем --}}
-                            <li><strong>Курс:</strong> {{ $request->user->studentProfile->course ?? '—' }}</li>
-                            <li><strong>Группа:</strong> {{ $request->user->studentProfile->group ?? '—' }}</li>
+                            <li><strong>ФИО:</strong> {{ $request->user->profile->full_name ?? $request->user->name }}</li>
+                            <li><strong>Курс:</strong> {{ $request->user->profile->course ?? '—' }}</li>
+                            <li><strong>Группа:</strong> {{ $request->user->profile->group ?? '—' }}</li>
+                        </ul>
+
+                        {{-- История изменений статусов --}}
+                        <h3 class="text-lg font-bold mt-6 mb-3 border-b pb-2">История статусов</h3>
+                        <ul class="space-y-2 text-sm">
+                            @foreach($request->statusLogs as $log)
+                                <li class="flex justify-between text-gray-600">
+                                    <span>
+                                        <strong>{{ $log->status }}</strong> — {{ $log->changer->name ?? 'Система' }}
+                                    </span>
+                                    <span class="text-gray-400">{{ $log->created_at?->format('d.m.Y H:i') }}</span>
+                                </li>
+                            @endforeach
                         </ul>
                     </div>
                 </div>
@@ -104,7 +130,7 @@
             </div>
             @else
                 <div class="mt-6 p-4 bg-gray-100 rounded text-center text-gray-600">
-                    Заявка уже обработана. Текущий статус: <strong>{{ $request->status }}</strong>.
+                    Заявка уже обработана.
                 </div>
             @endif
 
