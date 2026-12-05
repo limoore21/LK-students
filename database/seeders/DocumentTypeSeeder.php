@@ -22,7 +22,7 @@ class DocumentTypeSeeder extends Seeder
             ],
             [
                 'name' => 'Справка о стипендии',
-                'description' => 'Для предоставления в банковские учреждения.',
+                'description' => 'Выписка о размере начисленной стипендии.',
                 'processing_time' => 3,
             ],
         ];
