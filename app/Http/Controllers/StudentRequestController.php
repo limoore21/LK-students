@@ -8,7 +8,9 @@ use App\Models\Request as DocumentRequest;
 use App\Services\RequestService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Exception;
 
 class StudentRequestController extends Controller
@@ -17,9 +19,6 @@ class StudentRequestController extends Controller
         private RequestService $requestService
     ) {}
 
-    /**
-     * Список заявок текущего курсанта
-     */
     public function index(Request $request): View
     {
         $requests = DocumentRequest::with('documentType')
@@ -30,20 +29,14 @@ class StudentRequestController extends Controller
         return view('student.requests.index', compact('requests'));
     }
 
-    /**
-     * Форма создания заявки
-     */
     public function create(Request $request): View
     {
         $documentTypes = DocumentType::all();
-        $profile = $request->user()->studentProfile;
+        $profile = $request->user()->profile;
 
         return view('student.requests.create', compact('documentTypes', 'profile'));
     }
 
-    /**
-     * Сохранение новой заявки
-     */
     public function store(StoreRequestRequest $request): RedirectResponse
     {
         $this->requestService->create(
@@ -56,9 +49,6 @@ class StudentRequestController extends Controller
             ->with('success', 'Заявка успешно отправлена в учебное отделение!');
     }
 
-    /**
-     * Отмена заявки курсантом (PATCH)
-     */
     public function cancel(Request $httpRequest, DocumentRequest $request): RedirectResponse
     {
         try {
@@ -73,5 +63,13 @@ class StudentRequestController extends Controller
                 ->with('error', $e->getMessage());
         }
     }
-}
 
+    public function download(Request $httpRequest, DocumentRequest $request): StreamedResponse|RedirectResponse
+    {
+        if ($request->user_id !== $httpRequest->user()->id || !$request->file_path || !Storage::disk('public')->exists($request->file_path)) {
+            return back()->with('error', 'Файл недоступен для скачивания.');
+        }
+
+        return Storage::disk('public')->download($request->file_path, 'spravka_' . $request->id . '.pdf');
+    }
+}

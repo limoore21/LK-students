@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Request;
 use App\Models\RequestStatusLog;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Exception;
 
@@ -65,5 +66,63 @@ class RequestService
             return $request;
         });
     }
-}
 
+    /**
+     * Выдача справки сотрудником учебного отделения (этап 08.12)
+     */
+    public function approve(Request $request, int $staffId, ?UploadedFile $file = null): Request
+    {
+        if ($request->status !== 'pending') {
+            throw new Exception('Эта заявка уже обработана.');
+        }
+
+        return DB::transaction(function () use ($request, $staffId, $file) {
+            $filePath = null;
+            if ($request->format === 'pdf' && $file) {
+                $filePath = $file->store('documents', 'public');
+            }
+
+            $request->update([
+                'status' => 'ready',
+                'file_path' => $filePath,
+                'approved_by' => $staffId,
+            ]);
+
+            RequestStatusLog::create([
+                'request_id' => $request->id,
+                'status' => 'ready',
+                'changed_by' => $staffId,
+            ]);
+
+            return $request;
+        });
+    }
+
+    /**
+     * Отклонение заявки сотрудником учебного отделения (этап 09.12)
+     */
+    public function reject(Request $request, int $staffId, string $reason): Request
+    {
+        if ($request->status !== 'pending') {
+            throw new Exception('Эта заявка уже обработана.');
+        }
+
+        return DB::transaction(function () use ($request, $staffId, $reason) {
+            $newComment = trim(($request->comment ? $request->comment . "\n" : '') . 'Причина отклонения: ' . $reason);
+
+            $request->update([
+                'status' => 'rejected',
+                'comment' => $newComment,
+                'approved_by' => $staffId,
+            ]);
+
+            RequestStatusLog::create([
+                'request_id' => $request->id,
+                'status' => 'rejected',
+                'changed_by' => $staffId,
+            ]);
+
+            return $request;
+        });
+    }
+}

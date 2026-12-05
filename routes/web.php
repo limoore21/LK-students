@@ -48,21 +48,21 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/avatars/{user}/reject', [AvatarModerationController::class, 'reject'])->name('sergeant.avatars.reject');
     });
 
-    // =========================================================
+
     // ЗАЯВКИ НА СПРАВКИ — КУРСАНТ (роль user)
-    // =========================================================
     Route::middleware('role:user')->prefix('student/requests')->name('student.requests.')->group(function () {
         Route::get('/', [StudentRequestController::class, 'index'])->name('index');
         Route::get('/create', [StudentRequestController::class, 'create'])->name('create');
         Route::post('/', [StudentRequestController::class, 'store'])->name('store');
         Route::patch('/{request}/cancel', [StudentRequestController::class, 'cancel'])->name('cancel');
+        Route::get('/{request}/download', [StudentRequestController::class, 'download'])->name('download');
     });
 
-    // =========================================================
+
     // ЗАЯВКИ НА СПРАВКИ — УЧЕБНОЕ ОТДЕЛЕНИЕ (роль study_office)
-    // =========================================================
     Route::middleware('role:study_office')->prefix('study-office/requests')->name('study-office.requests.')->group(function () {
         Route::get('/', [StudyOfficeRequestController::class, 'index'])->name('index');
+        Route::get('/{request}', [StudyOfficeRequestController::class, 'show'])->name('show');
+        Route::patch('/{request}/status', [StudyOfficeRequestController::class, 'updateStatus'])->name('update-status');
     });
-
 });
