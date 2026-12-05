@@ -78,4 +78,13 @@ class SurveyAndSuggestionsService {
 
         return $countSuggestions;
     }
+
+    public function fetch_all_appeals(array $filter = null) {
+        $suggestions = self::fetch_all_suggestions_by_filter($filter);
+        $surveys = self::fetch_all_surveys_by_filter($filter);
+
+        $all = $suggestions->concat($surveys);
+
+        return $all;
+    }
 }

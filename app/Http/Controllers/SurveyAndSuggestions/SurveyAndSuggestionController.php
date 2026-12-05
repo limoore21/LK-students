@@ -21,10 +21,15 @@ class SurveyAndSuggestionController extends Controller
             'user_role' => User::where('id', auth()->id())->value('role'),
             // Категории опроса
             'categories' => $service->fetch_all_categories(),
+
             // ВСЕ предложения с учетом фильтров
             'suggestions' => $type == 'suggestion' ? $service->fetch_all_suggestions_by_filter($input) : null,
             // ВСЕ опросы с учетом фильтров
             'surveys' => $type == 'poll' ? $service->fetch_all_surveys_by_filter($input) : null,
+
+            // ВСЕ обращения
+            'appeals' => $service->fetch_all_appeals($input),
+
             // Общее кол-во обращений
             'total_appeals' => $service->fetch_total_appeals(),
             // Общее кол-во расмотренных предложений

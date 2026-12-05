@@ -12,7 +12,7 @@ class CreateAppealCommentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +23,29 @@ class CreateAppealCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'user_id' => 'required|integer',
+            'suggestion_id' => 'required|integer',
+            'content' => 'required|string|min:10|max:2000'
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            // user_id
+            'user_id.required' => 'Необходимо указать идентификатор пользователя.',
+            'user_id.integer' => 'Идентификатор пользователя должен быть целым числом.',
+
+            // suggestion_id
+            'suggestion_id.required' => 'Необходимо указать идентификатор предложения.',
+            'suggestion_id.integer' => 'Идентификатор предложения должен быть целым числом.',
+
+            // content
+            'content.required' => 'Поле «Комментарий» обязательно для заполнения.',
+            'content.string' => 'Комментарий должен быть текстом.',
+            'content.min' => 'Комментарий должен содержать минимум :min символов.',
+            'content.max' => 'Комментарий не должен превышать :max символов.',
+        ];
+    }
+
 }
