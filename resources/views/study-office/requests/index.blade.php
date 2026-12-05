@@ -1,8 +1,13 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Заявки на справки (Учебный отдел)') }}
-        </h2>
+       <x-slot name="header">
+        <div class="flex items-center gap-4">
+            <a href="{{ route('dashboard') }}" class="text-gray-500 hover:text-gray-700 text-sm font-medium">
+                &larr; На главную
+            </a>
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                {{ __('Заявки на справки (Учебный отдел)') }}
+            </h2>
+        </div>
     </x-slot>
 
     <div class="py-12">
