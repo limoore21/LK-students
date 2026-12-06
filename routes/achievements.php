@@ -8,6 +8,8 @@ Route::middleware(['role:user'])->prefix('achievements')->name('achievements.')-
     Route::get('/', [AchievementController::class, 'index'])->name('index');
     Route::get('/create', [AchievementController::class, 'create'])->name('create');
     Route::post('/', [AchievementController::class, 'store'])->name('store');
+    Route::get('/{achievement}/edit', [AchievementController::class, 'edit'])->name('edit');
+    Route::put('/{achievement}', [AchievementController::class, 'update'])->name('update');
     Route::delete('/{achievement}', [AchievementController::class, 'destroy'])->name('destroy');
 });
 

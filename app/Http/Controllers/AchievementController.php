@@ -35,19 +35,33 @@ class AchievementController extends Controller
     }
 
     public function create(Request $request): View
-    {
-        $categories = AchievementCategory::where('is_active', true)->orderBy('sort_order')->get();
-        $levels = AchievementLevel::where('is_active', true)->orderBy('rank')->get();
+{
+    $categories = AchievementCategory::where('is_active', true)
+        ->orderBy('sort_order')
+        ->get();
 
-        $parentAchievement = $request->filled('resubmit')
-            ? StudentAchievement::where('id', $request->integer('resubmit'))
-                ->where('user_id', $request->user()->id)
-                ->where('status', 'rejected')
-                ->first()
-            : null;
+    $levels = AchievementLevel::where('is_active', true)
+        ->orderBy('rank')
+        ->get();
 
-        return view('achievements.create', compact('categories', 'levels', 'parentAchievement'));
-    }
+    $parentAchievement = $request->filled('resubmit')
+        ? StudentAchievement::where('id', $request->integer('resubmit'))
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'rejected')
+            ->first()
+        : null;
+
+    $formAchievement = $parentAchievement;
+    $isEditing = false;
+
+    return view('achievements.create', compact(
+        'categories',
+        'levels',
+        'parentAchievement',
+        'formAchievement',
+        'isEditing'
+    ));
+}
 
     public function store(StoreAchievementRequest $request): RedirectResponse
     {
@@ -61,37 +75,57 @@ class AchievementController extends Controller
     }
 
     public function edit(Request $request, StudentAchievement $achievement): View
-    {
+{
+    abort_if(
+        $achievement->user_id !== $request->user()->id
+        || $achievement->status !== 'draft',
+        403
+    );
+
+    $categories = AchievementCategory::where('is_active', true)
+        ->orderBy('sort_order')
+        ->get();
+
+    $levels = AchievementLevel::where('is_active', true)
+        ->orderBy('rank')
+        ->get();
+
+    $parentAchievement = null;
+    $formAchievement = $achievement;
+    $isEditing = true;
+
+    return view('achievements.create', compact(
+        'achievement',
+        'categories',
+        'levels',
+        'parentAchievement',
+        'formAchievement',
+        'isEditing'
+    ));
+}
+
+    public function update(StoreAchievementRequest $request,StudentAchievement $achievement): RedirectResponse {
+    
         abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
 
-        $categories = AchievementCategory::where('is_active', true)->orderBy('sort_order')->get();
-        $levels = AchievementLevel::where('is_active', true)->orderBy('rank')->get();
+    $this->achievementService->updateDraft(
+        achievement: $achievement,
+        user: $request->user(),
+        data: $request->validated(),
+        document: $request->file('document'),
+    );
 
-        return view('achievements.edit', compact('achievement', 'categories', 'levels'));
-    }
+    return redirect()->route('achievements.index');
+}
 
-    public function update(StoreAchievementRequest $request, StudentAchievement $achievement): RedirectResponse
-    {
-        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
+    public function destroy(Request $request, StudentAchievement $achievement): RedirectResponse {
+    
+        abort_if( $achievement->user_id !== $request->user()->id || $achievement->status !== 'draft',  403);
 
-        $this->achievementService->updateDraft(
-            achievement: $achievement,
-            user: $request->user(),
-            data: $request->validated(),
-            document: $request->file('document'),
-        );
+    $this->achievementService->deleteDraft($achievement);
 
-        return redirect()->route('achievements.index');
-    }
-
-    public function destroy(Request $request, StudentAchievement $achievement): RedirectResponse
-    {
-        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
-
-        $this->achievementService->deleteDraft($achievement);
-
-        return redirect()->route('achievements.index');
-    }
+    return redirect()->route('achievements.index');
+}
 
     public function downloadDocument(Request $request, StudentAchievement $achievement): BinaryFileResponse
     {
