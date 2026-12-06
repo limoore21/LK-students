@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateAppealCommentRequest;
 use App\Models\User;
 use App\Services\SurveyAndSuggestions\SurveyAndSuggestionsService;
+use Auth;
 use Illuminate\Http\Request;
 
 class SurveyAndSuggestionController extends Controller
@@ -14,11 +15,12 @@ class SurveyAndSuggestionController extends Controller
         $service = new SurveyAndSuggestionsService();
         $input = $request->all();
         $type = $input['type'] ?? 'suggestion';
+
         return view('survey_and_suggestions.index', [
             // ID Пользователя из сессии
             'user_id' => auth()->id(),
             // Роль пользователя 
-            'user_role' => User::where('id', auth()->id())->value('role'),
+            'user_role' => Auth::user()->role,
             // Категории опроса
             'categories' => $service->fetch_all_categories(),
 
@@ -35,9 +37,5 @@ class SurveyAndSuggestionController extends Controller
             // Общее кол-во расмотренных предложений
             'total_reviewed_suggestions' => $service->fetch_total_reviewed_suggestions(),
         ]);
-    }
-
-    public function create_comment(CreateAppealCommentRequest $request) {
-
     }
 }

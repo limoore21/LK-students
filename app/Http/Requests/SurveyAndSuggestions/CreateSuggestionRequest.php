@@ -23,9 +23,9 @@ class CreateSuggestionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => 'required|integer',
-            'title' => 'required|string|min:2|max:100',
-            'content' => 'required|string|min:2',
+            // 'user_id' => 'required|integer',
+            'title' => 'required|string|min:5|max:100',
+            'content' => 'required|string|min:10|max:2000',
             'group_id' => 'nullable|integer',
             'appeal_category_id' => 'required|integer',
             'is_anonymously' => 'nullable|boolean',
@@ -37,8 +37,8 @@ class CreateSuggestionRequest extends FormRequest
     {
         return [
             // user_id
-            'user_id.required' => 'Необходимо указать идентификатор пользователя.',
-            'user_id.integer' => 'Идентификатор пользователя должен быть целым числом.',
+            // 'user_id.required' => 'Необходимо указать идентификатор пользователя.',
+            // 'user_id.integer' => 'Идентификатор пользователя должен быть целым числом.',
 
             // title
             'title.required' => 'Поле «Заголовок» обязательно для заполнения.',

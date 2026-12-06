@@ -12,7 +12,11 @@ class CreateSurveyRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        if (!$user) { return false; } 
+
+        return in_array($user->role, ['admin', 'sergeant', 'curator']);
     }
 
     /**
@@ -23,13 +27,16 @@ class CreateSurveyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => 'required|integer',
+            // 'user_id' => 'required|integer',
             'title' => 'required|string|min:2|max:100',
             'content' => 'required|string|min:2',
             'group_id' => 'nullable|integer',
             'appeal_category_id' => 'nullable|integer',
             'is_anonymously' => 'nullable|boolean',
-            'expired_at' => 'nullable|date|after:now'
+            'expired_at' => 'nullable|date|after:now',
+
+            'variations' => 'required|array|min:2|max:6',
+            'variations.*' => 'required|string|distinct|min:1|max:255'
         ];
     }
 
