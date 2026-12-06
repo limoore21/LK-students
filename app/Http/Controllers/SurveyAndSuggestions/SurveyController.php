@@ -38,12 +38,10 @@ class SurveyController extends Controller
         return redirect()->route('appeals.index')->with('success_message', 'Опрос создан');
     }
 
-    public function show(Request $request) {
-        $surveyId = $request->validate(['id' => 'required|integer']);
-
+    public function show(Request $request, int $id) {
         $userId = Auth::id();
 
-        $survey = AppealSurvey::with(['variations.answers', 'user', 'category'])->where('id', $surveyId)->firstOrFail();
+        $survey = AppealSurvey::with(['variations.answers', 'user', 'category'])->where('id', $id)->firstOrFail();
 
         $totalVotes = 0;
         $variations = $survey->variations->map(function ($var) use (&$totalVotes, $userId) {
