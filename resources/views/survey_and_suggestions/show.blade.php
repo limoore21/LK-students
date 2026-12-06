@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex justify-between items-center">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Просмотр обращения</h2>
-            <a href="{{ url('/suggestions') }}" class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition">← Назад к списку</a>
+            <a href="{{ route('appeals.index')  }}" class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition">← Назад к списку</a>
         </div>
     </x-slot>
 

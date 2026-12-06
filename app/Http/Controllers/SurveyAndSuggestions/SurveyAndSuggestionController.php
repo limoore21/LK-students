@@ -14,6 +14,7 @@ class SurveyAndSuggestionController extends Controller
     public function index(Request $request) {
         $service = new SurveyAndSuggestionsService();
         $input = $request->all();
+
         $type = $input['type'] ?? 'suggestion';
 
         return view('survey_and_suggestions.index', [

@@ -33,4 +33,12 @@ class SuggestionController extends Controller
     public function create_comment(CreateAppealCommentRequest $request) {
         $payload = $request->validated();
     }
+
+    public function show(Request $request) {
+        $suggestionId = $request->validate(['id' => 'required|integer']);
+
+        $suggestionInfo = AppealSuggestion::where('id', $suggestionId)->first();
+
+        return view('survey-and-suggestions.show')->with('appeal', $suggestionInfo);
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Services\SurveyAndSuggestions;
 use App\Models\SurveyAndSuggestions\AppealCategory;
 use App\Models\SurveyAndSuggestions\AppealSuggestion;
 use App\Models\SurveyAndSuggestions\AppealSurvey;
+use Carbon\Carbon;
 
 class SurveyAndSuggestionsService {
     public function fetch_all_categories() {
@@ -28,17 +29,17 @@ class SurveyAndSuggestionsService {
      * 'category' - выбранная категория
      * 'status' - статус предложения: ['open', 'in_progress', 'apply', 'reject']
      */
-    public function fetch_all_suggestions_by_filter(array $filter = null) {
+    public function fetch_all_suggestions_by_filter(array $filter = []) {
         $query = AppealSuggestion::query();
 
-        if (isset($filter['category'])) {
+        if (!empty($filter['category'])) {
             $query->where('appeal_category_id', $filter['category']);
         }
-        if (isset($filter['status'])) {
+        if (!empty($filter['status'])) {
             $query->where('status', $filter['status']);
         }
 
-        return $query->paginate(10);
+        return $query->orderBy('created_at', 'desc')->paginate(10);
     }
 
     /**
@@ -50,17 +51,18 @@ class SurveyAndSuggestionsService {
      * 'category' - выбранная категория
      * 'expired_at' - истечения опроса (будут выбранны все опросы которые активны)
      */
-    public function fetch_all_surveys_by_filter(array $filter = null) {
+    public function fetch_all_surveys_by_filter(array $filter = []) {
         $query = AppealSurvey::query();
 
-        if (isset($filter['category'])) {
+        if (!empty($filter['category'])) {
             $query->where('appeal_category_id', $filter['category']);
         }
-        if (isset($filter['expired_at'])) {
-            $query->whereDate('expired_at', '<', $filter['expired_at']);
+        if (!empty($filter['expired_at'])) {
+            $expiredAt = Carbon::parse($filter['expired_at']);
+            $query->where('expired_at', '>=', $expiredAt);
         }
 
-        return $query->paginate(10);
+        return $query->orderBy('created_at', 'desc')->paginate(10);
     }
 
     public function fetch_total_appeals() {

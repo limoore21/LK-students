@@ -21,6 +21,9 @@ Route::middleware('auth')->group(function () {
     Route::view('appeals/create', 'survey_and_suggestions.create')
         ->name('appeals.create');
 
+    Route::get('appeals/suggestions/{id}/show', [SuggestionController::class, 'show']);
+
+    Route::get('appeals/surveys/{id}/show',);
 
     Route::view('appeals/show', 'survey_and_suggestions.show')
         ->name('appeals.show');
