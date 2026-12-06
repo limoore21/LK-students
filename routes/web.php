@@ -48,3 +48,28 @@ Route::middleware(['auth'])->group(function () {
     // Электронный старшинский журнал
     require __DIR__.'/journal.php';
 });
+use App\Http\Controllers\BellScheduleController;
+use App\Http\Controllers\BellChangeController;
+
+Route::middleware(['web'])->group(function () {
+    // Маршруты для шаблонов
+    Route::get('bells/templates', [BellScheduleController::class, 'index'])->name('bells.templates.index');
+    Route::get('bells/templates/create', [BellScheduleController::class, 'create'])->name('bells.templates.create');
+    Route::post('bells/templates', [BellScheduleController::class, 'store'])->name('bells.templates.store');
+    Route::get('bells/templates/{template}/edit', [BellScheduleController::class, 'edit'])->name('bells.templates.edit');
+    Route::put('bells/templates/{template}', [BellScheduleController::class, 'update'])->name('bells.templates.update');
+    Route::delete('bells/templates/{template}', [BellScheduleController::class, 'destroy'])->name('bells.templates.destroy');
+
+    // Маршруты для слотов
+    Route::post('bells/templates/{template}/slots', [BellScheduleController::class, 'addSlot'])->name('bells.slots.store');
+    Route::delete('bells/slots/{slot}', [BellScheduleController::class, 'destroySlot'])->name('bells.slots.destroy');
+
+    // Маршруты для изменения звонков на дату
+    Route::get('bells/changes/create', [BellChangeController::class, 'create'])->name('bells.changes.create');
+    Route::post('bells/changes', [BellChangeController::class, 'store'])->name('bells.changes.store');
+    
+    // Временный редирект
+    Route::get('bells', function () {
+        return redirect()->route('bells.templates.index');
+    })->name('bells.index');
+});
