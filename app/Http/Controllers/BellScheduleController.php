@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BellScheduleTemplate;
+use App\Models\BellScheduleSlot;
+use App\Http\Requests\BellScheduleTemplateRequest;
+use App\Http\Requests\BellScheduleSlotRequest;
+use Illuminate\Http\Request;
+
+class BellScheduleController extends Controller
+{
+    // Показать список всех шаблонов
+    public function index()
+    {
+        $templates = BellScheduleTemplate::with('slots')->get();
+        return view('bells.templates.index', compact('templates')); 
+    }
+
+    // Форма создания шаблона
+    public function create()
+    {
+        return view('bells.templates.create');
+    }
+
+    // Сохранить новый шаблон
+    public function store(BellScheduleTemplateRequest $request)
+    {
+        BellScheduleTemplate::create($request->validated());
+        return redirect()->route('bells.templates.index')->with('success', 'Шаблон создан.');
+    }
+
+    // Форма редактирования шаблона
+    public function edit(BellScheduleTemplate $template)
+    {
+        $template->load('slots');
+        return view('bells.templates.edit', compact('template'));
+    }
+
+    // Обновить шаблон
+    public function update(BellScheduleTemplateRequest $request, BellScheduleTemplate $template)
+    {
+        $template->update($request->validated());
+        return redirect()->route('bells.templates.index')->with('success', 'Шаблон обновлен.');
+    }
+
+    // Удалить шаблон
+    public function destroy(BellScheduleTemplate $template)
+    {
+        $template->delete();
+        return redirect()->route('bells.templates.index')->with('success', 'Шаблон удален.');
+    }
+
+    // Добавить слот (звонок) в шаблон
+    public function addSlot(BellScheduleSlotRequest $request, BellScheduleTemplate $template)
+    {
+        $template->slots()->create($request->validated());
+        return back()->with('success', 'Звонок добавлен.');
+    }
+
+    // Удалить слот
+    public function destroySlot(BellScheduleSlot $slot)
+    {
+        $slot->delete();
+        return back()->with('success', 'Звонок удален.');
+    }
+}
