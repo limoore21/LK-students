@@ -12,7 +12,13 @@ class CreateAppealCommentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        if (!$user) {
+            return false;
+        }
+
+        return in_array($user->role, ['sergeant', 'curator', 'admin']);
     }
 
     /**
@@ -25,7 +31,8 @@ class CreateAppealCommentRequest extends FormRequest
         return [
             'user_id' => 'required|integer',
             'suggestion_id' => 'required|integer',
-            'content' => 'required|string|min:10|max:2000'
+            'content' => 'required|string|min:10|max:2000',
+            'status' => 'nullable|string|in:open,in_progress,apply,reject',
         ];
     }
 
@@ -45,6 +52,9 @@ class CreateAppealCommentRequest extends FormRequest
             'content.string' => 'Комментарий должен быть текстом.',
             'content.min' => 'Комментарий должен содержать минимум :min символов.',
             'content.max' => 'Комментарий не должен превышать :max символов.',
+
+            // status
+            'status.in' => 'Выбран некорректный статус.',
         ];
     }
 

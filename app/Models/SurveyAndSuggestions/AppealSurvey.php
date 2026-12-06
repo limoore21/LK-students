@@ -21,10 +21,12 @@ class AppealSurvey extends Model
         'expired_at',
         'updated_at',
     ];
+
     protected $casts = [
         'expired_at' => 'datetime',
         'is_anonymously' => 'boolean',
-    ];    
+    ];
+
     public function user()
     {
         return $this->belongsTo(User::class);
