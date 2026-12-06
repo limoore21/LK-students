@@ -46,7 +46,10 @@ class AchievementController extends Controller
                 ->first()
             : null;
 
-        return view('achievements.create', compact('categories', 'levels', 'parentAchievement'));
+        $formAchievement = $parentAchievement;
+        $isEditing = false;
+
+        return view('achievements.create', compact('categories', 'levels', 'parentAchievement', 'formAchievement', 'isEditing'));
     }
 
     public function store(StoreAchievementRequest $request): RedirectResponse
@@ -67,7 +70,11 @@ class AchievementController extends Controller
         $categories = AchievementCategory::where('is_active', true)->orderBy('sort_order')->get();
         $levels = AchievementLevel::where('is_active', true)->orderBy('rank')->get();
 
-        return view('achievements.edit', compact('achievement', 'categories', 'levels'));
+        $parentAchievement = null;
+        $formAchievement = $achievement;
+        $isEditing = true;
+
+        return view('achievements.create', compact('achievement', 'categories', 'levels', 'parentAchievement', 'formAchievement', 'isEditing'));
     }
 
     public function update(StoreAchievementRequest $request, StudentAchievement $achievement): RedirectResponse

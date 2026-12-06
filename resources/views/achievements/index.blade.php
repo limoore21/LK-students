@@ -53,12 +53,12 @@
                                     @endif
                                 </div>
 
-                                <h3 class="text-lg font-semibold text-gray-900">{{ $achievement->title }}</h3>
+                                <h3 class="text-lg font-semibold text-gray-900">{{ $achievement->title ?: 'Черновик без названия' }}</h3>
 
                                 <p class="text-sm text-gray-600 mt-1">
-                                    Категория: <span class="font-medium">{{ $achievement->category->name }}</span> •
-                                    Уровень: <span class="font-medium">{{ $achievement->level->name }}</span> •
-                                    Дата: <span class="font-medium">{{ $achievement->achieved_at->format('d.m.Y') }}</span>
+                                    Категория: <span class="font-medium">{{ $achievement->category?->name ?? 'Не выбрана' }}</span> •
+                                    Уровень: <span class="font-medium">{{ $achievement->level?->name ?? 'Не выбран' }}</span> •
+                                    Дата: <span class="font-medium">{{ $achievement->achieved_at?->format('d.m.Y') ?? 'Не указана' }}</span>
                                 </p>
 
                                 @if($achievement->student_comment)
@@ -78,6 +78,21 @@
                                        class="text-sm text-indigo-600 hover:underline">
                                         Документ
                                     </a>
+                                @endif
+
+                                @if($achievement->status === 'draft')
+                                    <a href="{{ route('achievements.edit', $achievement) }}"
+                                       class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200">
+                                        Редактировать
+                                    </a>
+                                    <form method="POST" action="{{ route('achievements.destroy', $achievement) }}"
+                                          onsubmit="return confirm('Удалить этот черновик?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-3 py-1.5 text-red-600 rounded text-sm hover:bg-red-50">
+                                            Удалить
+                                        </button>
+                                    </form>
                                 @endif
 
                                 @if($achievement->status === 'rejected')

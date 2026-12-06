@@ -18,16 +18,18 @@ class StoreAchievementRequest extends FormRequest
         $hasExistingDocument = ($achievement && !empty($achievement->document_path)) || $this->filled('parent_id');
 
         return [
-            'title' => ['required', 'string', 'max:255'],
+            'title' => [Rule::requiredIf(fn () => $this->input('action') === 'pending'), 'nullable', 'string', 'max:255'],
             'category_id' => [
-                'required',
+                Rule::requiredIf(fn () => $this->input('action') === 'pending'),
+                'nullable',
                 Rule::exists('achievement_categories', 'id')->where('is_active', true),
             ],
             'level_id' => [
-                'required',
+                Rule::requiredIf(fn () => $this->input('action') === 'pending'),
+                'nullable',
                 Rule::exists('achievement_levels', 'id')->where('is_active', true),
             ],
-            'achieved_at' => ['required', 'date', 'before_or_equal:today'],
+            'achieved_at' => [Rule::requiredIf(fn () => $this->input('action') === 'pending'), 'nullable', 'date', 'before_or_equal:today'],
             'student_comment' => ['nullable', 'string', 'max:500'],
             'show_in_profile' => ['nullable', 'boolean'],
             'parent_id' => ['nullable', 'exists:student_achievements,id'],
@@ -48,6 +50,7 @@ class StoreAchievementRequest extends FormRequest
             'title.required' => 'Укажите название достижения.',
             'category_id.required' => 'Выберите категорию достижения.',
             'level_id.required' => 'Выберите уровень достижения.',
+            'achieved_at.required' => 'Укажите дату получения достижения.',
             'achieved_at.before_or_equal' => 'Дата получения не может быть в будущем.',
             'document.required' => 'Прикрепите подтверждающий документ.',
             'document.mimes' => 'Допустимы только файлы форматов PDF, JPG, PNG.',

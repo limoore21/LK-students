@@ -34,10 +34,10 @@ class AchievementService
                 'request_number' => 'ACH-' . now()->format('Y') . '-' . strtoupper(Str::random(6)),
                 'user_id' => $user->id,
                 'group_id' => $groupId,
-                'category_id' => $data['category_id'],
-                'level_id' => $data['level_id'],
-                'title' => $data['title'],
-                'achieved_at' => $data['achieved_at'],
+                'category_id' => $data['category_id'] ?? null,
+                'level_id' => $data['level_id'] ?? null,
+                'title' => $data['title'] ?? null,
+                'achieved_at' => $data['achieved_at'] ?? null,
                 'student_comment' => $data['student_comment'] ?? null,
                 ...$fileMeta,
                 'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
@@ -66,39 +66,57 @@ class AchievementService
             'document_size' => $achievement->document_size,
         ];
 
+        $previousDocumentPath = $achievement->document_path;
+        $newDocumentPath = null;
+
         if ($document) {
-            $this->deleteFile($achievement->document_path);
             $fileMeta = $this->storeFile($user, $document);
+            $newDocumentPath = $fileMeta['document_path'];
         }
 
         $status = $data['action'];
 
-        return DB::transaction(function () use ($achievement, $user, $group, $groupId, $data, $fileMeta, $status) {
-            $achievement->update([
-                'group_id' => $groupId,
-                'category_id' => $data['category_id'],
-                'level_id' => $data['level_id'],
-                'title' => $data['title'],
-                'achieved_at' => $data['achieved_at'],
-                'student_comment' => $data['student_comment'] ?? null,
-                ...$fileMeta,
-                'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
-                'status' => $status,
-                'submitted_at' => $status === 'pending' ? now() : null,
-            ]);
+        try {
+            $updatedAchievement = DB::transaction(function () use ($achievement, $user, $group, $groupId, $data, $fileMeta, $status) {
+                $achievement->update([
+                    'group_id' => $groupId,
+                    'category_id' => $data['category_id'] ?? null,
+                    'level_id' => $data['level_id'] ?? null,
+                    'title' => $data['title'] ?? null,
+                    'achieved_at' => $data['achieved_at'] ?? null,
+                    'student_comment' => $data['student_comment'] ?? null,
+                    ...$fileMeta,
+                    'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
+                    'status' => $status,
+                    'submitted_at' => $status === 'pending' ? now() : null,
+                ]);
 
-            if ($status === 'pending') {
-                $this->logAndNotify($achievement, $user, $group, 'submitted', $data['student_comment'] ?? null);
+                if ($status === 'pending') {
+                    $this->logAndNotify($achievement, $user, $group, 'submitted', $data['student_comment'] ?? null);
+                }
+
+                return $achievement;
+            });
+        } catch (\Throwable $exception) {
+            if ($newDocumentPath) {
+                $this->deleteFile($newDocumentPath);
             }
 
-            return $achievement;
-        });
+            throw $exception;
+        }
+
+        if ($newDocumentPath && $previousDocumentPath !== $newDocumentPath) {
+            $this->deleteFile($previousDocumentPath);
+        }
+
+        return $updatedAchievement;
     }
 
     public function deleteDraft(StudentAchievement $achievement): void
     {
-        $this->deleteFile($achievement->document_path);
-        $achievement->delete();
+        $documentPath = $achievement->document_path;
+        DB::transaction(fn () => $achievement->delete());
+        $this->deleteFile($documentPath);
     }
 
     private function resolveFileMeta(User $user, ?UploadedFile $document, ?StudentAchievement $parent): array
