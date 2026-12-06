@@ -20,7 +20,10 @@ class AppealSurvey extends Model
         'expired_at',
         'updated_at',
     ];
-
+    protected $casts = [
+        'expired_at' => 'datetime',
+        'is_anonymously' => 'boolean',
+    ];    
     public function user()
     {
         return $this->belongsTo(User::class);
@@ -50,7 +53,7 @@ class AppealSurvey extends Model
 
     public function isExpired(): bool
     {
-        return !is_null($this->expired_at) && $this->expired_at->isPast();
+        return ($this->expired_at) && $this->expired_at->isPast() !== null;
     }
 
     public function userHasVoted(?int $userId): bool

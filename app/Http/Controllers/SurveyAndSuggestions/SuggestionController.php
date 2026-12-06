@@ -34,10 +34,8 @@ class SuggestionController extends Controller
         $payload = $request->validated();
     }
 
-    public function show(Request $request) {
-        $suggestionId = $request->validate(['id' => 'required|integer']);
-
-        $suggestionInfo = AppealSuggestion::with(['comments.user', 'user', 'category'])->where('id', $suggestionId)->firstOrFail();
+    public function show(Request $request, int $id) {
+        $suggestionInfo = AppealSuggestion::with(['comments.user', 'user', 'category'])->where('id', $id)->firstOrFail();
 
         return view('survey_and_suggestions.show', [
             'appeal' => $suggestionInfo,
