@@ -2,6 +2,7 @@
 
 namespace App\Models\SurveyAndSuggestions;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -20,7 +21,23 @@ class AppealSuggestion extends Model
         'updated_at',
     ];
 
-    public function getTypeAttribute(): string {
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(AppealCategory::class, 'appeal_category_id');
+    }
+
+    public function comments()
+    {
+        return $this->hasMany(AppealComment::class, 'appeal_suggestion_id')->orderBy('created_at', 'desc');
+    }
+
+    public function getTypeAttribute(): string
+    {
         return 'suggestion';
     }
 }
