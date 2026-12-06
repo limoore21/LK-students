@@ -14,7 +14,7 @@ class SuggestionController extends Controller
     // Создание предложения
     public function create(CreateSuggestionRequest $request) {
         $payload = $request->validated();
-        
+
         $user = auth()->user();
 
         $payload['user_id'] = $user->id;
@@ -37,8 +37,11 @@ class SuggestionController extends Controller
     public function show(Request $request) {
         $suggestionId = $request->validate(['id' => 'required|integer']);
 
-        $suggestionInfo = AppealSuggestion::where('id', $suggestionId)->first();
+        $suggestionInfo = AppealSuggestion::with(['comments.user', 'user', 'category'])->where('id', $suggestionId)->firstOrFail();
 
-        return view('survey-and-suggestions.show')->with('appeal', $suggestionInfo);
+        return view('survey_and_suggestions.show', [
+            'appeal' => $suggestionInfo,
+            'isPoll' => false,
+        ]);
     }
 }

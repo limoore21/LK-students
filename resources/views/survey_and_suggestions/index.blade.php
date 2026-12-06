@@ -104,7 +104,7 @@
                     {{-- ПРЕДЛОЖЕНИЯ ($suggestions) --}}
                     <div class="space-y-4">
                         @forelse(($suggestions ?? []) as $suggestion)
-                            <a href="{{ route('appeals.show', $suggestion->id) }}"
+                            <a href="{{ route('appeals.suggestions.show', $suggestion->id) }}"
                                class="block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white hover:border-blue-400 hover:shadow transition">
                                 <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
                                     <div class="flex flex-wrap items-center gap-2">
@@ -150,7 +150,7 @@
                     {{-- ОПРОСЫ ($surveys) --}}
                     <div class="space-y-4">
                         @forelse(($surveys ?? []) as $survey)
-                            <a href="{{ route('appeals.show', $survey->id) }}"
+                            <a href="{{ route('appeals.surveys.show', $survey->id) }}"
                                class="block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white hover:border-purple-400 hover:shadow transition">
                                 <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
                                     <div class="flex flex-wrap items-center gap-2">
