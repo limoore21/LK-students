@@ -12,7 +12,9 @@
         $userId = auth()->id();
         $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'study_office', 'commander', 'admin']);
 
-        $showResults = $isPoll && ((optional($appealItem)->isExpired() ?? false) || (!empty($userVotedId ?? null)));
+        $isExpired = $appealItem && method_exists($appealItem, 'isExpired') ? $appealItem->isExpired() : false;
+        $userVotedId = $appealItem && method_exists($appealItem, 'userVoteId') ? $appealItem->userVoteId($userId) : null;
+        $showResults = $isPoll && ($isExpired || !empty($userVotedId));
     @endphp
 
     <div class="py-12">
