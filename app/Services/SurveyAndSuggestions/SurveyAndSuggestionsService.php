@@ -2,34 +2,34 @@
 
 namespace App\Services\SurveyAndSuggestions;
 
+use App\Models\Group;
 use App\Models\SurveyAndSuggestions\AppealCategory;
 use App\Models\SurveyAndSuggestions\AppealSuggestion;
 use App\Models\SurveyAndSuggestions\AppealSurvey;
 use Carbon\Carbon;
 
-class SurveyAndSuggestionsService {
-    public function fetch_all_categories() {
+class SurveyAndSuggestionsService
+{
+    public function fetch_all_categories()
+    {
         return AppealCategory::orderBy('id', 'asc')->get();
     }
 
-    public function fetch_all_suggestions() {
+    public function fetch_all_suggestions()
+    {
         return AppealSuggestion::orderBy('created_at', 'desc')->get();
     }
 
-    public function fetch_all_surveys() {
+    public function fetch_all_surveys()
+    {
         return AppealSurvey::orderBy('created_at', 'desc')->paginate(15);
     }
 
     /**
-     * Summary of fetch_all_suggestions_by_filter
-     * @param array $filter
-     * @return \Illuminate\Pagination\LengthAwarePaginator<int, AppealSuggestion>
-     * 
-     * Сбор всех предложений с учетом следующих фильтров:
-     * 'category' - выбранная категория
-     * 'status' - статус предложения: ['open', 'in_progress', 'apply', 'reject']
+     * Сбор всех предложений с учетом фильтров.
      */
-    public function fetch_all_suggestions_by_filter(array $filter = []) {
+    public function fetch_all_suggestions_by_filter(array $filter = [])
+    {
         $query = AppealSuggestion::query();
 
         if (!empty($filter['category'])) {
@@ -43,15 +43,15 @@ class SurveyAndSuggestionsService {
     }
 
     /**
-     * Summary of fetch_all_surveys_by_filter
-     * @param array $filter
-     * @return \Illuminate\Pagination\LengthAwarePaginator<int, AppealSurvey>
-     * 
-     * Сбор всех опросов с учетом следующих фильтров:
-     * 'category' - выбранная категория
-     * 'expired_at' - истечения опроса (будут выбранны все опросы которые активны)
+     * Сбор всех опросов с учетом фильтров и роли пользователя.
+     *
+     * Правила видимости анонимных опросов:
+     * - admin — видит всё
+     * - curator — видит неанонимные + анонимные из своей группы (study_groups, где curator_id = user_id)
+     * - остальные — только неанонимные
      */
-    public function fetch_all_surveys_by_filter(array $filter = []) {
+    public function fetch_all_surveys_by_filter(array $filter = [], ?int $userId = null, string $userRole = 'user')
+    {
         $query = AppealSurvey::query();
 
         if (!empty($filter['category'])) {
@@ -62,18 +62,37 @@ class SurveyAndSuggestionsService {
             $query->where('expired_at', '>=', $expiredAt);
         }
 
+        // Разграничение по ролям для анонимных опросов
+        if ($userRole === 'admin') {
+            // Админ видит всё — дополнительных ограничений нет
+        } elseif ($userRole === 'curator') {
+            // Куратор видит неанонимные опросы + анонимные из своей группы
+            $curatorGroupId = Group::where('curator_id', $userId)->value('id');
+            $query->where(function ($q) use ($curatorGroupId) {
+                $q->where('is_anonymously', false)
+                    ->orWhere(function ($q2) use ($curatorGroupId) {
+                        $q2->where('is_anonymously', true)
+                            ->where('group_id', $curatorGroupId);
+                    });
+            });
+        } else {
+            // Обычные пользователи и прочие роли — только неанонимные опросы
+            $query->where('is_anonymously', false);
+        }
+
         return $query->orderBy('created_at', 'desc')->paginate(10);
     }
 
-    public function fetch_total_appeals() {
+    public function fetch_total_appeals()
+    {
         $countSuggestions = AppealSuggestion::where('is_anonymously', 'false')->count();
         $countSurveys = AppealSurvey::where('is_anonymously', 'false')->count();
 
-        // Общее кол-во обращений
         return $countSuggestions + $countSurveys;
     }
 
-    public function fetch_total_reviewed_suggestions() {
+    public function fetch_total_reviewed_suggestions()
+    {
         $countSuggestions = AppealSuggestion::where('is_anonymously', 'false')
             ->whereIn('status', ['apply', 'reject'])
             ->count();
@@ -81,9 +100,10 @@ class SurveyAndSuggestionsService {
         return $countSuggestions;
     }
 
-    public function fetch_all_appeals(array $filter = null) {
+    public function fetch_all_appeals(array $filter = null, ?int $userId = null, string $userRole = 'user')
+    {
         $suggestions = self::fetch_all_suggestions_by_filter($filter);
-        $surveys = self::fetch_all_surveys_by_filter($filter);
+        $surveys = self::fetch_all_surveys_by_filter($filter, $userId, $userRole);
 
         $all = $suggestions->concat($surveys);
 

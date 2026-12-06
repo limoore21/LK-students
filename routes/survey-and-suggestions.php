@@ -15,7 +15,7 @@ Route::middleware('auth')->group(function () {
     Route::post('appeals/create-survey', [SurveyController::class, 'create'])
         ->name('appeals.surveys.create');
 
-    Route::post('appeals/suggestions/{suggestion_id}/create-comment')
+    Route::post('appeals/suggestions/{suggestion_id}/create-comment', [SuggestionController::class, 'create_comment'])
         ->name('appeals.suggestions.create-comment');
 
     // Просмотр карточки обращения (предложение)

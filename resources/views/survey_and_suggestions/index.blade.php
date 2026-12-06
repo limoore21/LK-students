@@ -11,6 +11,13 @@
     @php
         $activeType = request('type', 'suggestion');
         $isPoll = $activeType === 'poll';
+
+        $statusLabels = [
+            'open' => 'Новое / Активно',
+            'in_progress' => 'На рассмотрении',
+            'apply' => 'Принято / Завершено',
+            'reject' => 'Отклонено',
+        ];
     @endphp
 
     <div class="py-12">
@@ -112,8 +119,9 @@
                                         <span class="px-2.5 py-1 bg-gray-200 text-gray-700 rounded">
                                             {{ $suggestion->category->name ?? 'Категория' }}
                                         </span>
-                                        <span class="px-2.5 py-1 bg-yellow-100 text-yellow-800 rounded">
-                                            {{ $suggestion->status ?? 'Новое' }}
+                                        @php $statusLabel = $statusLabels[$suggestion->status ?? 'open'] ?? ($suggestion->status ?? 'Новое'); @endphp
+                                        <span class="px-2.5 py-1 rounded {{ $suggestion->status === 'apply' ? 'bg-green-100 text-green-800' : ($suggestion->status === 'reject' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
+                                            {{ $statusLabel }}
                                         </span>
                                     </div>
                                     <span class="text-gray-500 font-normal">

@@ -10,7 +10,14 @@
         $appeal = $appeal ?? null;
         $isPoll = ($appeal?->type ?? 'suggestion') === 'poll';
         $userId = auth()->id();
-        $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'study_office', 'commander', 'admin']);
+        $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
+
+        $statusLabels = [
+            'open' => 'Новое / Активно',
+            'in_progress' => 'На рассмотрении',
+            'apply' => 'Принято / Завершено',
+            'reject' => 'Отклонено',
+        ];
 
         $isExpired = $appeal && method_exists($appeal, 'isExpired') ? $appeal->isExpired() : false;
         $userVotedId = $appeal && method_exists($appeal, 'userVoteId') ? $appeal->userVoteId($userId) : null;
@@ -42,7 +49,10 @@
                             </span>
                             <span class="px-2.5 py-1 bg-gray-200 text-gray-700 rounded">{{ optional($appeal->category)->name ?? 'Категория' }}</span>
                             @if (!$isPoll)
-                                <span class="px-2.5 py-1 bg-yellow-100 text-yellow-800 rounded">{{ $appeal->status ?? 'Новое' }}</span>
+                                @php $statusLabel = $statusLabels[$appeal->status ?? 'open'] ?? ($appeal->status ?? 'Новое'); @endphp
+                                <span class="px-2.5 py-1 rounded {{ $appeal->status === 'apply' ? 'bg-green-100 text-green-800' : ($appeal->status === 'reject' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
+                                    {{ $statusLabel }}
+                                </span>
                             @endif
                         </div>
                         <span class="text-gray-500 font-normal">
@@ -108,36 +118,52 @@
                     </div>
                 @endif
 
-                {{-- 3. КОММЕНТАРИИ И ОТВЕТ РУКОВОДИТЕЛЯ --}}
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6 space-y-5">
-                    <h3 class="text-lg font-bold text-gray-800">Комментарии и ответ по обращению</h3>
+                {{-- 3. КОММЕНТАРИИ И ОТВЕТ РУКОВОДИТЕЛЯ (только для предложений) --}}
+                @if (!$isPoll)
+                    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6 space-y-5">
+                        <h3 class="text-lg font-bold text-gray-800">Комментарии и ответ по обращению</h3>
 
-                    <div class="space-y-3">
-                        @forelse (($appeal->comments ?? []) as $comment)
-                            <div class="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                                <div class="flex justify-between items-center text-xs text-gray-500 mb-1">
-                                    <span class="font-semibold text-gray-800">{{ optional($comment->user)->name ?? 'Руководитель' }}</span>
-                                    <span>{{ optional($comment->created_at)->format('d.m.Y H:i') }}</span>
+                        <div class="space-y-3">
+                            @forelse (($appeal->comments ?? []) as $comment)
+                                <div class="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                                    <div class="flex justify-between items-center text-xs text-gray-500 mb-1">
+                                        <span class="font-semibold text-gray-800">{{ optional($comment->user)->name ?? 'Руководитель' }}</span>
+                                        <span>{{ optional($comment->created_at)->format('d.m.Y H:i') }}</span>
+                                    </div>
+                                    <p class="text-sm text-gray-700 whitespace-pre-line">{{ $comment->content }}</p>
                                 </div>
-                                <p class="text-sm text-gray-700 whitespace-pre-line">{{ $comment->content }}</p>
-                            </div>
-                        @empty
-                            <p class="text-sm text-gray-500">Комментариев пока нет.</p>
-                        @endforelse
-                    </div>
+                            @empty
+                                <p class="text-sm text-gray-500">Комментариев пока нет.</p>
+                            @endforelse
+                        </div>
 
-                    @if (!$isPoll && $canModerate)
-                        <form method="POST" action="{{ route('appeals.suggestions.create-comment', ['suggestion_id' => $appeal->id]) }}" class="pt-4 border-t border-gray-200 space-y-3">
-                            @csrf
-                            <input type="hidden" name="user_id" value="{{ auth()->id() }}">
-                            <input type="hidden" name="suggestion_id" value="{{ $appeal->id }}">
-                            <label for="comment_content" class="block text-sm font-medium text-gray-700">Оставить ответ или пояснение</label>
-                            <textarea id="comment_content" name="content" rows="3" required placeholder="Введите комментарий..." class="w-full border-gray-300 rounded-lg shadow-sm text-sm"></textarea>
-                            <x-input-error :messages="$errors->get('content')" class="mt-1" />
-                            <button type="submit" class="px-5 py-2 bg-gray-800 text-white text-sm font-semibold rounded-lg hover:bg-gray-700 transition">Отправить комментарий</button>
-                        </form>
-                    @endif
-                </div>
+                        @if ($canModerate)
+                            <form method="POST" action="{{ route('appeals.suggestions.create-comment', ['suggestion_id' => $appeal->id]) }}" class="pt-4 border-t border-gray-200 space-y-3">
+                                @csrf
+                                <input type="hidden" name="user_id" value="{{ auth()->id() }}">
+                                <input type="hidden" name="suggestion_id" value="{{ $appeal->id }}">
+
+                                <div>
+                                    <label for="status" class="block text-sm font-medium text-gray-700 mb-1">Изменить статус обращения</label>
+                                    <select id="status" name="status" class="w-full border-gray-300 rounded-lg shadow-sm text-sm">
+                                        <option value="open" {{ $appeal->status === 'open' ? 'selected' : '' }}>Новое / Активно</option>
+                                        <option value="in_progress" {{ $appeal->status === 'in_progress' ? 'selected' : '' }}>На рассмотрении</option>
+                                        <option value="apply" {{ $appeal->status === 'apply' ? 'selected' : '' }}>Принято / Завершено</option>
+                                        <option value="reject" {{ $appeal->status === 'reject' ? 'selected' : '' }}>Отклонено</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="comment_content" class="block text-sm font-medium text-gray-700 mb-1">Оставить ответ или пояснение</label>
+                                    <textarea id="comment_content" name="content" rows="3" required placeholder="Введите комментарий..." class="w-full border-gray-300 rounded-lg shadow-sm text-sm"></textarea>
+                                    <x-input-error :messages="$errors->get('content')" class="mt-1" />
+                                </div>
+
+                                <button type="submit" class="px-5 py-2 bg-gray-800 text-white text-sm font-semibold rounded-lg hover:bg-gray-700 transition">Отправить комментарий</button>
+                            </form>
+                        @endif
+                    </div>
+                @endif
 
             @endif
 
