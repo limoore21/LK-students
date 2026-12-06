@@ -3,6 +3,7 @@
 namespace App\Models\SurveyAndSuggestions;
 
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -55,7 +56,13 @@ class AppealSurvey extends Model
 
     public function isExpired(): bool
     {
-        return !is_null($this->expired_at) && $this->expired_at->isPast();
+        if (is_null($this->expired_at)) {
+            return false;
+        }
+
+        $expiredAt = $this->expired_at instanceof Carbon ? $this->expired_at : Carbon::parse($this->expired_at);
+
+        return $expiredAt->isPast();
     }
 
     public function userHasVoted(?int $userId): bool
