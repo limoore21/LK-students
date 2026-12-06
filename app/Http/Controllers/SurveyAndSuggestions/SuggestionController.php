@@ -55,11 +55,11 @@ class SuggestionController extends Controller
             ->with('success', 'Комментарий добавлен');
     }
 
-    public function show(Request $request)
+    public function show(Request $request, int $id)
     {
-        $suggestionId = $request->validate(['id' => 'required|integer']);
+        // $suggestionId = $request->validate(['id' => 'required|integer']);
 
-        $suggestionInfo = AppealSuggestion::with(['comments.user', 'user', 'category'])->where('id', $suggestionId)->firstOrFail();
+        $suggestionInfo = AppealSuggestion::with(['comments.user', 'user', 'category'])->where('id', $id)->firstOrFail();
 
         return view('survey_and_suggestions.show', [
             'appeal' => $suggestionInfo,
