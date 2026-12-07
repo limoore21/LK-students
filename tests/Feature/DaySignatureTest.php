@@ -34,10 +34,23 @@ class DaySignatureTest extends TestCase
         ]);
     }
 
+    private function createSergeant(Group $group): User
+    {
+        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        DB::table('student_profiles')->insert([
+            'user_id' => $sergeant->id,
+            'group_id' => $group->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $sergeant;
+    }
+
     public function test_sergeant_signs_day(): void
     {
         $group = $this->createGroup();
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
 
         $this->actingAs($sergeant)->post(route('journal.day-signatures.store'), [
             'group_id' => $group->id,
@@ -55,7 +68,7 @@ class DaySignatureTest extends TestCase
     public function test_admin_signs_same_day_without_duplicate_row(): void
     {
         $group = $this->createGroup();
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
         // В тестовой SQLite-базе роль 'commander' недоступна (CHECK-ограничение),
         // поэтому второй уровень подписи проверяем через 'admin'
         $commander = User::factory()->create(['role' => 'admin']);
@@ -108,7 +121,7 @@ class DaySignatureTest extends TestCase
     {
         $this->seed(StatusSeeder::class);
         $group = $this->createGroup();
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
         $date = now()->startOfWeek();
 
         $this->actingAs($sergeant)->post(route('journal.day-signatures.store'), [

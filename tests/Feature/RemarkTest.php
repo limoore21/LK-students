@@ -43,10 +43,23 @@ class RemarkTest extends TestCase
         return [$group, $cadet];
     }
 
+    private function createSergeant(Group $group): User
+    {
+        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        DB::table('student_profiles')->insert([
+            'user_id' => $sergeant->id,
+            'group_id' => $group->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $sergeant;
+    }
+
     public function test_sergeant_can_create_group_remark(): void
     {
         [$group, $cadet] = $this->createGroupWithCadet();
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
 
         $this->actingAs($sergeant)->post(route('journal.remarks.store'), [
             'group_id' => $group->id,
@@ -66,7 +79,7 @@ class RemarkTest extends TestCase
     public function test_sergeant_can_create_personal_remark(): void
     {
         [$group, $cadet] = $this->createGroupWithCadet();
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
 
         $this->actingAs($sergeant)->post(route('journal.remarks.store'), [
             'group_id' => $group->id,
@@ -100,7 +113,7 @@ class RemarkTest extends TestCase
     public function test_remark_requires_text_and_date(): void
     {
         [$group, $cadet] = $this->createGroupWithCadet();
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
 
         $this->actingAs($sergeant)->post(route('journal.remarks.store'), [
             'group_id' => $group->id,
@@ -113,7 +126,7 @@ class RemarkTest extends TestCase
     {
         [$group, $cadet] = $this->createGroupWithCadet('ИС-21');
         [$otherGroup, $otherCadet] = $this->createGroupWithCadet('ИС-22');
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
 
         Remark::create([
             'group_id' => $group->id,
@@ -150,7 +163,7 @@ class RemarkTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
 
         Remark::create([
             'group_id' => $group->id,

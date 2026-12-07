@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 use App\Models\JournalLog;
 use App\Http\Requests\StoreJournalAttendanceRequest;
 use App\Models\Group;
+use App\Services\Journal\AccessService;
+use Illuminate\Support\Facades\Gate;
 use App\Models\DaySignature;
 use App\Models\JournalRecord;
 use App\Models\Status;
@@ -17,7 +19,8 @@ use Illuminate\View\View;
 class JournalController extends Controller
 {
     public function __construct(
-        private readonly JournalService $journalService
+        private readonly JournalService $journalService,
+        private readonly AccessService $accessService,
     ) {
     }
 
@@ -33,8 +36,19 @@ class JournalController extends Controller
             fn (int $offset) => $weekStart->copy()->addDays($offset)
         );
 
-        $groups = Group::query()->orderBy('name')->get();
+                abort_unless($this->accessService->isStaff($request->user()), 403);
+
+        // Показываем только те группы, к которым у пользователя есть доступ
+        $groups = Group::query()
+            ->whereIn('id', $this->accessService->accessibleGroupIds($request->user()))
+            ->orderBy('name')
+            ->get();
+
         $selectedGroupId = $request->integer('group_id') ?: $groups->first()?->id;
+
+        if ($selectedGroupId !== null) {
+            Gate::authorize('viewJournal', Group::findOrFail($selectedGroupId));
+        }
 
         $cadets = $selectedGroupId
             ? User::query()
@@ -130,6 +144,7 @@ class JournalController extends Controller
     public function store(StoreJournalAttendanceRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        Gate::authorize('editJournal', Group::findOrFail((int) $data['group_id']));
 
         $this->journalService->setAttendance(
             actor: $request->user(),

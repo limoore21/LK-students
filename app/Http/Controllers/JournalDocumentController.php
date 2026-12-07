@@ -4,15 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDocumentRequest;
 use App\Models\Document;
+use App\Models\Status;
+use App\Services\Journal\AccessService;
 use App\Services\Journal\DocumentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class JournalDocumentController extends Controller
 {
     public function __construct(
-        private readonly DocumentService $documentService
+        private readonly DocumentService $documentService,
+        private readonly AccessService $accessService,
     ) {
     }
 
@@ -20,15 +25,23 @@ class JournalDocumentController extends Controller
     {
         $user = $request->user();
 
-                $query = Document::query()->with(['user', 'status'])->latest();
+        $query = Document::query()->with(['user', 'status'])->latest();
 
         if ($user->role === 'user') {
+            // Курсант видит только свои документы
             $query->where('user_id', $user->id);
+        } elseif ($user->role !== 'admin') {
+            // Старшина, куратор и командир видят документы курсантов своих групп
+            $groupIds = $this->accessService->accessibleGroupIds($user);
+
+            $query->whereIn('user_id', DB::table('student_profiles')
+                ->whereIn('group_id', $groupIds)
+                ->select('user_id'));
         }
 
         return view('journal.documents', [
             'documents' => $query->get(),
-            'statuses' => \App\Models\Status::whereIn('code', ['Б', 'Р', 'Н'])->orderBy('id')->get(),
+            'statuses' => Status::whereIn('code', ['Б', 'Р', 'Н'])->orderBy('id')->get(),
         ]);
     }
 
@@ -49,7 +62,7 @@ class JournalDocumentController extends Controller
 
     public function approve(Request $request, Document $document): RedirectResponse
     {
-        abort_unless(in_array($request->user()->role, ['sergeant', 'curator', 'admin'], true), 403);
+        Gate::authorize('approve', $document);
 
         $this->documentService->approve($document, $request->user());
 
@@ -58,7 +71,7 @@ class JournalDocumentController extends Controller
 
     public function reject(Request $request, Document $document): RedirectResponse
     {
-        abort_unless(in_array($request->user()->role, ['sergeant', 'curator', 'admin'], true), 403);
+        Gate::authorize('reject', $document);
 
         $this->documentService->reject($document);
 

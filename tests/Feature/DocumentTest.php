@@ -57,6 +57,19 @@ class DocumentTest extends TestCase
         return [$group, $cadet];
     }
 
+    private function createSergeant(Group $group): User
+    {
+        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        DB::table('student_profiles')->insert([
+            'user_id' => $sergeant->id,
+            'group_id' => $group->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $sergeant;
+    }
+
     private function upload(User $cadet, Status $status, string $from, string $to): Document
     {
         $this->actingAs($cadet)->post(route('journal.documents.store'), [
@@ -86,7 +99,7 @@ class DocumentTest extends TestCase
             'validation_status' => 'pending',
         ]);
 
-        Storage::disk('public')->assertExists($document->file_path);
+        $this->assertTrue(Storage::disk('public')->exists($document->file_path));
     }
 
     public function test_cadet_sees_only_own_documents(): void
@@ -112,7 +125,7 @@ class DocumentTest extends TestCase
     public function test_rejected_document_does_not_fill_journal(): void
     {
         [$group, $cadet] = $this->createGroupWithCadet();
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
         $status = Status::where('code', 'Б')->firstOrFail();
 
         $from = now()->startOfWeek();
@@ -134,7 +147,7 @@ class DocumentTest extends TestCase
     public function test_approval_autofills_journal_and_writes_audit(): void
     {
         [$group, $cadet] = $this->createGroupWithCadet();
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
         $status = Status::where('code', 'Б')->firstOrFail();
 
         $from = now()->startOfWeek();
@@ -167,7 +180,7 @@ class DocumentTest extends TestCase
     public function test_repeated_approval_does_not_duplicate_records(): void
     {
         [$group, $cadet] = $this->createGroupWithCadet();
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
         $status = Status::where('code', 'Б')->firstOrFail();
 
         $from = now()->startOfWeek();
@@ -215,22 +228,23 @@ class DocumentTest extends TestCase
         $this->assertDatabaseCount('documents', 0);
     }
 
-    public function test_approval_for_cadet_without_group_does_not_fail(): void
+    public function test_sergeant_cannot_approve_document_of_cadet_without_group(): void
     {
-        $cadet = User::factory()->create(['role' => 'user']);
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        [$group, $cadetInGroup] = $this->createGroupWithCadet();
+        $sergeant = $this->createSergeant($group);
+        $cadetWithoutGroup = User::factory()->create(['role' => 'user']);
         $status = Status::where('code', 'Б')->firstOrFail();
 
         $from = now()->startOfWeek();
-        $document = $this->upload($cadet, $status, $from->toDateString(), $from->copy()->addDays(2)->toDateString());
+        $document = $this->upload($cadetWithoutGroup, $status, $from->toDateString(), $from->copy()->addDays(2)->toDateString());
 
         $this->actingAs($sergeant)
             ->post(route('journal.documents.approve', $document))
-            ->assertRedirect();
+            ->assertForbidden();
 
         $this->assertDatabaseHas('documents', [
             'id' => $document->id,
-            'validation_status' => 'approved',
+            'validation_status' => 'pending',
         ]);
         $this->assertDatabaseCount('journal_records', 0);
     }

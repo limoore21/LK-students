@@ -46,12 +46,24 @@ class JournalTest extends TestCase
         return [$group, $cadet];
     }
 
+    private function createSergeant(Group $group): User
+    {
+        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        DB::table('student_profiles')->insert([
+            'user_id' => $sergeant->id,
+            'group_id' => $group->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $sergeant;
+    }
+
     public function test_authenticated_user_can_view_journal_page(): void
     {
         $this->seed(StatusSeeder::class);
         [$group, $cadet] = $this->createGroupWithCadet();
-        /** @var User $sergeant */
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
 
         $response = $this->actingAs($sergeant)->get(route('journal.index', [
             'group_id' => $group->id,
@@ -65,8 +77,7 @@ class JournalTest extends TestCase
     {
         $this->seed(StatusSeeder::class);
         [$group, $cadet] = $this->createGroupWithCadet();
-        /** @var User $sergeant */
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        $sergeant = $this->createSergeant($group);
 
         $statusN = Status::where('code', 'Н')->firstOrFail();
         $statusP = Status::where('code', 'П')->firstOrFail();
