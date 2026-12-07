@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateSurveyRequest;
 use App\Services\SurveyAndSuggestions\SurveyService;
 use App\Models\SurveyAndSuggestions\AppealSurvey;
+use App\Models\SurveyAndSuggestions\AppealSurveyAnswer;
 use App\Models\SurveyAndSuggestions\AppealSurveyVariation;
 use Auth;
 use Illuminate\Http\Request;

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateAppealCommentRequest;
 use App\Http\Requests\SurveyAndSuggestions\CreateSuggestionRequest;
 use App\Models\StudentProfile;
+use App\Models\SurveyAndSuggestions\AppealComment;
 use App\Models\SurveyAndSuggestions\AppealSuggestion;
 use App\Services\SurveyAndSuggestions\SuggestionService;
 use Auth;
@@ -21,7 +22,8 @@ class SuggestionController extends Controller
     }
 
     // Создание предложения
-    public function create(CreateSuggestionRequest $request) {
+    public function create(CreateSuggestionRequest $request)
+    {
         $payload = $request->validated();
 
         $user = auth()->user();
@@ -39,7 +41,8 @@ class SuggestionController extends Controller
         return redirect()->route('appeals.index')->with('success_message', 'Предложение создано');
     }
 
-    public function create_comment(CreateAppealCommentRequest $request) {
+    public function create_comment(CreateAppealCommentRequest $request)
+    {
         $payload = $request->validated();
 
         $this->suggestionService->addComment(
@@ -53,8 +56,9 @@ class SuggestionController extends Controller
             ->with('success', 'Комментарий добавлен');
     }
 
-    public function show(Request $request) {
-        $suggestionId = $request->validate(['id' => 'required|integer']);
+    public function show(Request $request, int $id)
+    {
+        // $suggestionId = $request->validate(['id' => 'required|integer']);
 
         $data = $this->suggestionService->getShowData($suggestionId);
 
