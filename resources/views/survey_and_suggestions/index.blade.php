@@ -45,7 +45,7 @@
                         <label for="filter-category" class="block text-sm font-medium text-gray-700 mb-1">Категория</label>
                         <select name="category" id="filter-category" class="w-full border-gray-300 rounded-lg shadow-sm">
                             <option value="">Все категории</option>
-                            @forelse((App\Models\SurveyAndSuggestions\AppealCategory::all()) as $cat)
+                            @forelse($categories ?? [] as $cat)
                                 <option value="{{ $cat->id }}" @selected((string) request('category') === (string) $cat->id)>
                                     {{ $cat->name }}
                                 </option>
