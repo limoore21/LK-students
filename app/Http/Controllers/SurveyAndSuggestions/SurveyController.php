@@ -4,13 +4,22 @@ namespace App\Http\Controllers\SurveyAndSuggestions;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateSurveyRequest;
+use App\Services\SurveyAndSuggestions\SurveyService;
 use App\Models\SurveyAndSuggestions\AppealSurvey;
 use App\Models\SurveyAndSuggestions\AppealSurveyVariation;
 use Auth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SurveyController extends Controller
 {
+    protected SurveyService $surveyService;
+
+    public function __construct(SurveyService $surveyService)
+    {
+        $this->surveyService = $surveyService;
+    }
+
     // Создание опроса
     public function create(CreateSurveyRequest $request) {
         $payload = $request->validated();
@@ -24,23 +33,58 @@ class SurveyController extends Controller
 
         // Добавление вариантов ответа
         foreach ($variations as $variation) {
-            $payload = [
+            AppealSurveyVariation::create([
                 'content' => $variation,
                 'appeal_survey_id' => $lastInsertId,
-            ];    
-
-            AppealSurveyVariation::create($payload);
+            ]);
         }
-        // dd($variation);
 
         return redirect()->route('appeals.index')->with('success_message', 'Опрос создан');
     }
 
     public function show(Request $request) {
         $surveyId = $request->validate(['id' => 'required|integer']);
+        $userId = Auth::id();
 
-        $surveyInfo = AppealSurvey::where('id', $surveyId)->first();
+        $data = $this->surveyService->getShowData($surveyId, $userId);
 
-        return view('survey-and-suggestions.show')->with('appeal', $surveyInfo);
+        $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
+
+        return view('survey_and_suggestions.show', [
+            'appeal' => $data['survey'],
+            'isPoll' => true,
+            'variations' => $data['variations'],
+            'totalVotes' => $data['totalVotes'],
+            'showResults' => $data['showResults'],
+            'userVotedId' => $data['userVotedId'],
+            'canModerate' => $canModerate,
+        ]);
+    }
+
+    // Голосование в опросе
+    public function vote(Request $request, $id) {
+        $userId = Auth::id();
+
+        $canVote = $this->surveyService->canVote($id, $userId);
+        if (!$canVote['can']) {
+            return back()->with('error', $canVote['message']);
+        }
+
+        $data = $request->validate([
+            'answer_variant_id' => ['required', 'integer', function ($attribute, $value, $fail) use ($id) {
+                $validation = $this->surveyService->validateVariant($id, $value);
+                if (!$validation['valid']) {
+                    $fail('Выбранный вариант ответа не относится к этому опросу.');
+                }
+            }],
+
+        ]);
+
+        DB::transaction(function () use ($userId, $data, $id) {
+            $this->surveyService->vote($id, $userId, $data['answer_variant_id']);
+        });
+
+        return redirect()->route('appeals.surveys.show', ['id' => $id])
+            ->with('success', 'Ваш голос учтён.');
     }
 }

@@ -7,14 +7,23 @@ use App\Http\Requests\SurveyAndSuggestions\CreateAppealCommentRequest;
 use App\Http\Requests\SurveyAndSuggestions\CreateSuggestionRequest;
 use App\Models\StudentProfile;
 use App\Models\SurveyAndSuggestions\AppealSuggestion;
+use App\Services\SurveyAndSuggestions\SuggestionService;
+use Auth;
 use Illuminate\Http\Request;
 
 class SuggestionController extends Controller
 {
+    protected SuggestionService $suggestionService;
+
+    public function __construct(SuggestionService $suggestionService)
+    {
+        $this->suggestionService = $suggestionService;
+    }
+
     // Создание предложения
     public function create(CreateSuggestionRequest $request) {
         $payload = $request->validated();
-        
+
         $user = auth()->user();
 
         $payload['user_id'] = $user->id;
@@ -32,13 +41,31 @@ class SuggestionController extends Controller
 
     public function create_comment(CreateAppealCommentRequest $request) {
         $payload = $request->validated();
+
+        $this->suggestionService->addComment(
+            $payload['suggestion_id'],
+            $payload['user_id'],
+            $payload['content'],
+            $payload['status'] ?? null
+        );
+
+        return redirect()->route('appeals.suggestions.show', ['id' => $payload['suggestion_id']])
+            ->with('success', 'Комментарий добавлен');
     }
 
     public function show(Request $request) {
         $suggestionId = $request->validate(['id' => 'required|integer']);
 
-        $suggestionInfo = AppealSuggestion::where('id', $suggestionId)->first();
+        $data = $this->suggestionService->getShowData($suggestionId);
 
-        return view('survey-and-suggestions.show')->with('appeal', $suggestionInfo);
+        $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
+
+        return view('survey_and_suggestions.show', [
+            'appeal' => $data['suggestion'],
+            'isPoll' => false,
+            'statusLabel' => $data['statusLabel'],
+            'comments' => $data['comments'],
+            'canModerate' => $canModerate,
+        ]);
     }
 }

@@ -8,10 +8,7 @@
         </div>
     </x-slot>
 
-    @php
-        $activeType = request('type', 'suggestion');
-        $isPoll = $activeType === 'poll';
-    @endphp
+
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
@@ -104,7 +101,7 @@
                     {{-- ПРЕДЛОЖЕНИЯ ($suggestions) --}}
                     <div class="space-y-4">
                         @forelse(($suggestions ?? []) as $suggestion)
-                            <a href="{{ route('appeals.show', $suggestion->id) }}"
+                            <a href="{{ route('appeals.suggestions.show', $suggestion->id) }}"
                                class="block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white hover:border-blue-400 hover:shadow transition">
                                 <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
                                     <div class="flex flex-wrap items-center gap-2">
@@ -112,8 +109,8 @@
                                         <span class="px-2.5 py-1 bg-gray-200 text-gray-700 rounded">
                                             {{ $suggestion->category->name ?? 'Категория' }}
                                         </span>
-                                        <span class="px-2.5 py-1 bg-yellow-100 text-yellow-800 rounded">
-                                            {{ $suggestion->status ?? 'Новое' }}
+                                        <span class="px-2.5 py-1 rounded {{ $suggestion->status_color ?? 'bg-yellow-100 text-yellow-800' }}">
+                                            {{ $suggestion->status_label ?? 'Новое' }}
                                         </span>
                                     </div>
                                     <span class="text-gray-500 font-normal">
@@ -150,7 +147,7 @@
                     {{-- ОПРОСЫ ($surveys) --}}
                     <div class="space-y-4">
                         @forelse(($surveys ?? []) as $survey)
-                            <a href="{{ route('appeals.show', $survey->id) }}"
+                            <a href="{{ route('appeals.surveys.show', $survey->id) }}"
                                class="block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white hover:border-purple-400 hover:shadow transition">
                                 <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
                                     <div class="flex flex-wrap items-center gap-2">

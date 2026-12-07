@@ -15,16 +15,22 @@ Route::middleware('auth')->group(function () {
     Route::post('appeals/create-survey', [SurveyController::class, 'create'])
         ->name('appeals.surveys.create');
 
-    Route::post('appeals/suggestions/{suggestion_id}/create-comment')
+    Route::post('appeals/suggestions/{suggestion_id}/create-comment', [SuggestionController::class, 'create_comment'])
         ->name('appeals.suggestions.create-comment');
-            // Временные роуты чтобы перейти в create и show
+
+    // Просмотр карточки обращения (предложение)
+    Route::get('appeals/suggestions/{id}/show', [SuggestionController::class, 'show'])
+        ->name('appeals.suggestions.show');
+
+    // Просмотр карточки обращения (опрос)
+    Route::get('appeals/surveys/{id}/show', [SurveyController::class, 'show'])
+        ->name('appeals.surveys.show');
+
+    // Голосование в опросе
+    Route::post('appeals/surveys/{id}/vote', [SurveyController::class, 'vote'])
+        ->name('appeals.surveys.vote');
+
+    // Временные роуты чтобы перейти в create
     Route::view('appeals/create', 'survey_and_suggestions.create')
         ->name('appeals.create');
-
-    Route::get('appeals/suggestions/{id}/show', [SuggestionController::class, 'show']);
-
-    Route::get('appeals/surveys/{id}/show',);
-
-    Route::view('appeals/show', 'survey_and_suggestions.show')
-        ->name('appeals.show');
 });
