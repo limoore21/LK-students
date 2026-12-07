@@ -32,8 +32,8 @@ class SurveyAndSuggestionController extends Controller
             'user_role' => $userRole,
             'categories' => $this->service->fetch_all_categories(),
 
-            'suggestions' => $type == 'suggestion' ? $this->service->fetch_all_suggestions_by_filter($input) : null,
-            'surveys' => $type == 'poll' ? $this->service->fetch_all_surveys_by_filter($input, $userId, $userRole) : null,
+            'suggestions' => $activeType == 'suggestion' ? $this->service->fetch_all_suggestions_by_filter($input) : null,
+            'surveys' => $activeType == 'poll' ? $this->service->fetch_all_surveys_by_filter($input, $userId, $userRole) : null,
 
             'appeals' => $this->service->fetch_all_appeals($input, $userId, $userRole),
 
