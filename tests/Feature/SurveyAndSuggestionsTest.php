@@ -25,6 +25,13 @@ class SurveyAndSuggestionsTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_redirect(): void 
+    {
+        $response = $this->get(route('appeals.index'));
+
+        $response->assertStatus(302);
+    }
+
     /**
      * Summary of test_create_appeal_suggestion
      * @return void

@@ -28,17 +28,24 @@ class SurveyController extends Controller
         $userId = Auth::user()->id;
         $payload['user_id'] = $userId;
 
-        $lastInsertId = AppealSurvey::create($payload)->id;
+        DB::transaction(function () use ($payload) {
+            $lastInsertId = AppealSurvey::create($payload)->id;
 
-        $variations = $payload['variations'];
+            // $variationData = array_map(
+            //     fn(string $variation) => ['content' => $variation], 
+            //     $payload['variations']
+            // );
 
-        // Добавление вариантов ответа
-        foreach ($variations as $variation) {
-            AppealSurveyVariation::create([
-                'content' => $variation,
-                'appeal_survey_id' => $lastInsertId,
-            ]);
-        }
+            $variationData = array_map(
+               fn(string $variation) => [
+                  'content' => $variation,
+                  'appeal_survey_id' => $lastInsertId,
+               ],
+               $payload['variations'],
+            );
+
+            AppealSurveyVariation::insert($variationData);
+        });
 
         return redirect()->route('appeals.index')->with('success_message', 'Опрос создан');
     }
