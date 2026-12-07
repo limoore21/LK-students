@@ -58,7 +58,7 @@
                                 <th rowspan="2" class="border border-gray-400 px-2 py-1 text-center">№</th>
                                 <th rowspan="2" class="border border-gray-400 px-2 py-1 text-left min-w-[160px]">Курсант</th>
                                 @foreach ($days as $day)
-                                    <th colspan="6" class="border border-gray-400 px-1 py-1 text-center uppercase">
+                                    <th colspan="{{ $lessonCounts[$day->toDateString()] }}" class="border border-gray-400 px-1 py-1 text-center uppercase">
                                         {{ $day->translatedFormat('l') }}<br>
                                         <span class="font-normal text-gray-600">{{ $day->format('d.m') }}</span>
                                     </th>
@@ -69,7 +69,7 @@
                             </tr>
                             <tr class="bg-gray-50">
                                 @foreach ($days as $day)
-                                    @for ($lesson = 1; $lesson <= 6; $lesson++)
+                                    @for ($lesson = 1; $lesson <= $lessonCounts[$day->toDateString()]; $lesson++)
                                         <th class="border border-gray-400 px-1 py-1 text-center w-10">{{ $lesson }}</th>
                                     @endfor
                                 @endforeach
@@ -83,7 +83,7 @@
 
                                     @foreach ($days as $day)
                                         @php $dateStr = $day->toDateString(); @endphp
-                                        @for ($lesson = 1; $lesson <= 6; $lesson++)
+                                        @for ($lesson = 1; $lesson <= $lessonCounts[$day->toDateString()]; $lesson++)
                                             @php
                                                 $record = $recordsMap->get("{$cadet->id}_{$dateStr}_{$lesson}");
                                             @endphp

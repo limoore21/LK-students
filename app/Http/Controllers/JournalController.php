@@ -51,6 +51,12 @@ class JournalController extends Controller
             ->when($selectedGroupId, fn ($q) => $q->where('group_id', $selectedGroupId))
             ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
             ->get();
+            $lessonCounts = [];
+        foreach ($days as $day) {
+            $lessonCounts[$day->toDateString()] = $selectedGroupId
+                ? $this->journalService->lessonCountFor((int) $selectedGroupId, $day->toDateString())
+                : JournalService::DEFAULT_LESSONS;
+        }
 
         // Быстрый поиск отметки по ключу: "userId_Y-m-d_lessonNumber"
         $recordsMap = $records->keyBy(
@@ -102,6 +108,7 @@ class JournalController extends Controller
             'cadets' => $cadets,
             'statuses' => $statuses,
             'recordsMap' => $recordsMap,
+            'lessonCounts' => $lessonCounts,
             'cadetTotals' => $cadetTotals,
             'weeklySummary' => $weeklySummary,
             'logs' => $logs,

@@ -54,7 +54,8 @@ class DocumentService
             while ($date->lte($dateTo)) {
                 // Воскресенье пропускаем (в журнале Пн–Сб)
                 if ($date->dayOfWeek !== 0) {
-                    for ($lesson = 1; $lesson <= 6; $lesson++) {
+                    $lessonsCount = $this->journalService->lessonCountFor((int) $groupId, $date->toDateString());
+                    for ($lesson = 1; $lesson <= $lessonsCount; $lesson++) {
                         $this->journalService->setAttendance(
                             actor: $actor,
                             cadetId: $document->user_id,
