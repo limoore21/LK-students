@@ -147,7 +147,7 @@
                     {{-- ОПРОСЫ ($surveys) --}}
                     <div class="space-y-4">
                         @forelse(($surveys ?? []) as $survey)
-                            <a href="{{ route('appeals.surveys.show', $survey->id) }}"
+                            <a dusk="survey-card-{{ $survey->id }}"href="{{ route('appeals.surveys.show', $survey->id) }}"
                                class="block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white hover:border-purple-400 hover:shadow transition">
                                 <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
                                     <div class="flex flex-wrap items-center gap-2">

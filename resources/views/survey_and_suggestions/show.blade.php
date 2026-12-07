@@ -69,12 +69,12 @@
                                 @csrf
                                 @foreach (($variations ?? []) as $var)
                                     <label class="flex items-center gap-3 p-3.5 border border-gray-200 rounded-lg cursor-pointer hover:bg-purple-50 hover:border-purple-300 transition">
-                                        <input type="radio" name="answer_variant_id" value="{{ $var['id'] }}" class="vote-radio text-purple-600 focus:ring-purple-500">
+                                        <input dusk="select-survey-answer-{{ $var['id'] }}" type="radio" name="answer_variant_id" value="{{ $var['id'] }}" class="vote-radio text-purple-600 focus:ring-purple-500">
                                         <span class="text-gray-800 font-medium text-sm">{{ $var['content'] }}</span>
                                     </label>
                                 @endforeach
                                 <div class="pt-3">
-                                    <button type="submit" id="vote-submit-btn" disabled class="px-6 py-2.5 bg-purple-600 text-white text-sm font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-purple-700 transition">
+                                    <button dusk="survey-vote-submit" type="submit" id="vote-submit-btn" disabled class="px-6 py-2.5 bg-purple-600 text-white text-sm font-semibold rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-purple-700 transition">
                                         Проголосовать
                                     </button>
                                 </div>

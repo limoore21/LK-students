@@ -6,6 +6,7 @@ use App\Models\Model;
 use App\Models\SurveyAndSuggestions\AppealCategory;
 use App\Models\SurveyAndSuggestions\Category;
 use App\Models\User;
+use Database\Seeders\SurveyAndSuggestions\AppealCategorySeeder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 // Здесь будут наш фабрики для тестов под таблицы в бд
