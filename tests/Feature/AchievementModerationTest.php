@@ -402,7 +402,6 @@ class AchievementModerationTest extends TestCase
         $profile = StudentProfile::create([
             'user_id' => $cadet->id,
             'last_name' => $lastName,
-            // ...остальное без изменений
             'first_name' => 'Иван',
             'course' => 3,
             'group_name' => $group->name,
