@@ -10,6 +10,8 @@ class DaySignature extends Model
 {
     use HasFactory;
 
+    protected $table = 'journal_day_signatures';
+
     protected $fillable = [
         'group_id',
         'date',
