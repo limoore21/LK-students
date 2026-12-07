@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function () {
         ->name('appeals.surveys.vote');
 
     // Временные роуты чтобы перейти в create
-    Route::view('appeals/create', 'survey_and_suggestions.create')
+    Route::get('appeals/create', [SurveyAndSuggestionController::class, 'show_create_form' ])
         ->name('appeals.create');
+
 });

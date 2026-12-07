@@ -45,16 +45,16 @@
                         <label for="filter-category" class="block text-sm font-medium text-gray-700 mb-1">Категория</label>
                         <select name="category" id="filter-category" class="w-full border-gray-300 rounded-lg shadow-sm">
                             <option value="">Все категории</option>
-                            @forelse(($categories ?? []) as $cat)
+                            @forelse($categories ?? [] as $cat)
                                 <option value="{{ $cat->id }}" @selected((string) request('category') === (string) $cat->id)>
                                     {{ $cat->name }}
                                 </option>
                             @empty
-                                <option value="1" @selected(request('category') === '1')>Столовая</option>
+                                {{-- <option value="1" @selected(request('category') === '1')>Столовая</option>
                                 <option value="2" @selected(request('category') === '2')>Общежитие</option>
                                 <option value="3" @selected(request('category') === '3')>Кабинеты</option>
                                 <option value="4" @selected(request('category') === '4')>Учебный процесс</option>
-                                <option value="5" @selected(request('category') === '5')>Другое</option>
+                                <option value="5" @selected(request('category') === '5')>Другое</option> --}}
                             @endforelse
                         </select>
                     </div>

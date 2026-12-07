@@ -12,7 +12,7 @@ class SurveyAndSuggestionService
 {
     public function fetch_all_categories()
     {
-        return AppealCategory::orderBy('id', 'asc')->get();
+        return AppealCategory::orderBy('sort_order', 'asc')->get();
     }
 
     public function fetch_all_suggestions()
@@ -30,7 +30,7 @@ class SurveyAndSuggestionService
      */
     public function fetch_all_suggestions_by_filter(array $filter = [])
     {
-        $query = AppealSuggestion::query();
+        $query = AppealSuggestion::query()->with(['user'], ['category']);
 
         if (!empty($filter['category'])) {
             $query->where('appeal_category_id', $filter['category']);
@@ -47,12 +47,12 @@ class SurveyAndSuggestionService
      *
      * Правила видимости анонимных опросов:
      * - admin — видит всё
-     - curator — видит неанонимные + анонимные из своей группы (study_groups, где curator_id = user_id)
+     * - curator — видит неанонимные + анонимные из своей группы (study_groups, где curator_id = user_id)
      * - остальные — только неанонимные
      */
     public function fetch_all_surveys_by_filter(array $filter = [], ?int $userId = null, string $userRole = 'user')
     {
-        $query = AppealSurvey::query();
+        $query = AppealSurvey::query()->with(['user'], ['category']);
 
         if (!empty($filter['category'])) {
             $query->where('appeal_category_id', $filter['category']);

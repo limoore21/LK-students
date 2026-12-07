@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Личный кабинет курсанта
+            {{ Auth::user()->role === 'study_office' ? 'Панель учебного отделения' : 'Личный кабинет курсанта' }}
         </h2>
     </x-slot>
 
@@ -18,7 +18,7 @@
                         <p class="text-sm text-gray-600">ФИО, группа, аватарка и смена пароля</p>
                     </a>
 
-                    {{-- 2. Расписание (Добавили для всех) --}}
+                    {{-- 2. Расписание (для всех) --}}
                     <a href="{{ route('schedule.index') }}" class="block p-6 bg-orange-50 rounded-lg hover:bg-orange-100 transition border border-orange-200">
                         <h4 class="font-semibold text-lg mb-2">Расписание</h4>
                         <p class="text-sm text-gray-600">Расписание экзаменов и дифференцированных зачётов</p>
@@ -44,6 +44,22 @@
                         <a href="{{ route('curator.students.index') }}" class="block p-6 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition border border-indigo-200">
                             <h4 class="font-semibold text-lg mb-2">Управление курсантами</h4>
                             <p class="text-sm text-gray-600">Заполнить ФИО, группу, курс</p>
+                        </a>
+                    @endif
+
+                    {{-- 5. МОИ ЗАЯВКИ (Только для курсанта) --}}
+                    @if(Auth::user()->role === 'user')
+                        <a href="{{ route('student.requests.index') }}" class="block p-6 bg-green-50 rounded-lg hover:bg-green-100 transition border border-green-200">
+                            <h4 class="font-semibold text-lg mb-2">Мои заявки</h4>
+                            <p class="text-sm text-gray-600">Заказ справок и отслеживание статуса</p>
+                        </a>
+                    @endif
+
+                    {{-- 6. ЗАЯВКИ НА СПРАВКИ (Только для учебного отделения) --}}
+                    @if(Auth::user()->role === 'study_office')
+                        <a href="{{ route('study-office.requests.index') }}" class="block p-6 bg-teal-50 rounded-lg hover:bg-teal-100 transition border border-teal-200">
+                            <h4 class="font-semibold text-lg mb-2">Заявки на справки</h4>
+                            <p class="text-sm text-gray-600">Обработка заявок курсантов, выдача PDF и отказы</p>
                         </a>
                     @endif
 

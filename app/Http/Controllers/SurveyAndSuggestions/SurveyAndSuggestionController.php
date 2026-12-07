@@ -41,4 +41,10 @@ class SurveyAndSuggestionController extends Controller
             'total_reviewed_suggestions' => $this->service->fetch_total_reviewed_suggestions(),
         ]);
     }
+
+    public function show_create_form(Request $request) {
+       $allCategories = $this->service->fetch_all_categories();
+
+       return view('survey_and_suggestions.create')->with('categories', $allCategories);
+    }
 }
