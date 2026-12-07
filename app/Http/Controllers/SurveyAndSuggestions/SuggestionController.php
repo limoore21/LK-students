@@ -60,7 +60,7 @@ class SuggestionController extends Controller
     {
         // $suggestionId = $request->validate(['id' => 'required|integer']);
 
-        $data = $this->suggestionService->getShowData($suggestionId);
+        $data = $this->suggestionService->getShowData($id);
 
         $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
 

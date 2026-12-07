@@ -43,11 +43,10 @@ class SurveyController extends Controller
         return redirect()->route('appeals.index')->with('success_message', 'Опрос создан');
     }
 
-    public function show(Request $request) {
-        $surveyId = $request->validate(['id' => 'required|integer']);
+    public function show(Request $request, int $id) {
         $userId = Auth::id();
 
-        $data = $this->surveyService->getShowData($surveyId, $userId);
+        $data = $this->surveyService->getShowData($id, $userId);
 
         $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
 
