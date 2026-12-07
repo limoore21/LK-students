@@ -8,17 +8,7 @@
         </div>
     </x-slot>
 
-    @php
-        $activeType = request('type', 'suggestion');
-        $isPoll = $activeType === 'poll';
 
-        $statusLabels = [
-            'open' => 'Новое / Активно',
-            'in_progress' => 'На рассмотрении',
-            'apply' => 'Принято / Завершено',
-            'reject' => 'Отклонено',
-        ];
-    @endphp
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
@@ -119,9 +109,8 @@
                                         <span class="px-2.5 py-1 bg-gray-200 text-gray-700 rounded">
                                             {{ $suggestion->category->name ?? 'Категория' }}
                                         </span>
-                                        @php $statusLabel = $statusLabels[$suggestion->status ?? 'open'] ?? ($suggestion->status ?? 'Новое'); @endphp
-                                        <span class="px-2.5 py-1 rounded {{ $suggestion->status === 'apply' ? 'bg-green-100 text-green-800' : ($suggestion->status === 'reject' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
-                                            {{ $statusLabel }}
+                                        <span class="px-2.5 py-1 rounded {{ $suggestion->status_color ?? 'bg-yellow-100 text-yellow-800' }}">
+                                            {{ $suggestion->status_label ?? 'Новое' }}
                                         </span>
                                     </div>
                                     <span class="text-gray-500 font-normal">

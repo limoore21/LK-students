@@ -8,10 +8,19 @@ use App\Http\Requests\SurveyAndSuggestions\CreateSuggestionRequest;
 use App\Models\StudentProfile;
 use App\Models\SurveyAndSuggestions\AppealComment;
 use App\Models\SurveyAndSuggestions\AppealSuggestion;
+use App\Services\SurveyAndSuggestions\SuggestionService;
+use Auth;
 use Illuminate\Http\Request;
 
 class SuggestionController extends Controller
 {
+    protected SuggestionService $suggestionService;
+
+    public function __construct(SuggestionService $suggestionService)
+    {
+        $this->suggestionService = $suggestionService;
+    }
+
     // Создание предложения
     public function create(CreateSuggestionRequest $request)
     {
@@ -36,20 +45,12 @@ class SuggestionController extends Controller
     {
         $payload = $request->validated();
 
-        // Сохраняем комментарий
-        AppealComment::create([
-            'appeal_suggestion_id' => $payload['suggestion_id'],
-            'user_id' => $payload['user_id'],
-            'content' => $payload['content'],
-        ]);
-
-        // Обновляем статус предложения, если передан
-        if (!empty($payload['status'])) {
-            $suggestion = AppealSuggestion::find($payload['suggestion_id']);
-            if ($suggestion) {
-                $suggestion->update(['status' => $payload['status']]);
-            }
-        }
+        $this->suggestionService->addComment(
+            $payload['suggestion_id'],
+            $payload['user_id'],
+            $payload['content'],
+            $payload['status'] ?? null
+        );
 
         return redirect()->route('appeals.suggestions.show', ['id' => $payload['suggestion_id']])
             ->with('success', 'Комментарий добавлен');
@@ -59,11 +60,16 @@ class SuggestionController extends Controller
     {
         // $suggestionId = $request->validate(['id' => 'required|integer']);
 
-        $suggestionInfo = AppealSuggestion::with(['comments.user', 'user', 'category'])->where('id', $id)->firstOrFail();
+        $data = $this->suggestionService->getShowData($id);
+
+        $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
 
         return view('survey_and_suggestions.show', [
-            'appeal' => $suggestionInfo,
+            'appeal' => $data['suggestion'],
             'isPoll' => false,
+            'statusLabel' => $data['statusLabel'],
+            'comments' => $data['comments'],
+            'canModerate' => $canModerate,
         ]);
     }
 }

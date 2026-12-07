@@ -6,24 +6,6 @@
         </div>
     </x-slot>
 
-    @php
-        $appeal = $appeal ?? null;
-        $isPoll = ($appeal?->type ?? 'suggestion') === 'poll';
-        $userId = auth()->id();
-        $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
-
-        $statusLabels = [
-            'open' => 'Новое / Активно',
-            'in_progress' => 'На рассмотрении',
-            'apply' => 'Принято / Завершено',
-            'reject' => 'Отклонено',
-        ];
-
-        $isExpired = $appeal && method_exists($appeal, 'isExpired') ? $appeal->isExpired() : false;
-        $userVotedId = $appeal && method_exists($appeal, 'userVoteId') ? $appeal->userVoteId($userId) : null;
-        $showResults = $isPoll && ($isExpired || !empty($userVotedId));
-    @endphp
-
     <div class="py-12">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
@@ -49,9 +31,8 @@
                             </span>
                             <span class="px-2.5 py-1 bg-gray-200 text-gray-700 rounded">{{ optional($appeal->category)->name ?? 'Категория' }}</span>
                             @if (!$isPoll)
-                                @php $statusLabel = $statusLabels[$appeal->status ?? 'open'] ?? ($appeal->status ?? 'Новое'); @endphp
                                 <span class="px-2.5 py-1 rounded {{ $appeal->status === 'apply' ? 'bg-green-100 text-green-800' : ($appeal->status === 'reject' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
-                                    {{ $statusLabel }}
+                                    {{ $statusLabel ?? ($appeal->status ?? 'Новое') }}
                                 </span>
                             @endif
                         </div>
@@ -101,10 +82,9 @@
                         @else
                             <div class="space-y-4">
                                 @foreach (($variations ?? []) as $var)
-                                    @php $isMyChoice = (!empty($userVotedId) && $var['id'] == $userVotedId); @endphp
-                                    <div class="p-3.5 rounded-lg border {{ $isMyChoice ? 'border-purple-500 bg-purple-50' : 'border-gray-200 bg-gray-50' }}">
+                                    <div class="p-3.5 rounded-lg border {{ ($var['is_my_choice'] ?? false) ? 'border-purple-500 bg-purple-50' : 'border-gray-200 bg-gray-50' }}">
                                         <div class="flex justify-between text-sm font-medium mb-1.5">
-                                            <span class="text-gray-900">{{ $var['content'] }} @if($isMyChoice) <span class="text-purple-700 font-bold">(Ваш выбор)</span> @endif</span>
+                                            <span class="text-gray-900">{{ $var['content'] }} @if($var['is_my_choice'] ?? false) <span class="text-purple-700 font-bold">(Ваш выбор)</span> @endif</span>
                                             <span class="text-gray-700">{{ $var['votes_count'] ?? 0 }} гол. ({{ $var['percent'] ?? 0 }}%)</span>
                                         </div>
                                         <div class="w-full bg-gray-200 rounded-full h-2.5">
@@ -124,7 +104,7 @@
                         <h3 class="text-lg font-bold text-gray-800">Комментарии и ответ по обращению</h3>
 
                         <div class="space-y-3">
-                            @forelse (($appeal->comments ?? []) as $comment)
+                            @forelse (($comments ?? []) as $comment)
                                 <div class="p-4 bg-gray-50 rounded-lg border border-gray-200">
                                     <div class="flex justify-between items-center text-xs text-gray-500 mb-1">
                                         <span class="font-semibold text-gray-800">{{ optional($comment->user)->name ?? 'Руководитель' }}</span>

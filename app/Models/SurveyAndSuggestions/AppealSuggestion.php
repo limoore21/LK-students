@@ -40,4 +40,24 @@ class AppealSuggestion extends Model
     {
         return 'suggestion';
     }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return match ($this->status) {
+            'open' => 'Новое / Активно',
+            'in_progress' => 'На рассмотрении',
+            'apply' => 'Принято / Завершено',
+            'reject' => 'Отклонено',
+            default => $this->status ?? 'Новое',
+        };
+    }
+
+    public function getStatusColorAttribute(): string
+    {
+        return match ($this->status) {
+            'apply' => 'bg-green-100 text-green-800',
+            'reject' => 'bg-red-100 text-red-800',
+            default => 'bg-yellow-100 text-yellow-800',
+        };
+    }
 }

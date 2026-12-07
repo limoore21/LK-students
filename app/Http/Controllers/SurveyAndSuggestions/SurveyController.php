@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SurveyAndSuggestions;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateSurveyRequest;
+use App\Services\SurveyAndSuggestions\SurveyService;
 use App\Models\SurveyAndSuggestions\AppealSurvey;
 use App\Models\SurveyAndSuggestions\AppealSurveyAnswer;
 use App\Models\SurveyAndSuggestions\AppealSurveyVariation;
@@ -13,6 +14,13 @@ use Illuminate\Support\Facades\DB;
 
 class SurveyController extends Controller
 {
+    protected SurveyService $surveyService;
+
+    public function __construct(SurveyService $surveyService)
+    {
+        $this->surveyService = $surveyService;
+    }
+
     // Создание опроса
     public function create(CreateSurveyRequest $request) {
         $payload = $request->validated();
@@ -26,14 +34,11 @@ class SurveyController extends Controller
 
         // Добавление вариантов ответа
         foreach ($variations as $variation) {
-            $payload = [
+            AppealSurveyVariation::create([
                 'content' => $variation,
                 'appeal_survey_id' => $lastInsertId,
-            ];
-
-            AppealSurveyVariation::create($payload);
+            ]);
         }
-        // dd($variation);
 
         return redirect()->route('appeals.index')->with('success_message', 'Опрос создан');
     }
@@ -41,37 +46,18 @@ class SurveyController extends Controller
     public function show(Request $request, int $id) {
         $userId = Auth::id();
 
-        $survey = AppealSurvey::with(['variations.answers', 'user', 'category'])->where('id', $id)->firstOrFail();
+        $data = $this->surveyService->getShowData($id, $userId);
 
-        $totalVotes = 0;
-        $variations = $survey->variations->map(function ($var) use (&$totalVotes, $userId) {
-            $votes = $var->answers->count();
-            $totalVotes += $votes;
-
-            return [
-                'id' => $var->id,
-                'content' => $var->content,
-                'votes_count' => $votes,
-                'percent' => $totalVotes > 0 ? round(($votes / max($totalVotes, 1)) * 100) : 0,
-                'is_my_choice' => $var->answers->where('user_id', $userId)->isNotEmpty(),
-            ];
-        });
-
-        // Пересчитаем проценты теперь, когда известно общее число голосов
-        $variations = $variations->map(function ($var) use ($totalVotes) {
-            $var['percent'] = $totalVotes > 0 ? round(($var['votes_count'] / $totalVotes) * 100) : 0;
-            return $var;
-        });
-
-        $showResults = $survey->isExpired() || $survey->userHasVoted($userId);
+        $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
 
         return view('survey_and_suggestions.show', [
-            'appeal' => $survey,
+            'appeal' => $data['survey'],
             'isPoll' => true,
-            'variations' => $variations,
-            'totalVotes' => $totalVotes,
-            'showResults' => $showResults,
-            'userVotedId' => $survey->userVoteId($userId),
+            'variations' => $data['variations'],
+            'totalVotes' => $data['totalVotes'],
+            'showResults' => $data['showResults'],
+            'userVotedId' => $data['userVotedId'],
+            'canModerate' => $canModerate,
         ]);
     }
 
@@ -79,35 +65,26 @@ class SurveyController extends Controller
     public function vote(Request $request, $id) {
         $userId = Auth::id();
 
-        $survey = AppealSurvey::where('id', $id)->firstOrFail();
-
-        if ($survey->isExpired()) {
-            return back()->with('error', 'Опрос уже завершён, голосование невозможно.');
-        }
-
-        if ($survey->userHasVoted($userId)) {
-            return back()->with('error', 'Вы уже голосовали в этом опросе.');
+        $canVote = $this->surveyService->canVote($id, $userId);
+        if (!$canVote['can']) {
+            return back()->with('error', $canVote['message']);
         }
 
         $data = $request->validate([
-            'answer_variant_id' => ['required', 'integer', function ($attribute, $value, $fail) use ($survey) {
-                $exists = AppealSurveyVariation::where('appeal_survey_id', $survey->id)
-                    ->where('id', $value)
-                    ->exists();
-                if (!$exists) {
+            'answer_variant_id' => ['required', 'integer', function ($attribute, $value, $fail) use ($id) {
+                $validation = $this->surveyService->validateVariant($id, $value);
+                if (!$validation['valid']) {
                     $fail('Выбранный вариант ответа не относится к этому опросу.');
                 }
             }],
+
         ]);
 
-        DB::transaction(function () use ($userId, $data) {
-            AppealSurveyAnswer::create([
-                'answer_survey_variant_id' => $data['answer_variant_id'],
-                'user_id' => $userId,
-            ]);
+        DB::transaction(function () use ($userId, $data, $id) {
+            $this->surveyService->vote($id, $userId, $data['answer_variant_id']);
         });
 
-        return redirect()->route('appeals.surveys.show', ['id' => $survey->id])
+        return redirect()->route('appeals.surveys.show', ['id' => $id])
             ->with('success', 'Ваш голос учтён.');
     }
 }
