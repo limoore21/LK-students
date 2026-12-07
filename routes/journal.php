@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DaySignatureController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\JournalDocumentController;
 use App\Http\Controllers\RemarkController;
@@ -16,4 +17,6 @@ Route::prefix('journal')->name('journal.')->group(function () {
 
     Route::get('/remarks', [RemarkController::class, 'index'])->name('remarks.index');
     Route::post('/remarks', [RemarkController::class, 'store'])->name('remarks.store');
+
+    Route::post('/day-signatures', [DaySignatureController::class, 'store'])->name('day-signatures.store');
 });

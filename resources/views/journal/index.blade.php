@@ -47,6 +47,18 @@
                         Показать
                     </button>
                 </form>
+                <form method="POST" action="{{ route('journal.day-signatures.store') }}" class="flex flex-wrap gap-4 items-end mt-4 pt-4 border-t border-gray-200">
+                    @csrf
+                    <input type="hidden" name="group_id" value="{{ $selectedGroupId }}">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Учебный день для подписи</label>
+                        <input type="date" name="date" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border-gray-300 text-sm">
+                    </div>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm rounded-md hover:bg-emerald-700">
+                        Подписать день
+                    </button>
+                    <span class="text-xs text-gray-500">Старшина подписывает день первым, затем командир роты.</span>
+                </form>
             </div>
 
             <div class="bg-white p-4 rounded-lg shadow overflow-x-auto">
