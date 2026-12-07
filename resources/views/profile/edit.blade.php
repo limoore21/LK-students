@@ -36,6 +36,36 @@
                 </div>
             @endif
 
+            @if(Auth::user()->role === 'user')
+                <section class="p-4 sm:p-8 bg-white shadow sm:rounded-lg" aria-labelledby="profile-achievements-heading">
+                    <div class="max-w-4xl">
+                        <h3 id="profile-achievements-heading" class="text-lg font-medium text-gray-900">Мои одобренные достижения</h3>
+                        <p class="mt-1 text-sm text-gray-600">Здесь отображаются достижения, которые куратор одобрил и которые разрешено показывать в профиле.</p>
+
+                        @forelse($achievements as $achievement)
+                            <article class="mt-4 rounded-lg border border-gray-200 p-4">
+                                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                                    <div>
+                                        <h4 class="font-semibold text-gray-900">{{ $achievement->title }}</h4>
+                                        <p class="mt-1 text-sm text-gray-600">
+                                            {{ $achievement->category?->name ?? 'Категория не указана' }}
+                                            · {{ $achievement->level?->name ?? 'Уровень не указан' }}
+                                            · {{ $achievement->achieved_at?->format('d.m.Y') ?? 'Дата не указана' }}
+                                        </p>
+                                    </div>
+                                    @if($achievement->document_path)
+                                        <a href="{{ route('achievements.document', $achievement) }}" target="_blank" rel="noopener"
+                                           class="text-sm text-indigo-600 hover:underline">Подтверждающий документ</a>
+                                    @endif
+                                </div>
+                            </article>
+                        @empty
+                            <p class="mt-4 text-sm text-gray-500">Пока нет достижений, доступных для показа в профиле.</p>
+                        @endforelse
+                    </div>
+                </section>
+            @endif
+
             <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
                 <div class="max-w-xl">
                     @include('profile.partials.update-avatar-form') {{-- Сюда подключите вашу форму аватарки --}}

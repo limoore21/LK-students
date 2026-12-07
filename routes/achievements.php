@@ -1,13 +1,18 @@
 <?php
 
 use App\Http\Controllers\AchievementController;
+use App\Http\Controllers\AchievementNotificationController;
 use App\Http\Controllers\Curator\AchievementModerationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['role:user'])->prefix('achievements')->name('achievements.')->group(function () {
     Route::get('/', [AchievementController::class, 'index'])->name('index');
+    Route::post('/notifications/{notification}/read', [AchievementNotificationController::class, 'markRead'])->name('notifications.read');
     Route::get('/create', [AchievementController::class, 'create'])->name('create');
     Route::post('/', [AchievementController::class, 'store'])->name('store');
+    Route::get('/{achievement}/edit', [AchievementController::class, 'edit'])->name('edit');
+    Route::put('/{achievement}', [AchievementController::class, 'update'])->name('update');
+    Route::patch('/{achievement}/profile-visibility', [AchievementController::class, 'updateProfileVisibility'])->name('visibility.update');
     Route::delete('/{achievement}', [AchievementController::class, 'destroy'])->name('destroy');
 });
 

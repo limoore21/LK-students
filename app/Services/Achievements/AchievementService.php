@@ -11,6 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class AchievementService
 {
@@ -27,31 +28,56 @@ class AchievementService
             : null;
 
         $fileMeta = $this->resolveFileMeta($user, $document, $parent);
+        $newDocumentPath = $document ? $fileMeta['document_path'] : null;
         $status = $data['action'];
 
-        return DB::transaction(function () use ($user, $group, $groupId, $data, $fileMeta, $status, $parent) {
-            $achievement = StudentAchievement::create([
-                'request_number' => 'ACH-' . now()->format('Y') . '-' . strtoupper(Str::random(6)),
-                'user_id' => $user->id,
-                'group_id' => $groupId,
-                'category_id' => $data['category_id'],
-                'level_id' => $data['level_id'],
-                'title' => $data['title'],
-                'achieved_at' => $data['achieved_at'],
-                'student_comment' => $data['student_comment'] ?? null,
-                ...$fileMeta,
-                'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
-                'status' => $status,
-                'parent_id' => $parent?->id,
-                'submitted_at' => $status === 'pending' ? now() : null,
-            ]);
+        try {
+            return DB::transaction(function () use ($user, $group, $groupId, $data, $fileMeta, $status, $parent) {
+                $lockedParent = null;
 
-            if ($status === 'pending') {
-                $this->logAndNotify($achievement, $user, $group, $parent ? 'reopened' : 'submitted', $data['student_comment'] ?? null);
+                if ($parent) {
+                    $lockedParent = StudentAchievement::whereKey($parent->id)
+                        ->where('user_id', $user->id)
+                        ->where('status', 'rejected')
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    if (StudentAchievement::where('parent_id', $lockedParent->id)->exists()) {
+                        throw ValidationException::withMessages([
+                            'parent_id' => 'Для этой заявки уже создана повторная подача.',
+                        ]);
+                    }
+                }
+
+                $achievement = StudentAchievement::create([
+                    'request_number' => 'ACH-' . now()->format('Y') . '-' . strtoupper(Str::random(6)),
+                    'user_id' => $user->id,
+                    'group_id' => $groupId,
+                    'category_id' => $data['category_id'] ?? null,
+                    'level_id' => $data['level_id'] ?? null,
+                    'title' => $data['title'] ?? null,
+                    'achieved_at' => $data['achieved_at'] ?? null,
+                    'student_comment' => $data['student_comment'] ?? null,
+                    ...$fileMeta,
+                    'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
+                    'status' => $status,
+                    'parent_id' => $lockedParent?->id,
+                    'submitted_at' => $status === 'pending' ? now() : null,
+                ]);
+
+                if ($status === 'pending') {
+                    $this->logAndNotify($achievement, $user, $group, $lockedParent ? 'reopened' : 'submitted', $data['student_comment'] ?? null);
+                }
+
+                return $achievement;
+            });
+        } catch (\Throwable $exception) {
+            if ($newDocumentPath) {
+                $this->deleteFile($newDocumentPath);
             }
 
-            return $achievement;
-        });
+            throw $exception;
+        }
     }
 
     public function updateDraft(StudentAchievement $achievement, User $user, array $data, ?UploadedFile $document = null): StudentAchievement
@@ -66,39 +92,57 @@ class AchievementService
             'document_size' => $achievement->document_size,
         ];
 
+        $previousDocumentPath = $achievement->document_path;
+        $newDocumentPath = null;
+
         if ($document) {
-            $this->deleteFile($achievement->document_path);
             $fileMeta = $this->storeFile($user, $document);
+            $newDocumentPath = $fileMeta['document_path'];
         }
 
         $status = $data['action'];
 
-        return DB::transaction(function () use ($achievement, $user, $group, $groupId, $data, $fileMeta, $status) {
-            $achievement->update([
-                'group_id' => $groupId,
-                'category_id' => $data['category_id'],
-                'level_id' => $data['level_id'],
-                'title' => $data['title'],
-                'achieved_at' => $data['achieved_at'],
-                'student_comment' => $data['student_comment'] ?? null,
-                ...$fileMeta,
-                'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
-                'status' => $status,
-                'submitted_at' => $status === 'pending' ? now() : null,
-            ]);
+        try {
+            $updatedAchievement = DB::transaction(function () use ($achievement, $user, $group, $groupId, $data, $fileMeta, $status) {
+                $achievement->update([
+                    'group_id' => $groupId,
+                    'category_id' => $data['category_id'] ?? null,
+                    'level_id' => $data['level_id'] ?? null,
+                    'title' => $data['title'] ?? null,
+                    'achieved_at' => $data['achieved_at'] ?? null,
+                    'student_comment' => $data['student_comment'] ?? null,
+                    ...$fileMeta,
+                    'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
+                    'status' => $status,
+                    'submitted_at' => $status === 'pending' ? now() : null,
+                ]);
 
-            if ($status === 'pending') {
-                $this->logAndNotify($achievement, $user, $group, 'submitted', $data['student_comment'] ?? null);
+                if ($status === 'pending') {
+                    $this->logAndNotify($achievement, $user, $group, 'submitted', $data['student_comment'] ?? null);
+                }
+
+                return $achievement;
+            });
+        } catch (\Throwable $exception) {
+            if ($newDocumentPath) {
+                $this->deleteFile($newDocumentPath);
             }
 
-            return $achievement;
-        });
+            throw $exception;
+        }
+
+        if ($newDocumentPath && $previousDocumentPath !== $newDocumentPath) {
+            $this->deleteFile($previousDocumentPath);
+        }
+
+        return $updatedAchievement;
     }
 
     public function deleteDraft(StudentAchievement $achievement): void
     {
-        $this->deleteFile($achievement->document_path);
-        $achievement->delete();
+        $documentPath = $achievement->document_path;
+        DB::transaction(fn () => $achievement->delete());
+        $this->deleteFile($documentPath);
     }
 
     private function resolveFileMeta(User $user, ?UploadedFile $document, ?StudentAchievement $parent): array

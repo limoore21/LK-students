@@ -60,17 +60,21 @@ class AchievementModerationTest extends TestCase
     {
         $cadet = $this->createCadet($this->group);
         $stranger = $this->createCadet($this->otherGroup);
+        $secondCuratorGroup = $this->createGroup('ИСП-33', $this->curator);
+        $cadetInSecondGroup = $this->createCadet($secondCuratorGroup);
 
         $this->createAchievement($cadet, ['title' => 'Поздняя заявка', 'submitted_at' => now()->subHour()]);
         $this->createAchievement($cadet, ['title' => 'Ранняя заявка', 'submitted_at' => now()->subDays(2)]);
         $this->createAchievement($cadet, ['title' => 'Черновик курсанта', 'status' => 'draft', 'submitted_at' => null]);
+        $this->createAchievement($cadetInSecondGroup, ['title' => 'Заявка второй группы', 'submitted_at' => now()->subMinutes(30)]);
         $this->createAchievement($stranger, ['title' => 'Заявка чужой группы']);
 
         $this->actingAs($this->curator)
             ->get(route('curator.achievements.index'))
             ->assertOk()
-            ->assertSeeInOrder(['Ранняя заявка', 'Поздняя заявка'])
+            ->assertSeeInOrder(['Ранняя заявка', 'Поздняя заявка', 'Заявка второй группы'])
             ->assertDontSee('Черновик курсанта')
+            ->assertSee('Заявка второй группы')
             ->assertDontSee('Заявка чужой группы');
     }
 
@@ -191,6 +195,59 @@ class AchievementModerationTest extends TestCase
             'type' => 'approved',
             'is_read' => false,
         ]);
+    }
+
+    /**
+     * Полный путь: курсант отправляет файл, куратор отклоняет,
+     * курсант видит итоговый статус и причину в своём списке.
+     */
+    public function test_cadet_can_submit_and_see_curator_decision(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $file = UploadedFile::fake()->create('diploma.pdf', 120, 'application/pdf');
+
+        $this->actingAs($cadet)
+            ->post(route('achievements.store'), [
+                'title' => 'Диплом городской олимпиады',
+                'category_id' => AchievementCategory::first()->id,
+                'level_id' => AchievementLevel::first()->id,
+                'achieved_at' => now()->subWeek()->format('Y-m-d'),
+                'document' => $file,
+                'action' => 'pending',
+            ])
+            ->assertRedirect(route('achievements.index'))
+            ->assertSessionHasNoErrors();
+
+        $achievement = StudentAchievement::where('user_id', $cadet->id)->firstOrFail();
+        $this->assertSame('pending', $achievement->status);
+        Storage::disk('local')->assertExists($achievement->document_path);
+
+        $this->actingAs($this->curator)
+            ->post(route('curator.achievements.decide', $achievement), [
+                'decision' => 'rejected',
+                'rejection_reason' => 'Документ нечитаем.',
+            ])
+            ->assertRedirect(route('curator.achievements.index'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('rejected', $achievement->fresh()->status);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.show', $achievement))
+            ->assertOk()
+            ->assertSee('Подтверждающий документ')
+            ->assertSee('Открыть в новой вкладке')
+            ->assertSee('Отправлена на проверку')
+            ->assertSee('Отклонена');
+
+        $this->actingAs($cadet)
+            ->get(route('achievements.index'))
+            ->assertOk()
+            ->assertSee('Диплом городской олимпиады')
+            ->assertSee('Отклонено')
+            ->assertSee('Документ нечитаем.')
+            ->assertSee('Уведомления')
+            ->assertSee($achievement->request_number);
     }
 
     /**

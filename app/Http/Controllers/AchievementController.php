@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAchievementRequest;
 use App\Models\AchievementCategory;
+use App\Models\AchievementNotification;
 use App\Models\AchievementLevel;
 use App\Models\Group;
 use App\Models\StudentAchievement;
@@ -31,7 +32,12 @@ class AchievementController extends Controller
             ->latest()
             ->paginate(10);
 
-        return view('achievements.index', compact('achievements'));
+        $notifications = AchievementNotification::where('user_id', $request->user()->id)
+            ->orderByDesc('created_at')
+            ->limit(10)
+            ->get();
+
+        return view('achievements.index', compact('achievements', 'notifications'));
     }
 
     public function create(Request $request): View
@@ -46,7 +52,10 @@ class AchievementController extends Controller
                 ->first()
             : null;
 
-        return view('achievements.create', compact('categories', 'levels', 'parentAchievement'));
+        $formAchievement = $parentAchievement;
+        $isEditing = false;
+
+        return view('achievements.create', compact('categories', 'levels', 'parentAchievement', 'formAchievement', 'isEditing'));
     }
 
     public function store(StoreAchievementRequest $request): RedirectResponse
@@ -67,7 +76,11 @@ class AchievementController extends Controller
         $categories = AchievementCategory::where('is_active', true)->orderBy('sort_order')->get();
         $levels = AchievementLevel::where('is_active', true)->orderBy('rank')->get();
 
-        return view('achievements.edit', compact('achievement', 'categories', 'levels'));
+        $parentAchievement = null;
+        $formAchievement = $achievement;
+        $isEditing = true;
+
+        return view('achievements.create', compact('achievement', 'categories', 'levels', 'parentAchievement', 'formAchievement', 'isEditing'));
     }
 
     public function update(StoreAchievementRequest $request, StudentAchievement $achievement): RedirectResponse
@@ -93,10 +106,23 @@ class AchievementController extends Controller
         return redirect()->route('achievements.index');
     }
 
+    public function updateProfileVisibility(Request $request, StudentAchievement $achievement): RedirectResponse
+    {
+        abort_if((int) $achievement->user_id !== (int) $request->user()->id || $achievement->status !== 'approved', 403);
+
+        $data = $request->validate([
+            'show_in_profile' => ['required', 'boolean'],
+        ]);
+
+        $achievement->update(['show_in_profile' => (bool) $data['show_in_profile']]);
+
+        return back();
+    }
+
     public function downloadDocument(Request $request, StudentAchievement $achievement): BinaryFileResponse
     {
         $user = $request->user();
-        $isOwner = $achievement->user_id === $user->id;
+        $isOwner = (int) $achievement->user_id === (int) $user->id;
         $isCurator = $user->role === 'curator'
             && Group::where('id', $achievement->group_id)->where('curator_id', $user->id)->exists();
 

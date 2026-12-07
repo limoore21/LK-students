@@ -13,7 +13,31 @@
 
     <div class="py-8">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            
+            @if($notifications->isNotEmpty())
+                <section class="bg-white p-6 shadow-sm sm:rounded-lg" aria-labelledby="achievement-notifications-heading">
+                    <h3 id="achievement-notifications-heading" class="text-lg font-semibold text-gray-900 mb-4">Уведомления</h3>
+                    <ul class="space-y-3">
+                        @foreach($notifications as $notification)
+                            <li class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3 rounded {{ $notification->is_read ? 'bg-gray-50' : 'bg-indigo-50' }}">
+                                <div>
+                                    <p class="text-sm text-gray-800">{{ $notification->message }}</p>
+                                    <time class="text-xs text-gray-500" datetime="{{ $notification->created_at?->toIso8601String() }}">
+                                        {{ $notification->created_at?->format('d.m.Y H:i') }}
+                                    </time>
+                                </div>
+                                @unless($notification->is_read)
+                                    <form method="POST" action="{{ route('achievements.notifications.read', $notification) }}">
+                                        @csrf
+                                        <button type="submit" class="text-sm text-indigo-700 hover:underline">Отметить прочитанным</button>
+                                    </form>
+                                @else
+                                    <span class="text-xs text-gray-500">Прочитано</span>
+                                @endunless
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
 
             {{-- Фильтры по статусам --}}
             <div class="bg-white p-4 shadow-sm sm:rounded-lg flex flex-wrap gap-2">
@@ -53,12 +77,12 @@
                                     @endif
                                 </div>
 
-                                <h3 class="text-lg font-semibold text-gray-900">{{ $achievement->title }}</h3>
+                                <h3 class="text-lg font-semibold text-gray-900">{{ $achievement->title ?: 'Черновик без названия' }}</h3>
 
                                 <p class="text-sm text-gray-600 mt-1">
-                                    Категория: <span class="font-medium">{{ $achievement->category->name }}</span> •
-                                    Уровень: <span class="font-medium">{{ $achievement->level->name }}</span> •
-                                    Дата: <span class="font-medium">{{ $achievement->achieved_at->format('d.m.Y') }}</span>
+                                    Категория: <span class="font-medium">{{ $achievement->category?->name ?? 'Не выбрана' }}</span> •
+                                    Уровень: <span class="font-medium">{{ $achievement->level?->name ?? 'Не выбран' }}</span> •
+                                    Дата: <span class="font-medium">{{ $achievement->achieved_at?->format('d.m.Y') ?? 'Не указана' }}</span>
                                 </p>
 
                                 @if($achievement->student_comment)
@@ -80,11 +104,37 @@
                                     </a>
                                 @endif
 
+                                @if($achievement->status === 'draft')
+                                    <a href="{{ route('achievements.edit', $achievement) }}"
+                                       class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200">
+                                        Редактировать
+                                    </a>
+                                    <form method="POST" action="{{ route('achievements.destroy', $achievement) }}"
+                                          onsubmit="return confirm('Удалить этот черновик?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-3 py-1.5 text-red-600 rounded text-sm hover:bg-red-50">
+                                            Удалить
+                                        </button>
+                                    </form>
+                                @endif
+
                                 @if($achievement->status === 'rejected')
                                     <a href="{{ route('achievements.create', ['resubmit' => $achievement->id]) }}"
                                        class="px-3 py-1.5 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700">
                                         Исправить и отправить повторно
                                     </a>
+                                @endif
+
+                                @if($achievement->status === 'approved')
+                                    <form method="POST" action="{{ route('achievements.visibility.update', $achievement) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="hidden" name="show_in_profile" value="{{ $achievement->show_in_profile ? 0 : 1 }}">
+                                        <button type="submit" class="text-sm text-indigo-600 hover:underline">
+                                            {{ $achievement->show_in_profile ? 'Скрыть из профиля' : 'Показывать в профиле' }}
+                                        </button>
+                                    </form>
                                 @endif
                             </div>
                         </div>
