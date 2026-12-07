@@ -124,8 +124,8 @@
                         @if($achievement->status === 'pending')
                             <form method="POST"
                                   action="{{ route('curator.achievements.decide', $achievement) }}"
-                                  x-data="{ decision: @js(old('decision', '')) }"
-                                  class="space-y-4">
+                                    x-data="{ decision: @js(old('decision', '')), submitting: false }"
+                                    @submit="submitting = true" class="space-y-4">
                                 @csrf
 
                                 <div class="grid grid-cols-2 gap-3">
@@ -167,10 +167,10 @@
                                 </div>
 
                                 <button type="submit"
-                                        :disabled="decision === ''"
+                                        :disabled="decision === '' || submitting"
                                         class="w-full px-4 py-2 rounded-md text-sm font-semibold text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
                                         :class="decision === 'rejected' ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'"
-                                        x-text="decision === 'rejected' ? 'Отклонить заявку' : (decision === 'approved' ? 'Одобрить заявку' : 'Выберите решение')">
+                                        x-text="submitting ? 'Сохранение…' : (decision === 'rejected' ? 'Отклонить заявку' : (decision === 'approved' ? 'Одобрить заявку' : 'Выберите решение'))">
                                     Сохранить решение
                                 </button>
                             </form>
