@@ -7,7 +7,8 @@ use App\Http\Requests\Curator\ModerateAchievementRequest;
 use App\Models\StudentAchievement;
 use App\Services\Achievements\AchievementModerationService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use App\Http\Requests\Curator\FilterModerationQueueRequest;
+use App\Models\AchievementCategory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -31,19 +32,25 @@ class AchievementModerationController extends Controller
     /**
      * Вкладки «На проверке» (от ранних к поздним) и «История проверок».
      */
-    public function index(Request $request): View
+       /**
+     * Вкладки «На проверке» (от ранних к поздним) и «История проверок»
+     * с фильтром по категории и поиском по фамилии курсанта или номеру заявки.
+     */
+    public function index(FilterModerationQueueRequest $request): View
     {
-        Gate::authorize('viewModerationQueue', StudentAchievement::class);
-
         $curator = $request->user();
-        $tab = $request->query('tab') === 'history' ? 'history' : 'pending';
+        $tab = $request->tab();
+        $filters = $request->filters();
 
+        // Счётчик во вкладке — все ожидающие заявки, без учёта фильтров
         $pendingCount = StudentAchievement::forCurator($curator)
             ->where('status', 'pending')
             ->count();
 
         $query = StudentAchievement::forCurator($curator)
-            ->with(['user.profile', 'group', 'category', 'level']);
+            ->with(['user.profile', 'group', 'category', 'level'])
+            ->when($filters['category'] ?? null, fn ($query, $categoryId) => $query->where('category_id', $categoryId))
+            ->when($filters['search'] ?? null, fn ($query, $search) => $query->search($search));
 
         if ($tab === 'pending') {
             $query->where('status', 'pending')
@@ -58,7 +65,11 @@ class AchievementModerationController extends Controller
 
         $achievements = $query->paginate(self::PER_PAGE)->withQueryString();
 
-        return view('curator.achievements.index', compact('achievements', 'tab', 'pendingCount'));
+        $categories = AchievementCategory::where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'name']);
+
+        return view('curator.achievements.index', compact('achievements', 'tab', 'pendingCount', 'categories', 'filters'));
     }
 
     /**

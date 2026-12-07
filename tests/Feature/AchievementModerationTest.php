@@ -269,7 +269,108 @@ class AchievementModerationTest extends TestCase
 
         $this->assertSame('approved', $achievement->fresh()->status);
     }
+    /**
+     * Счётчик на карточке dashboard — только ожидающие заявки групп этого куратора
+     */
+    public function test_dashboard_shows_pending_counter_for_curator(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $stranger = $this->createCadet($this->otherGroup);
 
+        $this->createAchievement($cadet);
+        $this->createAchievement($cadet);
+        $this->createAchievement($cadet, ['status' => 'approved', 'reviewed_at' => now()]);
+        $this->createAchievement($cadet, ['status' => 'draft', 'submitted_at' => null]);
+        $this->createAchievement($stranger);
+
+        $this->actingAs($this->curator)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Модерация достижений')
+            ->assertSee('На проверке: 2 заявки');
+    }
+
+    /**
+     * Курсанту карточка модерации не показывается
+     */
+    public function test_dashboard_card_is_hidden_for_cadet(): void
+    {
+        $cadet = $this->createCadet($this->group);
+
+        $this->actingAs($cadet)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('Модерация достижений');
+    }
+
+    /**
+     * Фильтр очереди по категории
+     */
+    public function test_queue_can_be_filtered_by_category(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $sport = AchievementCategory::where('code', 'sport')->first();
+        $science = AchievementCategory::where('code', 'science')->first();
+
+        $this->createAchievement($cadet, ['title' => 'Соревнования по плаванию', 'category_id' => $sport->id]);
+        $this->createAchievement($cadet, ['title' => 'Научная конференция', 'category_id' => $science->id]);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index', ['category' => $sport->id]))
+            ->assertOk()
+            ->assertSee('Соревнования по плаванию')
+            ->assertDontSee('Научная конференция');
+    }
+
+    /**
+     * Поиск по фамилии курсанта и по номеру заявки
+     */
+    public function test_queue_can_be_searched_by_surname_and_request_number(): void
+    {
+        $petrov = $this->createCadet($this->group, 'Петров');
+        $sidorova = $this->createCadet($this->group, 'Сидорова');
+
+        $this->createAchievement($petrov, ['title' => 'Заявка Петрова', 'request_number' => 'ACH-2026-AAA111']);
+        $this->createAchievement($sidorova, ['title' => 'Заявка Сидоровой', 'request_number' => 'ACH-2026-BBB222']);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index', ['search' => 'Петров']))
+            ->assertOk()
+            ->assertSee('Заявка Петрова')
+            ->assertDontSee('Заявка Сидоровой');
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index', ['search' => 'BBB222']))
+            ->assertOk()
+            ->assertSee('Заявка Сидоровой')
+            ->assertDontSee('Заявка Петрова');
+    }
+
+    /**
+     * Поиск не выходит за пределы групп куратора
+     */
+    public function test_search_does_not_show_other_group_achievements(): void
+    {
+        $stranger = $this->createCadet($this->otherGroup, 'Морозов');
+        $this->createAchievement($stranger, ['title' => 'Заявка чужой группы']);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index', ['search' => 'Морозов']))
+            ->assertOk()
+            ->assertDontSee('Заявка чужой группы')
+            ->assertSee('По заданным условиям заявок не найдено.');
+    }
+
+    /**
+     * Неверная категория в URL — редирект на очередь без параметров с ошибкой
+     */
+    public function test_invalid_category_filter_redirects_to_clean_queue(): void
+    {
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index', ['category' => 999999]))
+            ->assertRedirect(route('curator.achievements.index'))
+            ->assertSessionHasErrors('category');
+    }
     // ----------------------------------------------------------------- helpers
 
     private function createGroup(string $name, User $curator): Group
@@ -294,13 +395,14 @@ class AchievementModerationTest extends TestCase
         ]);
     }
 
-    private function createCadet(Group $group): User
+        private function createCadet(Group $group, string $lastName = 'Иванов'): User
     {
         $cadet = User::factory()->create(['role' => 'user']);
 
         $profile = StudentProfile::create([
             'user_id' => $cadet->id,
-            'last_name' => 'Иванов',
+            'last_name' => $lastName,
+            // ...остальное без изменений
             'first_name' => 'Иван',
             'course' => 3,
             'group_name' => $group->name,

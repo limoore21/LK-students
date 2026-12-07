@@ -40,13 +40,8 @@
                         </a>
                     @endif
 
-                    {{-- 5. Модерация достижений (классный руководитель) --}}
-                    @if(Auth::user()->role === 'curator')
-                        <a href="{{ route('curator.achievements.index') }}" class="block p-6 bg-amber-50 rounded-lg hover:bg-amber-100 transition border border-amber-200">
-                            <h4 class="font-semibold text-lg mb-2">Модерация достижений</h4>
-                            <p class="text-sm text-gray-600">Проверка грамот и дипломов курсантов ваших групп</p>
-                        </a>
-                    @endif
+                                        {{-- 5. Модерация достижений (классный руководитель, со счётчиком заявок) --}}
+                    <x-curator.achievement-moderation-card />
 
                 </div>
             </div>

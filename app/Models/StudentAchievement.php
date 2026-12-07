@@ -52,6 +52,19 @@ class StudentAchievement extends Model
         );
     }
 
+        /**
+     * Поиск по номеру заявки, фамилии курсанта (из профиля) или имени учётной записи.
+     */
+    public function scopeSearch(Builder $query, string $term): Builder
+    {
+        $like = '%' . trim($term) . '%';
+
+        return $query->where(function (Builder $query) use ($like) {
+            $query->where('request_number', 'like', $like)
+                ->orWhereHas('user.profile', fn (Builder $profile) => $profile->where('last_name', 'like', $like))
+                ->orWhereHas('user', fn (Builder $user) => $user->where('name', 'like', $like));
+        });
+    }
     /**
      * ФИО курсанта из профиля, если профиль не заполнен — имя учётной записи.
      */
