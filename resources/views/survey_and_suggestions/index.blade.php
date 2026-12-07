@@ -13,6 +13,12 @@
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
+            @if (session('success_message'))
+                <div class="p-4 bg-green-50 border-l-4 border-green-500 text-green-700 rounded-lg shadow-sm">
+                    {{ session('success_message') }}
+                </div>
+            @endif
+
             {{-- 1. БЛОК СТАТИСТИКИ --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
@@ -45,17 +51,11 @@
                         <label for="filter-category" class="block text-sm font-medium text-gray-700 mb-1">Категория</label>
                         <select name="category" id="filter-category" class="w-full border-gray-300 rounded-lg shadow-sm">
                             <option value="">Все категории</option>
-                            @forelse($categories ?? [] as $cat)
+                            @foreach(($categories ?? []) as $cat)
                                 <option value="{{ $cat->id }}" @selected((string) request('category') === (string) $cat->id)>
                                     {{ $cat->name }}
                                 </option>
-                            @empty
-                                {{-- <option value="1" @selected(request('category') === '1')>Столовая</option>
-                                <option value="2" @selected(request('category') === '2')>Общежитие</option>
-                                <option value="3" @selected(request('category') === '3')>Кабинеты</option>
-                                <option value="4" @selected(request('category') === '4')>Учебный процесс</option>
-                                <option value="5" @selected(request('category') === '5')>Другое</option> --}}
-                            @endforelse
+                            @endforeach
                         </select>
                     </div>
 
@@ -97,101 +97,23 @@
                     {{ $isPoll ? 'Список опросов' : 'Список предложений' }}
                 </h3>
 
-                @if(! $isPoll)
-                    {{-- ПРЕДЛОЖЕНИЯ ($suggestions) --}}
-                    <div class="space-y-4">
-                        @forelse(($suggestions ?? []) as $suggestion)
-                            <a href="{{ route('appeals.suggestions.show', $suggestion->id) }}"
-                               class="block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white hover:border-blue-400 hover:shadow transition">
-                                <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <span class="px-2.5 py-1 rounded bg-blue-100 text-blue-800">Предложение</span>
-                                        <span class="px-2.5 py-1 bg-gray-200 text-gray-700 rounded">
-                                            {{ $suggestion->category->name ?? 'Категория' }}
-                                        </span>
-                                        <span class="px-2.5 py-1 rounded {{ $suggestion->status_color ?? 'bg-yellow-100 text-yellow-800' }}">
-                                            {{ $suggestion->status_label ?? 'Новое' }}
-                                        </span>
-                                    </div>
-                                    <span class="text-gray-500 font-normal">
-                                        {{ optional($suggestion->created_at)->format('d.m.Y H:i') }}
-                                    </span>
-                                </div>
+                @php $items = $isPoll ? ($surveys ?? []) : ($suggestions ?? []); @endphp
 
-                                <h4 class="font-bold text-lg text-gray-900 mb-1">{{ $suggestion->title }}</h4>
-                                <p class="text-sm text-gray-600 mb-3">{{ \Illuminate\Support\Str::limit($suggestion->content, 140) }}</p>
+                <div class="space-y-4">
+                    @forelse($items as $item)
+                        <x-survey_and_suggestions.appeal-card :item="$item" :is-poll="$isPoll" />
+                    @empty
+                        <div class="p-6 text-center text-sm text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                            {{ $isPoll ? 'Опросов по выбранным фильтрам не найдено.' : 'Предложений по выбранным фильтрам не найдено.' }}
+                        </div>
+                    @endforelse
+                </div>
 
-                                <div class="flex justify-between items-center text-xs text-gray-500 pt-3 border-t border-gray-200">
-                                    <span>
-                                        Автор:
-                                        <strong class="text-gray-700">
-                                            {{ ($suggestion->is_anonymously ?? false) ? 'Аноним' : ($suggestion->user->name ?? 'Курсант') }}
-                                        </strong>
-                                    </span>
-                                    <span class="text-blue-600 font-semibold">Открыть</span>
-                                </div>
-                            </a>
-                        @empty
-                            <div class="p-6 text-center text-sm text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-300">
-                                Предложений по выбранным фильтрам не найдено.
-                            </div>
-                        @endforelse
-                    </div>
-
-                    @if(isset($suggestions) && method_exists($suggestions, 'links'))
+                    @if(method_exists($items, 'links'))
                         <div class="mt-6">
-                            {{ $suggestions->withQueryString()->links() }}
+                            {{ $items->withQueryString()->links() }}
                         </div>
                     @endif
-                @else
-                    {{-- ОПРОСЫ ($surveys) --}}
-                    <div class="space-y-4">
-                        @forelse(($surveys ?? []) as $survey)
-                            <a href="{{ route('appeals.surveys.show', $survey->id) }}"
-                               class="block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white hover:border-purple-400 hover:shadow transition">
-                                <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <span class="px-2.5 py-1 rounded bg-purple-100 text-purple-800">Опрос</span>
-                                        <span class="px-2.5 py-1 bg-gray-200 text-gray-700 rounded">
-                                            {{ $survey->category->name ?? 'Категория' }}
-                                        </span>
-                                        @if(!empty($survey->expired_at))
-                                            <span class="px-2.5 py-1 bg-indigo-100 text-indigo-800 rounded">
-                                                До {{ \Illuminate\Support\Carbon::parse($survey->expired_at)->format('d.m.Y H:i') }}
-                                            </span>
-                                        @endif
-                                    </div>
-                                    <span class="text-gray-500 font-normal">
-                                        {{ optional($survey->created_at)->format('d.m.Y H:i') }}
-                                    </span>
-                                </div>
-
-                                <h4 class="font-bold text-lg text-gray-900 mb-1">{{ $survey->title }}</h4>
-                                <p class="text-sm text-gray-600 mb-3">{{ \Illuminate\Support\Str::limit($survey->description ?? $survey->content, 140) }}</p>
-
-                                <div class="flex justify-between items-center text-xs text-gray-500 pt-3 border-t border-gray-200">
-                                    <span>
-                                        Автор:
-                                        <strong class="text-gray-700">
-                                            {{ ($survey->is_anonymously ?? false) ? 'Аноним' : ($survey->user->name ?? 'Руководитель') }}
-                                        </strong>
-                                    </span>
-                                    <span class="text-purple-700 font-semibold">Открыть</span>
-                                </div>
-                            </a>
-                        @empty
-                            <div class="p-6 text-center text-sm text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-300">
-                                Опросов по выбранным фильтрам не найдено.
-                            </div>
-                        @endforelse
-                    </div>
-
-                    @if(isset($surveys) && method_exists($surveys, 'links'))
-                        <div class="mt-6">
-                            {{ $surveys->withQueryString()->links() }}
-                        </div>
-                    @endif
-                @endif
             </div>
 
         </div>
