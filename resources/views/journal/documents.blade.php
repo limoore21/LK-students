@@ -35,9 +35,10 @@
                     @csrf
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Тип документа</label>
-                        <select name="type" class="mt-1 w-full rounded-md border-gray-300 text-sm">
-                            <option value="medical">Медицинская справка (Б)</option>
-                            <option value="report">Рапорт (Р)</option>
+                        <select name="status_id" class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                            @foreach ($statuses as $st)
+                                <option value="{{ $st->id }}">{{ $st->name }} ({{ $st->code }})</option>
+                            @endforeach
                         </select>
                     </div>
 
@@ -48,12 +49,12 @@
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Дата начала</label>
-                        <input type="date" name="start_date" required class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                        <input type="date" name="date_from" required class="mt-1 w-full rounded-md border-gray-300 text-sm">
                     </div>
 
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Дата окончания</label>
-                        <input type="date" name="end_date" required class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                        <input type="date" name="date_to" required class="mt-1 w-full rounded-md border-gray-300 text-sm">
                     </div>
 
                     <div class="sm:col-span-2">
@@ -84,21 +85,21 @@
                             @foreach ($documents as $doc)
                                 <tr>
                                     <td class="px-3 py-2">{{ $doc->user?->name ?? '—' }}</td>
-                                    <td class="px-3 py-2">{{ $doc->type === 'medical' ? 'Справка (Б)' : 'Рапорт (Р)' }}</td>
+                                    <td class="px-3 py-2">{{ $doc->status?->name ?? '—' }}</td>
                                     <td class="px-3 py-2">
-                                        {{ $doc->start_date?->format('d.m.Y') }} — {{ $doc->end_date?->format('d.m.Y') }}
+                                        {{ $doc->date_from?->format('d.m.Y') }} — {{ $doc->date_to?->format('d.m.Y') }}
                                     </td>
                                     <td class="px-3 py-2 font-medium">
-                                        @if ($doc->status === 'approved')
+                                        @if ($doc->validation_status === 'approved')
                                             <span class="text-green-700">Одобрено</span>
-                                        @elseif ($doc->status === 'rejected')
+                                        @elseif ($doc->validation_status === 'rejected')
                                             <span class="text-red-600">Отклонено</span>
                                         @else
                                             <span class="text-yellow-600">На проверке</span>
                                         @endif
                                     </td>
                                     <td class="px-3 py-2 flex gap-2">
-                                        @if (in_array(auth()->user()->role, ['sergeant', 'curator', 'admin'], true) && $doc->status === 'pending')
+                                        @if (in_array(auth()->user()->role, ['sergeant', 'curator', 'admin'], true) && $doc->validation_status === 'pending')
                                             <form method="POST" action="{{ route('journal.documents.approve', $doc) }}">
                                                 @csrf
                                                 <button type="submit" class="px-2 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700">

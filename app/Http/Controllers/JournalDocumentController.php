@@ -20,15 +20,15 @@ class JournalDocumentController extends Controller
     {
         $user = $request->user();
 
-        $query = Document::query()->with('user')->latest();
+                $query = Document::query()->with(['user', 'status'])->latest();
 
-        // Обычный курсант видит только свои документы
         if ($user->role === 'user') {
             $query->where('user_id', $user->id);
         }
 
         return view('journal.documents', [
             'documents' => $query->get(),
+            'statuses' => \App\Models\Status::whereIn('code', ['Б', 'Р', 'Н'])->orderBy('id')->get(),
         ]);
     }
 
@@ -38,10 +38,10 @@ class JournalDocumentController extends Controller
 
         $this->documentService->upload(
             user: $request->user(),
-            type: $data['type'],
+            statusId: (int) $data['status_id'],
             file: $request->file('file'),
-            startDate: $data['start_date'],
-            endDate: $data['end_date'],
+            dateFrom: $data['date_from'],
+            dateTo: $data['date_to'],
         );
 
         return back()->with('status', 'Документ загружен и отправлен на проверку.');
