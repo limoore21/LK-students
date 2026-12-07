@@ -23,7 +23,7 @@ class SurveyAndSuggestionController extends Controller
         $activeType = $input['type'] ?? 'suggestion';
         $isPoll = $activeType === 'poll';
         $userId = auth()->id();
-        $userRole = Auth::user()->role;
+        $userRole = Auth::user()->role ?? 'user';
 
         return view('survey_and_suggestions.index', [
             'activeType' => $activeType,

@@ -7,6 +7,7 @@ use App\Models\SurveyAndSuggestions\AppealCategory;
 use App\Models\User;
 use Database\Seeders\SurveyAndSuggestions\AppealCategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Tests\TestCase;
 
 class SurveyAndSuggestionsTest extends TestCase
@@ -17,7 +18,7 @@ class SurveyAndSuggestionsTest extends TestCase
      */
     public function test_response(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create()->fresh();
 
         $response = $this->actingAs($user)->get(route('appeals.index'));
 
@@ -65,7 +66,7 @@ class SurveyAndSuggestionsTest extends TestCase
      * Тест на проверку рабоспособности добавления ПРЕДЛОЖЕНИЯ в базу данных
      */
     public function test_create_appeal_survey(): void {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'curator']);
 
         $this->seed(AppealCategorySeeder::class);
 
@@ -77,6 +78,10 @@ class SurveyAndSuggestionsTest extends TestCase
           'appeal_category_id' => AppealCategory::inRandomOrder()->first()->id,
           'group_id' => null,
           'expired_at' => '2099-11-25 12:12:12',
+          'variations' => [
+            'First',
+            'Second',
+          ]
         ];
 
         $response = $this->actingAs($user)->post(route('appeals.surveys.create'), $payload);
@@ -88,7 +93,9 @@ class SurveyAndSuggestionsTest extends TestCase
             ->assertSessionHasNoErrors();
 
         // Проверка что данные записались в базу данных
-        $this->assertDatabaseHas('appeal_surveys', $payload);        
+        $this->assertDatabaseHas('appeal_surveys', [
+            ...Arr::except($payload, ['variations']),
+        ]);        
 
     }
 }
