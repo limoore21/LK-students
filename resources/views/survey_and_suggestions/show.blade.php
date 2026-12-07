@@ -2,6 +2,13 @@
     <x-slot name="header">
         <div class="flex justify-between items-center">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Просмотр обращения</h2>
+            <div class="flex items-center gap-2">
+                @if(($isPoll ?? false) && isset($appeal))
+                    <a href="{{ \Illuminate\Support\Facades\Route::has('appeals.surveys.pdf') ? route('appeals.surveys.pdf', ['id' => $appeal->id]) : '#' }}"
+                    class="px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-lg hover:bg-purple-700 transition">
+                        Экспорт в PDF
+                    </a>
+                @endif
             <a href="{{ route('appeals.index') }}" class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition">← Назад к списку</a>
         </div>
     </x-slot>
@@ -31,9 +38,10 @@
                             </span>
                             <span class="px-2.5 py-1 bg-gray-200 text-gray-700 rounded">{{ optional($appeal->category)->name ?? 'Категория' }}</span>
                             @if (!$isPoll)
-                                <span class="px-2.5 py-1 rounded {{ $appeal->status === 'apply' ? 'bg-green-100 text-green-800' : ($appeal->status === 'reject' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800') }}">
-                                    {{ $statusLabel ?? ($appeal->status ?? 'Новое') }}
-                                </span>
+                                <x-survey_and_suggestions.status-badge
+                                    :status="$appeal->status"
+                                    :label="$statusLabel ?? ($appeal->status_label ?? null)"
+                                    :color="$appeal->status_color ?? null" />
                             @endif
                         </div>
                         <span class="text-gray-500 font-normal">
@@ -82,15 +90,7 @@
                         @else
                             <div class="space-y-4">
                                 @foreach (($variations ?? []) as $var)
-                                    <div class="p-3.5 rounded-lg border {{ ($var['is_my_choice'] ?? false) ? 'border-purple-500 bg-purple-50' : 'border-gray-200 bg-gray-50' }}">
-                                        <div class="flex justify-between text-sm font-medium mb-1.5">
-                                            <span class="text-gray-900">{{ $var['content'] }} @if($var['is_my_choice'] ?? false) <span class="text-purple-700 font-bold">(Ваш выбор)</span> @endif</span>
-                                            <span class="text-gray-700">{{ $var['votes_count'] ?? 0 }} гол. ({{ $var['percent'] ?? 0 }}%)</span>
-                                        </div>
-                                        <div class="w-full bg-gray-200 rounded-full h-2.5">
-                                            <div class="bg-purple-600 h-2.5 rounded-full" style="width: {{ $var['percent'] ?? 0 }}%"></div>
-                                        </div>
-                                    </div>
+                                    <x-survey_and_suggestions.poll-progress :variation="$var" />
                                 @endforeach
                                 <div class="mt-2 text-xs text-gray-500">Всего голосов: {{ $totalVotes ?? 0 }}</div>
                             </div>

@@ -48,16 +48,10 @@
                         </label>
                         <select id="suggestion-category" name="appeal_category_id" required
                                 class="w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg shadow-sm">
-                            <option value="">Выберите категорию...</option>
-                            @forelse(($categories ?? []) as $cat)
+                            <option value="">Выберите категорию...</option>\
+                            @foreach(\App\Models\SurveyAndSuggestions\AppealCategory::all() as $cat)
                                 <option value="{{ $cat->id }}" @selected(old('appeal_category_id') == $cat->id)>{{ $cat->name }}</option>
-                            @empty
-                                <option value="1" @selected(old('appeal_category_id') == '1')>Столовая</option>
-                                <option value="2" @selected(old('appeal_category_id') == '2')>Общежитие</option>
-                                <option value="3" @selected(old('appeal_category_id') == '3')>Кабинеты</option>
-                                <option value="4" @selected(old('appeal_category_id') == '4')>Учебный процесс</option>
-                                <option value="5" @selected(old('appeal_category_id') == '5')>Другое</option>
-                            @endforelse
+                            @endforeach
                         </select>
                         <x-input-error :messages="$errors->get('appeal_category_id')" class="mt-1" />
                     </div>
@@ -110,15 +104,9 @@
                             <select id="poll-category" name="appeal_category_id" required
                                     class="w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg shadow-sm">
                                 <option value="">Выберите категорию...</option>
-                                @forelse(($categories ?? []) as $cat)
+                                @foreach(\App\Models\SurveyAndSuggestions\AppealCategory::all() as $cat)
                                     <option value="{{ $cat->id }}" @selected(old('appeal_category_id') == $cat->id)>{{ $cat->name }}</option>
-                                @empty
-                                    <option value="1" @selected(old('appeal_category_id') == '1')>Столовая</option>
-                                    <option value="2" @selected(old('appeal_category_id') == '2')>Общежитие</option>
-                                    <option value="3" @selected(old('appeal_category_id') == '3')>Кабинеты</option>
-                                    <option value="4" @selected(old('appeal_category_id') == '4')>Учебный процесс</option>
-                                    <option value="5" @selected(old('appeal_category_id') == '5')>Другое</option>
-                                @endforelse
+                                @endforeach
                             </select>
                             <x-input-error :messages="$errors->get('appeal_category_id')" class="mt-1" />
                         </div>
