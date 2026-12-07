@@ -24,12 +24,24 @@
                         <p class="text-sm text-gray-600">Расписание экзаменов и дифференцированных зачётов</p>
                     </a>
 
+                    {{-- 2.5. Старшинский журнал / Справки и рапорты --}}
+                    @if(in_array(Auth::user()->role, ['sergeant', 'curator', 'commander', 'admin'], true))
+                        <a href="{{ route('journal.index') }}" class="block p-6 bg-green-50 rounded-lg hover:bg-green-100 transition border border-green-200">
+                            <h4 class="font-semibold text-lg mb-2">Старшинский журнал</h4>
+                            <p class="text-sm text-gray-600">Посещаемость, справки и рапорты</p>
+                        </a>
+                    @else
+                        <a href="{{ route('journal.documents.index') }}" class="block p-6 bg-green-50 rounded-lg hover:bg-green-100 transition border border-green-200">
+                            <h4 class="font-semibold text-lg mb-2">Справки и рапорты</h4>
+                            <p class="text-sm text-gray-600">Загрузка и статус моих документов</p>
+                        </a>
+                    @endif
+
                     {{-- Опросы и предложения (Добавили для всех) --}}
-                    <a href="{{ route('suggestions.index') }}" class="block p-6 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
+                    <a dusk="open-appeals-index-btn" href="{{ route('appeals.index') }}" class="block p-6 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
                         <h4 class="font-semibold text-lg mb-2">Опросы и предложения</h4>
                         <p class="text-sm text-gray-600">Предложения по улучшению и опросы группы</p>
                     </a>
-
 
                     {{-- 3. Панель старшины --}}
                     @if(Auth::user()->role === 'sergeant' || Auth::user()->role === 'admin')
@@ -47,7 +59,10 @@
                         </a>
                     @endif
 
-                    {{-- 5. МОИ ЗАЯВКИ (Только для курсанта) --}}
+                    {{-- 5. Модерация достижений (классный руководитель, со счётчиком заявок) --}}
+                    <x-curator.achievement-moderation-card />
+
+                    {{-- 6. МОИ ЗАЯВКИ НА СПРАВКИ (Только для курсанта) --}}
                     @if(Auth::user()->role === 'user')
                         <a href="{{ route('student.requests.index') }}" class="block p-6 bg-green-50 rounded-lg hover:bg-green-100 transition border border-green-200">
                             <h4 class="font-semibold text-lg mb-2">Мои заявки</h4>
@@ -55,13 +70,19 @@
                         </a>
                     @endif
 
-                    {{-- 6. ЗАЯВКИ НА СПРАВКИ (Только для учебного отделения) --}}
+                    {{-- 7. ЗАЯВКИ НА СПРАВКИ (Только для учебного отделения) --}}
                     @if(Auth::user()->role === 'study_office')
                         <a href="{{ route('study-office.requests.index') }}" class="block p-6 bg-teal-50 rounded-lg hover:bg-teal-100 transition border border-teal-200">
                             <h4 class="font-semibold text-lg mb-2">Заявки на справки</h4>
                             <p class="text-sm text-gray-600">Обработка заявок курсантов, выдача PDF и отказы</p>
                         </a>
                     @endif
+
+                    {{-- 8. Расписание звонков --}}
+                    <a href="{{ route('bells.templates.index') }}" class="block p-6 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100 transition">
+                        <h3 class="text-lg font-semibold text-gray-900">Расписание звонков</h3>
+                        <p class="mt-2 text-gray-600">Управление шаблонами звонков и изменениями на дату</p>
+                    </a>
 
                 </div>
             </div>

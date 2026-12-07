@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreRemarkRequest;
+use App\Models\Group;
+use App\Models\StudentProfile;
+use App\Models\User;
+use App\Services\Journal\AccessService;
+use App\Services\Journal\RemarkService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
+
+class RemarkController extends Controller
+{
+    public function __construct(
+        private readonly RemarkService $remarkService,
+        private readonly AccessService $accessService,
+    ) {
+    }
+
+    public function index(Request $request): View
+    {
+        $user = $request->user();
+
+        abort_unless($this->accessService->isStaff($user), 403);
+
+        $groupIds = $this->accessService->accessibleGroupIds($user);
+
+        $groups = Group::query()
+            ->whereIn('id', $groupIds)
+            ->orderBy('name')
+            ->get();
+
+        $selectedGroupId = $request->integer('group_id') ?: null;
+        $selectedUserId = $request->integer('user_id') ?: null;
+
+        if ($selectedGroupId !== null) {
+            Gate::authorize('manageRemarks', Group::findOrFail($selectedGroupId));
+        }
+
+        $cadets = $selectedGroupId
+            ? User::query()
+                ->whereIn('id', StudentProfile::query()
+                    ->where('group_id', $selectedGroupId)
+                    ->select('user_id'))
+                ->orderBy('name')
+                ->get()
+            : collect();
+
+        $remarks = $this->remarkService
+            ->filtered($selectedGroupId, $selectedUserId, $groupIds)
+            ->get();
+
+        return view('journal.remarks', [
+            'groups' => $groups,
+            'cadets' => $cadets,
+            'remarks' => $remarks,
+            'selectedGroupId' => $selectedGroupId,
+            'selectedUserId' => $selectedUserId,
+        ]);
+    }
+
+    public function store(StoreRemarkRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        Gate::authorize('manageRemarks', Group::findOrFail((int) $data['group_id']));
+
+        $this->remarkService->create($request->user(), $data);
+
+        return back()->with('status', 'Замечание добавлено.');
+    }
+}

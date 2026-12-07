@@ -6,19 +6,41 @@ use App\Http\Controllers\SurveyAndSuggestions\SurveyController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
-    Route::get('suggestions', [SurveyAndSuggestionController::class, 'index'])
-        ->name('suggestions.index');
+    Route::get('appeals', [SurveyAndSuggestionController::class, 'index'])
+        ->name('appeals.index');
 
-    Route::post('suggestions/create-suggestion', [SuggestionController::class, 'create'])
-        ->name('suggestions.create-suggestion');
+    Route::post('appeals/create-suggestion', [SuggestionController::class, 'create'])
+        ->name('appeals.suggestions.create');
 
-    Route::post('suggestions/create-survey', [SurveyController::class, 'create'])
-        ->name('suggestions.create-survey');
+    Route::post('appeals/create-survey', [SurveyController::class, 'create'])
+        ->name('appeals.surveys.create');
 
-            // Временные роуты чтобы перейти в create и show
-    Route::view('suggestions/create', 'survey_and_suggestions.create')
-        ->name('suggestions.create');
+    Route::post('appeals/suggestions/{suggestion_id}/create-comment', [SuggestionController::class, 'create_comment'])
+        ->name('appeals.suggestions.create-comment');
 
-    Route::view('suggestions/show', 'survey_and_suggestions.show')
-        ->name('suggestions.show');
+    // Просмотр карточки обращения (предложение)
+    Route::get('appeals/suggestions/{id}/show', [SuggestionController::class, 'show'])
+        ->name('appeals.suggestions.show');
+    
+    Route::get('appeals/suggestions/{id}/delete', [SuggestionController::class, 'delete'])
+        ->name('appelas.suggestions.delete');
+
+    Route::get('appeals/surveys/{id}/delete', [SurveyController::class, 'delete'])
+        ->name('appelas.surveys.delete');
+
+    // Просмотр карточки обращения (опрос)
+    Route::get('appeals/surveys/{id}/show', [SurveyController::class, 'show'])
+        ->name('appeals.surveys.show');
+
+    // Голосование в опросе
+    Route::post('appeals/surveys/{id}/vote', [SurveyController::class, 'vote'])
+        ->name('appeals.surveys.vote');
+
+    // Временные роуты чтобы перейти в create
+    Route::get('appeals/create', [SurveyAndSuggestionController::class, 'show_create_form' ])
+        ->name('appeals.create');
+
+    Route::get('appeals/surveys/{id}/export-pdf', [SurveyController::class, 'export_to_pdf'])
+        ->name('appeals.surveys.pdf');
+
 });

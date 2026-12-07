@@ -1,8 +1,18 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Посещение и успеваемость курсантов за неделю
-        </h2>
+        <x-slot name="header">
+        <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                Посещение и успеваемость курсантов за неделю
+            </h2>
+                        <div class="flex items-center gap-2">
+                <a href="{{ route('journal.remarks.index') }}" class="px-3 py-1.5 bg-amber-600 text-white text-sm rounded-md hover:bg-amber-700">
+                    Замечания
+                </a>
+                <a href="{{ route('journal.documents.index') }}" class="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
+                    Справки и рапорты
+                </a>
+            </div>
+        </div>
     </x-slot>
 
     <div class="py-6">
@@ -37,6 +47,50 @@
                         Показать
                     </button>
                 </form>
+                <form method="POST" action="{{ route('journal.day-signatures.store') }}" class="flex flex-wrap gap-4 items-end mt-4 pt-4 border-t border-gray-200">
+                    @csrf
+                    <input type="hidden" name="group_id" value="{{ $selectedGroupId }}">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Учебный день для подписи</label>
+                        <input type="date" name="date" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border-gray-300 text-sm">
+                    </div>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm rounded-md hover:bg-emerald-700">
+                        Подписать день
+                    </button>
+                    <span class="text-xs text-gray-500">Старшина подписывает день первым, затем командир роты.</span>
+                </form>
+            </div>
+
+            <div class="bg-white p-4 rounded-lg shadow">
+                <h3 class="text-sm font-semibold text-gray-700 mb-3">Подписи за неделю</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    @foreach ($days as $day)
+                        @php $sig = $signatures->get($day->toDateString()); @endphp
+                        <div class="border border-gray-200 rounded-md p-3 text-sm">
+                            <div class="font-medium text-gray-800 mb-1">
+                                {{ $day->translatedFormat('l') }}, {{ $day->format('d.m.Y') }}
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="text-xs px-2 py-0.5 rounded {{ $sig?->sergeant_signed_at ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500' }}">
+                                    Старшина: {{ $sig?->sergeant_signed_at ? 'подписано' : 'не подписано' }}
+                                </span>
+                                <span class="text-xs px-2 py-0.5 rounded {{ $sig?->commander_signed_at ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500' }}">
+                                    Командир: {{ $sig?->commander_signed_at ? 'подписано' : 'не подписано' }}
+                                </span>
+                            </div>
+                            @if ($sig?->sergeant_signed_at)
+                                <div class="mt-1 text-xs text-gray-500">
+                                    {{ $sig->sergeant?->name ?? '—' }}, {{ $sig->sergeant_signed_at->format('d.m.Y H:i') }}
+                                </div>
+                            @endif
+                            @if ($sig?->commander_signed_at)
+                                <div class="mt-1 text-xs text-gray-500">
+                                    {{ $sig->commander?->name ?? '—' }}, {{ $sig->commander_signed_at->format('d.m.Y H:i') }}
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
             </div>
 
             <div class="bg-white p-4 rounded-lg shadow overflow-x-auto">
@@ -53,9 +107,16 @@
                                 <th rowspan="2" class="border border-gray-400 px-2 py-1 text-center">№</th>
                                 <th rowspan="2" class="border border-gray-400 px-2 py-1 text-left min-w-[160px]">Курсант</th>
                                 @foreach ($days as $day)
-                                    <th colspan="6" class="border border-gray-400 px-1 py-1 text-center uppercase">
+                                    <th colspan="{{ $lessonCounts[$day->toDateString()] }}" class="border border-gray-400 px-1 py-1 text-center uppercase">
                                         {{ $day->translatedFormat('l') }}<br>
                                         <span class="font-normal text-gray-600">{{ $day->format('d.m') }}</span>
+                                        @php $sig = $signatures->get($day->toDateString()); @endphp
+                                        @if ($sig?->sergeant_signed_at)
+                                            <span title="Старшина: {{ $sig->sergeant?->name ?? '—' }}, {{ $sig->sergeant_signed_at->format('d.m.Y H:i') }}" class="ml-1 inline-block px-1 rounded bg-emerald-100 text-emerald-700 text-[10px]">С</span>
+                                        @endif
+                                        @if ($sig?->commander_signed_at)
+                                            <span title="Командир: {{ $sig->commander?->name ?? '—' }}, {{ $sig->commander_signed_at->format('d.m.Y H:i') }}" class="ml-1 inline-block px-1 rounded bg-blue-100 text-blue-700 text-[10px]">К</span>
+                                        @endif
                                     </th>
                                 @endforeach
                                 <th rowspan="2" class="border border-gray-400 px-2 py-1 text-center">Всего</th>
@@ -64,7 +125,7 @@
                             </tr>
                             <tr class="bg-gray-50">
                                 @foreach ($days as $day)
-                                    @for ($lesson = 1; $lesson <= 6; $lesson++)
+                                    @for ($lesson = 1; $lesson <= $lessonCounts[$day->toDateString()]; $lesson++)
                                         <th class="border border-gray-400 px-1 py-1 text-center w-10">{{ $lesson }}</th>
                                     @endfor
                                 @endforeach
@@ -78,7 +139,7 @@
 
                                     @foreach ($days as $day)
                                         @php $dateStr = $day->toDateString(); @endphp
-                                        @for ($lesson = 1; $lesson <= 6; $lesson++)
+                                        @for ($lesson = 1; $lesson <= $lessonCounts[$day->toDateString()]; $lesson++)
                                             @php
                                                 $record = $recordsMap->get("{$cadet->id}_{$dateStr}_{$lesson}");
                                             @endphp

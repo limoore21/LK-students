@@ -20,8 +20,8 @@ class AppealSurveyVariationFactory extends Factory
     public function definition(): array
     {
         return [
-            'appeal_survey_id' => AppealSurvey::factory(),
-            'content' => fake()->text(100),
+            'appeal_survey_id' => AppealSurvey::inRandomOrder()->value('id') ?? AppealSurvey::factory(),
+            'content' => fake()->text(rand(50, 100)),
         ];
     }
 }

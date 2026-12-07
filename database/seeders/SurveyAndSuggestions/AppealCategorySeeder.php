@@ -14,12 +14,19 @@ class AppealCategorySeeder extends Seeder
     public function run(): void
     {
         $categoriesName = [
-            [ 'name' => 'Столовая' ],
-            [ 'name'=> 'Общежитие' ],
-            [ 'name' => 'Кабинет' ],
-            [ 'name'=> 'Учебный процесс' ],
-            [ 'name'=> 'Другое' ],
+            ['name' => 'Столовая',              'sort_order' => 10      ],
+            ['name' => 'Общежитие',             'sort_order' => 20      ],
+            ['name' => 'Кабинет',               'sort_order' => 20      ],
+            ['name' => 'Учебный процесс',       'sort_order' => 30      ],
+            ['name' => 'Стипендия и выплаты',   'sort_order' => 40      ],
+            ['name' => 'Документы и справки',   'sort_order' => 50      ],
+            ['name' => 'IT и личный кабинет',   'sort_order' => 60      ],
+            ['name' => 'Спорт и мероприятия',   'sort_order' => 70      ],
+            ['name' => 'Библиотека',            'sort_order' => 80      ],
+            ['name' => 'Пропускной режим',      'sort_order' => 90      ],
+            ['name' => 'Другое',                'sort_order' => 1000    ],
         ];
+
         AppealCategory::insert($categoriesName);
     }
 }
