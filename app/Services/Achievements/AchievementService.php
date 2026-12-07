@@ -11,6 +11,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
 
 class AchievementService
 {
@@ -30,6 +32,21 @@ class AchievementService
         $status = $data['action'];
 
         return DB::transaction(function () use ($user, $group, $groupId, $data, $fileMeta, $status, $parent) {
+            $lockedParent = null;
+
+if ($parent) {
+    $lockedParent = StudentAchievement::whereKey($parent->id)
+        ->where('user_id', $user->id)
+        ->where('status', 'rejected')
+        ->lockForUpdate()
+        ->firstOrFail();
+
+    if (StudentAchievement::where('parent_id', $lockedParent->id)->exists()) {
+        throw ValidationException::withMessages([
+            'parent_id' => 'Для этой заявки уже создана повторная подача.',
+        ]);
+    }
+}
             $achievement = StudentAchievement::create([
                 'request_number' => 'ACH-' . now()->format('Y') . '-' . strtoupper(Str::random(6)),
                 'user_id' => $user->id,
@@ -42,14 +59,19 @@ class AchievementService
                 ...$fileMeta,
                 'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
                 'status' => $status,
-                'parent_id' => $parent?->id,
+                'parent_id' => $lockedParent?->id,
                 'submitted_at' => $status === 'pending' ? now() : null,
             ]);
 
             if ($status === 'pending') {
-                $this->logAndNotify($achievement, $user, $group, $parent ? 'reopened' : 'submitted', $data['student_comment'] ?? null);
+                $this->logAndNotify(
+                $achievement,
+                $user,
+                $group,
+                $lockedParent ? 'reopened' : 'submitted',
+                $data['student_comment'] ?? null
+            );
             }
-
             return $achievement;
         });
     }

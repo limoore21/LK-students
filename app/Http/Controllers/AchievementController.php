@@ -7,12 +7,14 @@ use App\Models\AchievementCategory;
 use App\Models\AchievementLevel;
 use App\Models\Group;
 use App\Models\StudentAchievement;
+use App\Models\AchievementNotification;
 use App\Services\Achievements\AchievementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
 
 class AchievementController extends Controller
 {
@@ -31,7 +33,22 @@ class AchievementController extends Controller
             ->latest()
             ->paginate(10);
 
-        return view('achievements.index', compact('achievements'));
+        $notifications = AchievementNotification::where('user_id', $request->user()->id)
+            ->orderByDesc('created_at')
+            ->limit(10)
+            ->get();
+
+        $unreadNotificationsCount = AchievementNotification::where('user_id', $request->user()->id)
+            ->where('is_read', false)
+            ->count();
+
+        return view('achievements.index', compact(
+            'achievements',
+            'notifications',
+            'unreadNotificationsCount'
+        ));
+
+        return view('achievements.index', compact('achievements', 'notifications'));
     }
 
     public function create(Request $request): View
@@ -141,4 +158,25 @@ class AchievementController extends Controller
             'Content-Disposition' => 'inline; filename="' . $achievement->document_original_name . '"',
         ]);
     }
+
+    public function updateProfileVisibility(
+    Request $request,
+    StudentAchievement $achievement
+): RedirectResponse {
+    abort_if(
+        (int) $achievement->user_id !== (int) $request->user()->id
+        || $achievement->status !== 'approved',
+        403
+    );
+
+    $data = $request->validate([
+        'show_in_profile' => ['required', 'boolean'],
+    ]);
+
+    $achievement->update([
+        'show_in_profile' => (bool) $data['show_in_profile'],
+    ]);
+
+    return back();
+}
 }
