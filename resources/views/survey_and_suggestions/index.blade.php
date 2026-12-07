@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex justify-between items-center">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Опросы и предложения по улучшению</h2>
-            <a href="{{ route('appeals.create') }}" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">
+            <a dusk="create-appeal-btn" href="{{ route('appeals.create') }}" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">
                 + Создать обращение
             </a>
         </div>
@@ -32,7 +32,7 @@
                             class="px-5 py-2.5 rounded-lg text-sm font-semibold transition {{ ! $isPoll ? 'bg-blue-600 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                         Предложения
                     </button>
-                    <button type="button" data-switch-type="poll"
+                    <button dusk="appeals-survey-list-btn" type="button" data-switch-type="poll" 
                             class="px-5 py-2.5 rounded-lg text-sm font-semibold transition {{ $isPoll ? 'bg-purple-600 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                         Опросы
                     </button>
