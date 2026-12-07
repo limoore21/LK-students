@@ -3,11 +3,18 @@
 namespace App\Services\Journal;
 
 use App\Models\Document;
+use App\Models\StudentProfile;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 
 class DocumentService
 {
+    public function __construct(
+        private readonly JournalService $journalService
+    ) {
+    }
+
     public function upload(
         User $user,
         int $statusId,
@@ -27,9 +34,42 @@ class DocumentService
         ]);
     }
 
-    public function approve(Document $document): Document
+    public function approve(Document $document, User $actor): Document
     {
+        if ($document->validation_status === 'approved') {
+            return $document;
+        }
+
         $document->update(['validation_status' => 'approved']);
+
+        // Автозаполнение журнала за период справки/рапорта
+        $groupId = StudentProfile::query()
+            ->where('user_id', $document->user_id)
+            ->value('group_id');
+
+        if ($groupId !== null) {
+            $date = Carbon::parse($document->date_from)->startOfDay();
+            $dateTo = Carbon::parse($document->date_to)->startOfDay();
+
+            while ($date->lte($dateTo)) {
+                // Воскресенье пропускаем (в журнале Пн–Сб)
+                if ($date->dayOfWeek !== 0) {
+                    for ($lesson = 1; $lesson <= 6; $lesson++) {
+                        $this->journalService->setAttendance(
+                            actor: $actor,
+                            cadetId: $document->user_id,
+                            groupId: (int) $groupId,
+                            date: $date->toDateString(),
+                            lessonNumber: $lesson,
+                            subjectName: 'По справке',
+                            statusId: $document->status_id,
+                            documentId: $document->id,
+                        );
+                    }
+                }
+                $date->addDay();
+            }
+        }
 
         return $document->fresh();
     }

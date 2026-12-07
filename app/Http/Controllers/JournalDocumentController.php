@@ -51,7 +51,7 @@ class JournalDocumentController extends Controller
     {
         abort_unless(in_array($request->user()->role, ['sergeant', 'curator', 'admin'], true), 403);
 
-        $this->documentService->approve($document);
+        $this->documentService->approve($document, $request->user());
 
         return back()->with('status', 'Документ одобрен.');
     }
