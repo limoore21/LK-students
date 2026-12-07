@@ -12,7 +12,7 @@ class SurveyAndSuggestionService
 {
     public function fetch_all_categories()
     {
-        return AppealCategory::orderBy('id', 'asc')->get();
+        return AppealCategory::orderBy('sort_order', 'asc')->get();
     }
 
     public function fetch_all_suggestions()
