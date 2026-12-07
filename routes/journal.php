@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\JournalDocumentController;
+use App\Http\Controllers\RemarkController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('journal')->name('journal.')->group(function () {
@@ -12,4 +13,7 @@ Route::prefix('journal')->name('journal.')->group(function () {
     Route::post('/documents', [JournalDocumentController::class, 'store'])->name('documents.store');
     Route::post('/documents/{document}/approve', [JournalDocumentController::class, 'approve'])->name('documents.approve');
     Route::post('/documents/{document}/reject', [JournalDocumentController::class, 'reject'])->name('documents.reject');
+
+    Route::get('/remarks', [RemarkController::class, 'index'])->name('remarks.index');
+    Route::post('/remarks', [RemarkController::class, 'store'])->name('remarks.store');
 });

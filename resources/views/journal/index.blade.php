@@ -4,9 +4,14 @@
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 Посещение и успеваемость курсантов за неделю
             </h2>
-            <a href="{{ route('journal.documents.index') }}" class="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
-                Справки и рапорты
-            </a>
+                        <div class="flex items-center gap-2">
+                <a href="{{ route('journal.remarks.index') }}" class="px-3 py-1.5 bg-amber-600 text-white text-sm rounded-md hover:bg-amber-700">
+                    Замечания
+                </a>
+                <a href="{{ route('journal.documents.index') }}" class="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
+                    Справки и рапорты
+                </a>
+            </div>
         </div>
     </x-slot>
 
