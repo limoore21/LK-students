@@ -23,10 +23,18 @@ class SignatureService
         }
 
         return DB::transaction(function () use ($actor, $groupId, $date, $level) {
-            $signature = DaySignature::query()->firstOrCreate([
-                'group_id' => $groupId,
-                'date' => $date,
-            ]);
+            // whereDate, потому что в базе дата может храниться вместе со временем
+            $signature = DaySignature::query()
+                ->where('group_id', $groupId)
+                ->whereDate('date', $date)
+                ->first();
+
+            if ($signature === null) {
+                $signature = DaySignature::create([
+                    'group_id' => $groupId,
+                    'date' => $date,
+                ]);
+            }
 
             if ($level === self::LEVEL_SERGEANT) {
                 $signature->update([

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use App\Models\JournalLog;
 use App\Http\Requests\StoreJournalAttendanceRequest;
 use App\Models\Group;
+use App\Models\DaySignature;
 use App\Models\JournalRecord;
 use App\Models\Status;
 use App\Models\User;
@@ -99,6 +100,16 @@ class JournalController extends Controller
             ->limit(30)
             ->get();
 
+            // Подписи старшины и командира за дни недели
+        $signatures = $selectedGroupId
+            ? DaySignature::query()
+                ->with(['sergeant', 'commander'])
+                ->where('group_id', $selectedGroupId)
+                ->whereDate('date', '>=', $weekStart->toDateString())
+                ->whereDate('date', '<=', $weekEnd->toDateString())                ->get()
+                ->keyBy(fn (DaySignature $s) => $s->date->toDateString())
+            : collect();
+
         return view('journal.index', [
             'weekStart' => $weekStart,
             'weekEnd' => $weekEnd,
@@ -109,6 +120,7 @@ class JournalController extends Controller
             'statuses' => $statuses,
             'recordsMap' => $recordsMap,
             'lessonCounts' => $lessonCounts,
+            'signatures' => $signatures,
             'cadetTotals' => $cadetTotals,
             'weeklySummary' => $weeklySummary,
             'logs' => $logs,

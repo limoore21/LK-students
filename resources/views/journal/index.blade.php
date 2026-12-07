@@ -61,6 +61,38 @@
                 </form>
             </div>
 
+            <div class="bg-white p-4 rounded-lg shadow">
+                <h3 class="text-sm font-semibold text-gray-700 mb-3">Подписи за неделю</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    @foreach ($days as $day)
+                        @php $sig = $signatures->get($day->toDateString()); @endphp
+                        <div class="border border-gray-200 rounded-md p-3 text-sm">
+                            <div class="font-medium text-gray-800 mb-1">
+                                {{ $day->translatedFormat('l') }}, {{ $day->format('d.m.Y') }}
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="text-xs px-2 py-0.5 rounded {{ $sig?->sergeant_signed_at ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500' }}">
+                                    Старшина: {{ $sig?->sergeant_signed_at ? 'подписано' : 'не подписано' }}
+                                </span>
+                                <span class="text-xs px-2 py-0.5 rounded {{ $sig?->commander_signed_at ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500' }}">
+                                    Командир: {{ $sig?->commander_signed_at ? 'подписано' : 'не подписано' }}
+                                </span>
+                            </div>
+                            @if ($sig?->sergeant_signed_at)
+                                <div class="mt-1 text-xs text-gray-500">
+                                    {{ $sig->sergeant?->name ?? '—' }}, {{ $sig->sergeant_signed_at->format('d.m.Y H:i') }}
+                                </div>
+                            @endif
+                            @if ($sig?->commander_signed_at)
+                                <div class="mt-1 text-xs text-gray-500">
+                                    {{ $sig->commander?->name ?? '—' }}, {{ $sig->commander_signed_at->format('d.m.Y H:i') }}
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
             <div class="bg-white p-4 rounded-lg shadow overflow-x-auto">
                 <div class="text-sm font-medium text-gray-700 mb-3">
                     Неделя: {{ $weekStart->format('d.m.Y') }} — {{ $weekEnd->format('d.m.Y') }}
@@ -78,6 +110,13 @@
                                     <th colspan="{{ $lessonCounts[$day->toDateString()] }}" class="border border-gray-400 px-1 py-1 text-center uppercase">
                                         {{ $day->translatedFormat('l') }}<br>
                                         <span class="font-normal text-gray-600">{{ $day->format('d.m') }}</span>
+                                        @php $sig = $signatures->get($day->toDateString()); @endphp
+                                        @if ($sig?->sergeant_signed_at)
+                                            <span title="Старшина: {{ $sig->sergeant?->name ?? '—' }}, {{ $sig->sergeant_signed_at->format('d.m.Y H:i') }}" class="ml-1 inline-block px-1 rounded bg-emerald-100 text-emerald-700 text-[10px]">С</span>
+                                        @endif
+                                        @if ($sig?->commander_signed_at)
+                                            <span title="Командир: {{ $sig->commander?->name ?? '—' }}, {{ $sig->commander_signed_at->format('d.m.Y H:i') }}" class="ml-1 inline-block px-1 rounded bg-blue-100 text-blue-700 text-[10px]">К</span>
+                                        @endif
                                     </th>
                                 @endforeach
                                 <th rowspan="2" class="border border-gray-400 px-2 py-1 text-center">Всего</th>
