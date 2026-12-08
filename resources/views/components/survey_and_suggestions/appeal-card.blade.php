@@ -8,7 +8,7 @@
     $text = $isPoll ? ($item->description ?? $item->content) : $item->content;
 @endphp
 
-<a href="{{ $route }}"
+<a dusk="survey-card-{{ $item->id  }}" href="{{ $route }}"
     class="block p-5 bg-gray-50 rounded-lg border border-gray-200 hover:bg-white {{ $hoverBorder }} hover:shadow transition">
     <div class="flex flex-wrap justify-between items-center gap-2 mb-2 text-xs font-semibold">
         <div class="flex flex-wrap items-center gap-2">
