@@ -1,108 +1,143 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Опросы и предложения по улучшению
-            </h2>
-            <a href="#" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">
-                Создать обращение
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Опросы и предложения по улучшению</h2>
+            <a href="{{ route('appeals.create') }}" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">
+                + Создать обращение
             </a>
         </div>
     </x-slot>
 
+
+
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+
+            @if (session('success_message'))
+                <div class="p-4 bg-green-50 border-l-4 border-green-500 text-green-700 rounded-lg shadow-sm">
+                    {{ session('success_message') }}
+                </div>
+            @endif
 
             {{-- 1. БЛОК СТАТИСТИКИ --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
                     <p class="text-sm text-gray-600">Общее количество обращений</p>
-                    <p class="text-3xl font-bold text-gray-800 mt-2">0</p>
+                    <p class="text-3xl font-bold text-gray-800 mt-2">{{ $total_appeals ?? 0 }}</p>
                 </div>
-
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
                     <p class="text-sm text-gray-600">Рассмотренных обращений</p>
-                    <p class="text-3xl font-bold text-gray-800 mt-2">0</p>
+                    <p class="text-3xl font-bold text-gray-800 mt-2">{{ $total_reviewed_suggestions ?? 0 }}</p>
                 </div>
             </div>
 
-            {{-- 2. ПАНЕЛЬ ФИЛЬТРОВ --}}
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
-                <form method="GET" action="" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Тип</label>
-                        <select name="type" class="w-full border-gray-300 rounded-lg shadow-sm">
-                            <option value="">Все</option>
-                            <option value="poll">Опрос</option>
-                            <option value="suggestion">Предложение</option>
-                        </select>
-                    </div>
+            {{-- 2. ПЕРЕКЛЮЧАТЕЛЬ ВКЛАДОК И ФИЛЬТРЫ --}}
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6 space-y-5">
+                <div class="flex gap-3 border-b border-gray-200 pb-4">
+                    <button type="button" data-switch-type="suggestion"
+                            class="px-5 py-2.5 rounded-lg text-sm font-semibold transition {{ ! $isPoll ? 'bg-blue-600 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                        Предложения
+                    </button>
+                    <button type="button" data-switch-type="poll"
+                            class="px-5 py-2.5 rounded-lg text-sm font-semibold transition {{ $isPoll ? 'bg-purple-600 text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                        Опросы
+                    </button>
+                </div>
+
+                <form id="filters-form" method="GET" action="{{ url()->current() }}" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                    <input type="hidden" name="type" id="filter-type-input" value="{{ $activeType }}">
 
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Категория</label>
-                        <select name="category" class="w-full border-gray-300 rounded-lg shadow-sm">
+                        <label for="filter-category" class="block text-sm font-medium text-gray-700 mb-1">Категория</label>
+                        <select name="category" id="filter-category" class="w-full border-gray-300 rounded-lg shadow-sm">
                             <option value="">Все категории</option>
-                            <option value="1">Столовая</option>
-                            <option value="2">Общежитие</option>
-                            <option value="3">Кабинеты</option>
-                            <option value="4">Учебный процесс</option>
-                            <option value="5">Другое</option>
+                            @foreach(($categories ?? []) as $cat)
+                                <option value="{{ $cat->id }}" @selected((string) request('category') === (string) $cat->id)>
+                                    {{ $cat->name }}
+                                </option>
+                            @endforeach
                         </select>
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Статус</label>
-                        <select name="status" class="w-full border-gray-300 rounded-lg shadow-sm">
-                            <option value="">Все статусы</option>
-                            <option value="open">Новое</option>
-                            <option value="in_progress">На рассмотрении</option>
-                            <option value="apply">Принято</option>
-                            <option value="reject">Отклонено</option>
-                        </select>
-                    </div>
+                    @if(! $isPoll)
+                        <div>
+                            <label for="filter-status" class="block text-sm font-medium text-gray-700 mb-1">Статус</label>
+                            <select name="status" id="filter-status" class="w-full border-gray-300 rounded-lg shadow-sm">
+                                <option value="">Все статусы</option>
+                                <option value="open" @selected(request('status') === 'open')>Новое / Активно</option>
+                                <option value="in_progress" @selected(request('status') === 'in_progress')>На рассмотрении</option>
+                                <option value="apply" @selected(request('status') === 'apply')>Принято / Завершено</option>
+                                <option value="reject" @selected(request('status') === 'reject')>Отклонено</option>
+                            </select>
+                        </div>
+                    @else
+                        <div>
+                            <label for="filter-date-input" class="block text-sm font-medium text-gray-700 mb-1">Активны до даты</label>
+                            <input type="datetime-local" name="expired_at" id="filter-date-input"
+                                   value="{{ request('expired_at') }}"
+                                   class="w-full border-gray-300 rounded-lg shadow-sm">
+                        </div>
+                    @endif
 
                     <div class="flex gap-2">
                         <button type="submit" class="px-4 py-2 bg-gray-800 text-white text-sm font-semibold rounded-lg hover:bg-gray-700 transition">
                             Применить
                         </button>
-                        <a href="/suggestions" class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition">
+                        <a href="{{ url()->current() . '?type=' . $activeType }}"
+                           class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition">
                             Сбросить
                         </a>
                     </div>
                 </form>
             </div>
 
-            {{-- 3. СПИСОК ОБРАЩЕНИЙ - ТЕСТОВЫЕ КАРТОЧКИ ДЛЯ ВИДА!!! ЗАГЛУШКИ  --}}
+            {{-- 3. СПИСОК ПРЕДЛОЖЕНИЙ ИЛИ ОПРОСОВ --}}
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
-                <h3 class="text-lg font-bold mb-4">Список обращений</h3>
+                <h3 class="text-lg font-bold mb-4">
+                    {{ $isPoll ? 'Список опросов' : 'Список предложений' }}
+                </h3>
+
+                @php $items = $isPoll ? ($surveys ?? []) : ($suggestions ?? []); @endphp
 
                 <div class="space-y-4">
-                    {{-- Пример карточки 1 --}}
-                    <a href="#" class="block p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition border border-gray-200">
-                        <div class="flex items-center gap-2 text-xs text-gray-500 mb-2">
-                            <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded font-medium">Предложение</span>
-                            <span class="px-2 py-1 bg-gray-200 text-gray-700 rounded">Столовая</span>
-                            <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded">Новое</span>
-                            <span>03.12.2026 15:00</span>
+                    @forelse($items as $item)
+                        <x-survey_and_suggestions.appeal-card :item="$item" :is-poll="$isPoll" />
+                    @empty
+                        <div class="p-6 text-center text-sm text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                            {{ $isPoll ? 'Опросов по выбранным фильтрам не найдено.' : 'Предложений по выбранным фильтрам не найдено.' }}
                         </div>
-                        <h4 class="font-semibold text-lg text-gray-800 mb-1">Добавить больше вторых блюд в меню</h4>
-                        <p class="text-sm text-gray-600">Автор: Миржан Мишка</p>
-                    </a>
-
-                    {{-- Пример карточки 2 --}}
-                    <a href="#" class="block p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition border border-gray-200">
-                        <div class="flex items-center gap-2 text-xs text-gray-500 mb-2">
-                            <span class="px-2 py-1 bg-purple-100 text-purple-700 rounded font-medium">Опрос</span>
-                            <span class="px-2 py-1 bg-gray-200 text-gray-700 rounded">Учебный процесс</span>
-                            <span class="px-2 py-1 bg-indigo-100 text-indigo-700 rounded">На рассмотрении</span>
-                            <span>02.12.2026 12:30</span>
-                        </div>
-                        <h4 class="font-semibold text-lg text-gray-800 mb-1">Удобно ли текущее расписание консультаций?</h4>
-                        <p class="text-sm text-gray-600">Автор: Аноним</p>
-                    </a>
+                    @endforelse
                 </div>
+
+                    @if(method_exists($items, 'links'))
+                        <div class="mt-6">
+                            {{ $items->withQueryString()->links() }}
+                        </div>
+                    @endif
             </div>
 
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('filters-form');
+            const typeInput = document.getElementById('filter-type-input');
+
+            document.querySelectorAll('[data-switch-type]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const nextType = btn.dataset.switchType;
+                    typeInput.value = nextType;
+
+                    // При переключении вкладки убираем ?page=, чтобы не попасть на несуществующую страницу другой вкладки
+                    const url = new URL(form.action || window.location.href);
+                    const params = new URLSearchParams(new FormData(form));
+                    params.set('type', nextType);
+                    params.delete('page');
+
+                    window.location.href = `${url.pathname}?${params.toString()}`;
+                });
+            });
+        });
+    </script>
 </x-app-layout>

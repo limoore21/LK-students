@@ -19,6 +19,15 @@
                     @if(Auth::user()->role === 'user')
                         <x-nav-link :href="route('achievements.index')" :active="request()->routeIs('achievements.*')">
                             {{ __('Мои достижения') }}
+                            </x-nav-link>
+                        <x-nav-link :href="route('student.requests.index')" :active="request()->routeIs('student.requests.*')">
+                            {{ __('Мои справки') }}
+                        </x-nav-link>
+                    @endif
+
+                    @if(Auth::user()->role === 'study_office')
+                        <x-nav-link :href="route('study-office.requests.index')" :active="request()->routeIs('study-office.requests.*')">
+                            {{ __('Заявки на справки') }}
                         </x-nav-link>
                     @endif
                 </div>
@@ -77,6 +86,15 @@
             @if(Auth::user()->role === 'user')
                 <x-responsive-nav-link :href="route('achievements.index')" :active="request()->routeIs('achievements.*')">
                     {{ __('Мои достижения') }}
+                    </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('student.requests.index')" :active="request()->routeIs('student.requests.*')">
+                    {{ __('Мои справки') }}
+                </x-responsive-nav-link>
+            @endif
+
+            @if(Auth::user()->role === 'study_office')
+                <x-responsive-nav-link :href="route('study-office.requests.index')" :active="request()->routeIs('study-office.requests.*')">
+                    {{ __('Заявки на справки') }}
                 </x-responsive-nav-link>
             @endif
         </div>
@@ -89,6 +107,7 @@
             </div>
 
             <div class="mt-3 space-y-1">
+                <!-- Authentication -->
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <x-responsive-nav-link :href="route('logout')"
