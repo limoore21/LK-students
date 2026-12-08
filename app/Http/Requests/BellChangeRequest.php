@@ -19,13 +19,4 @@ class BellChangeRequest extends FormRequest
             'reason' => ['required', 'string', 'max:255'],
         ];
     }
-        public function messages()
-    {
-        return [
-            'change_date.unique' => 'На эту дату уже установлено изменение звонков. Выберите другую дату.',
-            'change_date.required' => 'Укажите дату изменения.',
-            'template_id.required' => 'Выберите шаблон звонков.',
-            'reason.required' => 'Укажите причину изменения.',
-        ];
-    }
 }

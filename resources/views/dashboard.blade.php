@@ -65,11 +65,6 @@
                         </a>
                     @endif
 
-                    {{--7. Расписание звонков--}}
-                    <a href="{{ route('bells.templates.index') }}" class="block p-6 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100 transition">
-                        <h3 class="text-lg font-semibold text-gray-900">Расписание звонков</h3>
-                        <p class="mt-2 text-gray-600">Управление шаблонами звонков и изменениями на дату</p>
-                    </a>
                 </div>
             </div>
         </div>
