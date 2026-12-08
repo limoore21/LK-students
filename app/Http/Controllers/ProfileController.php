@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Models\AchievementLevel;
-use App\Models\StudentAchievement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,28 +13,11 @@ use Illuminate\View\View;
 class ProfileController extends Controller
 {
     public function edit(Request $request): View
-{
-    $user = $request->user();
-    $achievements = collect();
-
-    if ($user->role === 'user') {
-        $achievements = StudentAchievement::with(['category', 'level'])
-            ->where('user_id', $user->id)
-            ->where('status', 'approved')
-            ->where('show_in_profile', true)
-            ->orderByDesc(
-                AchievementLevel::select('rank')
-                    ->whereColumn(
-                        'achievement_levels.id',
-                        'student_achievements.level_id'
-                    )
-            )
-            ->orderByDesc('achieved_at')
-            ->get();
+    {
+        return view('profile.edit', [
+            'user' => $request->user(),
+        ]);
     }
-
-    return view('profile.edit', compact('user', 'achievements'));
-}
 
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
