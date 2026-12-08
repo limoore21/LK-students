@@ -14,9 +14,9 @@
                         <div class="mb-4 text-green-600 font-bold">{{ session('success') }}</div>
                     @endif
 
-                    <div class="mb-4">
+                    <div class="mb-4 flex gap-2">
                         <a href="{{ route('bells.templates.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">+ Добавить шаблон</a>
-                        <a href="{{ route('bells.changes.create') }}" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded ml-2">Изменить звонки на дату</a>
+                        <a href="{{ route('bells.changes.create') }}" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">Изменить звонки на дату</a>
                     </div>
 
                     <table class="min-w-full divide-y divide-gray-200 mt-4">

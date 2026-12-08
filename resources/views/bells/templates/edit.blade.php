@@ -12,6 +12,10 @@
                     
                     <a href="{{ route('bells.templates.index') }}" class="text-blue-500 hover:underline mb-4 inline-block">← Назад к списку</a>
 
+                    @if(session('success'))
+                        <div class="mb-4 text-green-600 font-bold">{{ session('success') }}</div>
+                    @endif
+
                     <!-- Форма обновления названия -->
                     <form action="{{ route('bells.templates.update', $template) }}" method="POST" class="mt-4 mb-8 max-w-md bg-gray-50 p-4 rounded border">
                         @csrf
@@ -41,7 +45,7 @@
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200">
-                            @foreach($template->slots as $slot)
+                            @forelse($template->slots as $slot)
                             <tr>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $slot->pair_number }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $slot->start_time }}</td>
@@ -55,7 +59,11 @@
                                     </form>
                                 </td>
                             </tr>
-                            @endforeach
+                            @empty
+                            <tr>
+                                <td colspan="5" class="px-6 py-4 text-center text-gray-500">Звонков пока нет.</td>
+                            </tr>
+                            @endforelse
                         </tbody>
                     </table>
 
@@ -63,17 +71,34 @@
                     <h3 class="text-xl font-bold mb-4">Добавить звонок</h3>
                     <form action="{{ route('bells.slots.store', $template) }}" method="POST" class="max-w-md">
                         @csrf
+                        
+                        <!-- БЛОК ВЫВОДА ОШИБОК ВАЛИДАЦИИ -->
+                        @if ($errors->any())
+                            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4">
+                                <strong class="font-bold">Ошибка валидации!</strong>
+                                <ul class="mt-2 list-disc list-inside">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                        <!-- КОНЕЦ БЛОКА ВЫВОДА ОШИБОК -->
+
                         <div class="mb-4">
                             <label class="block text-gray-700 text-sm font-bold mb-2">Номер пары:</label>
                             <input type="number" name="pair_number" required min="1" value="{{ old('pair_number') }}" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                            @error('pair_number') <span class="text-red-500 text-xs italic">{{ $message }}</span> @enderror
                         </div>
                         <div class="mb-4">
                             <label class="block text-gray-700 text-sm font-bold mb-2">Время начала (ЧЧ:ММ):</label>
                             <input type="text" name="start_time" placeholder="08:30" required value="{{ old('start_time') }}" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                            @error('start_time') <span class="text-red-500 text-xs italic">{{ $message }}</span> @enderror
                         </div>
                         <div class="mb-4">
                             <label class="block text-gray-700 text-sm font-bold mb-2">Время конца (ЧЧ:ММ):</label>
                             <input type="text" name="end_time" placeholder="10:00" required value="{{ old('end_time') }}" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                            @error('end_time') <span class="text-red-500 text-xs italic">{{ $message }}</span> @enderror
                         </div>
                         <div class="mb-4">
                             <label class="block text-gray-700 text-sm font-bold mb-2">Перерыв (мин):</label>

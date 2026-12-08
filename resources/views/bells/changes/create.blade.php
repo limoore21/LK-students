@@ -5,6 +5,11 @@
         </h2>
     </x-slot>
 
+    <!-- Подключаем стили и скрипт Flatpickr (календарь) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://npmcdn.com/flatpickr/dist/l10n/ru.js"></script>
+
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
@@ -17,7 +22,8 @@
                         
                         <div class="mb-4">
                             <label class="block text-gray-700 text-sm font-bold mb-2">Дата:</label>
-                            <input type="date" name="change_date" required value="{{ old('change_date') }}" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                            <!-- Меняем type="date" на type="text" для работы календаря -->
+                            <input type="text" id="datepicker" name="change_date" required value="{{ old('change_date') }}" placeholder="Выберите дату..." class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                             @error('change_date') <span class="text-red-500 text-xs italic">{{ $message }}</span> @enderror
                         </div>
 
@@ -47,4 +53,14 @@
             </div>
         </div>
     </div>
+
+    <!-- Активируем календарь на русском -->
+    <script>
+        flatpickr("#datepicker", {
+            locale: "ru",          // Русский язык
+            dateFormat: "Y-m-d",   // Формат для базы данных (ГГГГ-ММ-ДД)
+            altInput: true,
+            altFormat: "d.m.Y",    // Красивый формат для глаз (ДД.ММ.ГГГГ)
+        });
+    </script>
 </x-app-layout>

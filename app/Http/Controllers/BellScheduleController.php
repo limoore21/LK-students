@@ -54,8 +54,16 @@ class BellScheduleController extends Controller
     // Добавить слот (звонок) в шаблон
     public function addSlot(BellScheduleSlotRequest $request, BellScheduleTemplate $template)
     {
-        $template->slots()->create($request->validated());
-        return back()->with('success', 'Звонок добавлен.');
+        // Явное создание для надежности
+        BellScheduleSlot::create([
+            'template_id' => $template->id,
+            'pair_number' => $request->pair_number,
+            'start_time' => $request->start_time,
+            'end_time' => $request->end_time,
+            'break_minutes' => $request->break_minutes ?? 0,
+        ]);
+        
+        return back()->with('success', 'Звонок успешно добавлен!');
     }
 
     // Удалить слот
