@@ -15,41 +15,51 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+
+                    @if(Auth::user()->role === 'user')
+                        <x-nav-link :href="route('student.requests.index')" :active="request()->routeIs('student.requests.*')">
+                            {{ __('Мои справки') }}
+                        </x-nav-link>
+                    @endif
+
+                    @if(Auth::user()->role === 'study_office')
+                        <x-nav-link :href="route('study-office.requests.index')" :active="request()->routeIs('study-office.requests.*')">
+                            {{ __('Заявки на справки') }}
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
- <!-- Settings Dropdown -->
-<div class="hidden sm:flex sm:items-center sm:ms-6">
-    <x-dropdown align="right" width="48">
-        <x-slot name="trigger">
-            <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-<button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
-    @if(Auth::user()->avatar_status === 'approved' && Auth::user()->avatar_path)
-        <img src="{{ Storage::url(Auth::user()->avatar_path) }}"
-             alt="Avatar"
-             class="h-8 w-8 rounded-full object-cover mr-2 border border-gray-300">
-    @else
-        <div class="h-8 w-8 rounded-full bg-gray-300 flex items-center justify-center mr-2 text-xs font-bold text-gray-600">
-            {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
-        </div>
-    @endif
-    <div>{{ Auth::user()->name }}</div>
-</button>            </button>
-        </x-slot>
+            <!-- Settings Dropdown -->
+            <div class="hidden sm:flex sm:items-center sm:ms-6">
+                <x-dropdown align="right" width="48">
+                    <x-slot name="trigger">
+                        <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
+                            @if(Auth::user()->avatar_status === 'approved' && Auth::user()->avatar_path)
+                                <img src="{{ Storage::url(Auth::user()->avatar_path) }}"
+                                     alt="Avatar"
+                                     class="h-8 w-8 rounded-full object-cover mr-2 border border-gray-300">
+                            @else
+                                <div class="h-8 w-8 rounded-full bg-gray-300 flex items-center justify-center mr-2 text-xs font-bold text-gray-600">
+                                    {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                                </div>
+                            @endif
+                            <div>{{ Auth::user()->name }}</div>
+                        </button>
+                    </x-slot>
 
-        <x-slot name="content">
-
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <x-dropdown-link :href="route('logout')"
-                        onclick="event.preventDefault();
-                                    this.closest('form').submit();">
-                    {{ __('Log Out') }}
-                </x-dropdown-link>
-            </form>
-        </x-slot>
-    </x-dropdown>
-</div>
+                    <x-slot name="content">
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <x-dropdown-link :href="route('logout')"
+                                    onclick="event.preventDefault();
+                                                this.closest('form').submit();">
+                                {{ __('Log Out') }}
+                            </x-dropdown-link>
+                        </form>
+                    </x-slot>
+                </x-dropdown>
+            </div>
 
             <!-- Hamburger -->
             <div class="-me-2 flex items-center sm:hidden">
@@ -69,6 +79,18 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+
+            @if(Auth::user()->role === 'user')
+                <x-responsive-nav-link :href="route('student.requests.index')" :active="request()->routeIs('student.requests.*')">
+                    {{ __('Мои справки') }}
+                </x-responsive-nav-link>
+            @endif
+
+            @if(Auth::user()->role === 'study_office')
+                <x-responsive-nav-link :href="route('study-office.requests.index')" :active="request()->routeIs('study-office.requests.*')">
+                    {{ __('Заявки на справки') }}
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->
@@ -79,11 +101,9 @@
             </div>
 
             <div class="mt-3 space-y-1">
-
                 <!-- Authentication -->
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-
                     <x-responsive-nav-link :href="route('logout')"
                             onclick="event.preventDefault();
                                         this.closest('form').submit();">
