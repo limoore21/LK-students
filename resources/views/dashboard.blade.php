@@ -47,8 +47,6 @@
                         </a>
                     @endif
 
-                                        {{-- 5. Модерация достижений (классный руководитель, со счётчиком заявок) --}}
-                    <x-curator.achievement-moderation-card />
                     {{-- 5. МОИ ЗАЯВКИ (Только для курсанта) --}}
                     @if(Auth::user()->role === 'user')
                         <a href="{{ route('student.requests.index') }}" class="block p-6 bg-green-50 rounded-lg hover:bg-green-100 transition border border-green-200">
