@@ -9,6 +9,7 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Демонстрационное расписание на две недели (текущая + следующая),
@@ -20,13 +21,20 @@ class ScheduleDemoSeeder extends Seeder
     {
         $this->call(ScheduleDirectorySeeder::class);
 
+        // study_groups.company_id — NOT NULL, поэтому сначала гарантируем
+        // наличие отделения и роты, иначе сидер падает на чистой базе.
+        $companyId = $this->ensureCompany();
+
         $groups = [
             ['name' => 'ИС-31', 'course' => 3],
             ['name' => 'ИС-32', 'course' => 3],
         ];
 
         foreach ($groups as $groupData) {
-            Group::firstOrCreate(['name' => $groupData['name']], ['course' => $groupData['course']]);
+            Group::firstOrCreate(
+                ['name' => $groupData['name']],
+                ['course' => $groupData['course'], 'company_id' => $companyId]
+            );
         }
 
         // Понедельник текущей недели; если сегодня воскресенье — следующая неделя.
@@ -126,5 +134,34 @@ class ScheduleDemoSeeder extends Seeder
 
             $isFirstGroup = false;
         }
+    }
+
+    /**
+     * Отделение + рота, к которым привязываются демо-группы.
+     * На чистой базе создаются, на существующей — берётся первая доступная.
+     */
+    private function ensureCompany(): int
+    {
+        $departmentId = DB::table('departments')->orderBy('id')->value('id');
+
+        if ($departmentId === null) {
+            $departmentId = DB::table('departments')->insertGetId([
+                'name' => 'Учебное отделение',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $companyId = DB::table('companies')->where('department_id', $departmentId)->orderBy('id')->value('id');
+
+        if ($companyId === null) {
+            $companyId = DB::table('companies')->insertGetId([
+                'department_id' => $departmentId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return (int) $companyId;
     }
 }
