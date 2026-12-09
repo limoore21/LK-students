@@ -26,9 +26,5 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
-
-        // Справочники и демо-расписание на две недели.
-        // Временно отключено для чистой установки — включите при необходимости:
-        // $this->call(ScheduleDemoSeeder::class);
     }
 }
