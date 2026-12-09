@@ -1,96 +1,213 @@
-<x-app-layout>
-    <x-slot name="header">
-        <div class="flex justify-between items-center print:hidden">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Отчёт по опросу</h2>
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="window.print()"
-                        class="px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-lg hover:bg-purple-700 transition">
-                    Печать / Сохранить PDF
-                </button>
-                <a href="{{ route('appeals.surveys.show', $appeal->id) }}"
-                   class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition">
-                    Назад к опросу
-                </a>
-            </div>
-        </div>
-    </x-slot>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title>Отчёт по опросу</title>
+    <style>
+        body {
+            font-family: "DejaVu Sans", sans-serif;
+            font-size: 12px;
+            color: #111827;
+            line-height: 1.45;
+            margin: 0;
+            padding: 0;
+        }
+        .header {
+            border-bottom: 2px solid #1f2937;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+        }
+        .subtitle {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6b7280;
+            margin: 0 0 4px 0;
+        }
+        .title {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 0;
+            color: #111827;
+        }
+        .meta-box {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 20px;
+        }
+        .meta-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .meta-table td {
+            width: 50%;
+            padding: 3px 6px;
+            font-size: 11px;
+            vertical-align: top;
+        }
+        .meta-label {
+            color: #6b7280;
+        }
+        .meta-value {
+            font-weight: bold;
+            color: #111827;
+        }
+        .section {
+            margin-bottom: 22px;
+        }
+        .section-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #1f2937;
+            margin: 0 0 8px 0;
+        }
+        .description {
+            color: #374151;
+            margin: 0;
+        }
+        .results-header {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        .results-header td {
+            padding: 0;
+            vertical-align: bottom;
+        }
+        .total-votes {
+            text-align: right;
+            font-size: 11px;
+            color: #4b5563;
+        }
+        .option-card {
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            page-break-inside: avoid;
+        }
+        .option-top {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 6px;
+            font-size: 11px;
+        }
+        .option-name {
+            font-weight: bold;
+            color: #111827;
+        }
+        .option-stats {
+            text-align: right;
+            color: #374151;
+        }
+        .progress-bg {
+            width: 100%;
+            background-color: #e5e7eb;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            background-color: #9333ea;
+            height: 8px;
+        }
+        .footer {
+            width: 100%;
+            border-collapse: collapse;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 10px;
+            margin-top: 25px;
+            font-size: 10px;
+            color: #6b7280;
+        }
+        .footer td {
+            padding-top: 8px;
+        }
+    </style>
+</head>
+<body>
 
-    <div class="py-12 print:py-0">
-        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 print:max-w-full print:px-0">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-8 print:shadow-none print:p-0 space-y-6">
-
-                {{-- Шапка документа --}}
-                <div class="border-b-2 border-gray-800 pb-4">
-                    <p class="text-xs uppercase tracking-wider text-gray-500 mb-1">
-                        Отчёт по результатам голосования • Опросы и предложения
-                    </p>
-                    <h1 class="text-2xl font-bold text-gray-900">{{ $appeal->title }}</h1>
-                </div>
-
-                {{-- Метаданные --}}
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm">
-                    <div>
-                        <span class="text-gray-500">Категория:</span>
-                        <span class="font-semibold text-gray-900">{{ optional($appeal->category)->name ?? 'Без категории' }}</span>
-                    </div>
-                    <div>
-                        <span class="text-gray-500">Инициатор:</span>
-                        <span class="font-semibold text-gray-900">{{ ($appeal->is_anonymously ?? false) ? 'Аноним' : (optional($appeal->user)->name ?? 'Руководитель') }}</span>
-                    </div>
-                    <div>
-                        <span class="text-gray-500">Дата создания:</span>
-                        <span class="font-semibold text-gray-900">{{ optional($appeal->created_at)->format('d.m.Y H:i') }}</span>
-                    </div>
-                    @if(!empty($appeal->expired_at))
-                        <div>
-                            <span class="text-gray-500">Срок проведения:</span>
-                            <span class="font-semibold text-gray-900">До {{ \Illuminate\Support\Carbon::parse($appeal->expired_at)->format('d.m.Y H:i') }}</span>
-                        </div>
-                    @endif
-                </div>
-
-                {{-- Описание --}}
-                <div>
-                    <h3 class="text-base font-bold text-gray-800 mb-2">Описание опроса</h3>
-                    <p class="text-gray-700 leading-relaxed whitespace-pre-line">{{ $appeal->content }}</p>
-                </div>
-
-                {{-- Результаты голосования --}}
-                <div>
-                    <div class="flex justify-between items-center mb-3">
-                        <h3 class="text-base font-bold text-gray-800">Результаты голосования</h3>
-                        <span class="text-sm text-gray-600">Всего голосов: <strong>{{ $totalVotes ?? 0 }}</strong></span>
-                    </div>
-
-                    <div class="space-y-3">
-                        @forelse(($variations ?? []) as $var)
-                            @php
-                                $content = is_array($var) ? ($var['content'] ?? '') : ($var->content ?? '');
-                                $votes = is_array($var) ? ($var['votes_count'] ?? 0) : ($var->answers_count ?? $var->answers?->count() ?? 0);
-                                $percent = is_array($var) ? ($var['percent'] ?? 0) : (($totalVotes ?? 0) > 0 ? round(($votes / $totalVotes) * 100) : 0);
-                            @endphp
-                            <div class="p-3.5 rounded-lg border border-gray-200 bg-gray-50">
-                                <div class="flex justify-between text-sm font-medium mb-1.5">
-                                    <span class="text-gray-900">{{ $content }}</span>
-                                    <span class="text-gray-700">{{ $votes }} гол. ({{ $percent }}%)</span>
-                                </div>
-                                <div class="w-full bg-gray-200 rounded-full h-2.5">
-                                    <div class="bg-purple-600 h-2.5 rounded-full" style="width: {{ $percent }}%"></div>
-                                </div>
-                            </div>
-                        @empty
-                            <p class="text-sm text-gray-500">Варианты ответа отсутствуют.</p>
-                        @endforelse
-                    </div>
-                </div>
-
-                {{-- Подвал документа --}}
-                <div class="pt-4 border-t border-gray-200 flex justify-between text-xs text-gray-500">
-                    <span>Сформировано автоматически</span>
-                    <span>{{ now()->format('d.m.Y H:i') }}</span>
-                </div>
-
-            </div>
-        </div>
+    {{-- Шапка документа --}}
+    <div class="header">
+        <p class="subtitle">Отчёт по результатам голосования • Опросы и предложения</p>
+        <h1 class="title">{{ $appeal->title }}</h1>
     </div>
-</x-app-layout>
+
+    {{-- Метаданные (сетка через таблицу) --}}
+    <div class="meta-box">
+        <table class="meta-table">
+            <tr>
+                <td>
+                    <span class="meta-label">Категория:</span>
+                    <span class="meta-value">{{ optional($appeal->category)->name ?? 'Без категории' }}</span>
+                </td>
+                <td>
+                    <span class="meta-label">Инициатор:</span>
+                    <span class="meta-value">{{ ($appeal->is_anonymously ?? false) ? 'Аноним' : (optional($appeal->user)->name ?? 'Руководитель') }}</span>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <span class="meta-label">Дата создания:</span>
+                    <span class="meta-value">{{ optional($appeal->created_at)->format('d.m.Y H:i') }}</span>
+                </td>
+                <td>
+                    @if(!empty($appeal->expired_at))
+                        <span class="meta-label">Срок проведения:</span>
+                        <span class="meta-value">До {{ \Illuminate\Support\Carbon::parse($appeal->expired_at)->format('d.m.Y H:i') }}</span>
+                    @endif
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    {{-- Описание --}}
+    <div class="section">
+        <h3 class="section-title">Описание опроса</h3>
+        <p class="description">{!! nl2br(e($appeal->content)) !!}</p>
+    </div>
+
+    {{-- Результаты голосования --}}
+    <div class="section">
+        <table class="results-header">
+            <tr>
+                <td><h3 class="section-title" style="margin: 0;">Результаты голосования</h3></td>
+                <td class="total-votes">Всего голосов: <strong>{{ $totalVotes ?? 0 }}</strong></td>
+            </tr>
+        </table>
+
+        @forelse(($variations ?? []) as $var)
+            @php
+                $content = is_array($var) ? ($var['content'] ?? '') : ($var->content ?? '');
+                $votes = is_array($var) ? ($var['votes_count'] ?? 0) : ($var->answers_count ?? $var->answers?->count() ?? 0);
+                $percent = is_array($var) ? ($var['percent'] ?? 0) : (($totalVotes ?? 0) > 0 ? round(($votes / $totalVotes) * 100) : 0);
+            @endphp
+            <div class="option-card">
+                <table class="option-top">
+                    <tr>
+                        <td class="option-name">{{ $content }}</td>
+                        <td class="option-stats">{{ $votes }} гол. ({{ $percent }}%)</td>
+                    </tr>
+                </table>
+                <div class="progress-bg">
+                    <div class="progress-bar" style="width: {{ $percent }}%;"></div>
+                </div>
+            </div>
+        @empty
+            <p style="font-size: 11px; color: #6b7280;">Варианты ответа отсутствуют.</p>
+        @endforelse
+    </div>
+
+    {{-- Подвал документа --}}
+    <table class="footer">
+        <tr>
+            <td>Сформировано автоматически</td>
+            <td style="text-align: right;">{{ now()->format('d.m.Y H:i') }}</td>
+        </tr>
+    </table>
+
+</body>
+</html>

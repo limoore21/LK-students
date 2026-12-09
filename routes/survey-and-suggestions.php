@@ -34,4 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::get('appeals/create', [SurveyAndSuggestionController::class, 'show_create_form' ])
         ->name('appeals.create');
 
+    Route::get('appeals/surveys/{id}/export-pdf', [SurveyController::class, 'export_to_pdf'])
+        ->name('appeals.surveys.pdf');
+
 });
