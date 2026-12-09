@@ -68,7 +68,11 @@ class StudyScheduleTest extends TestCase
         $response->assertOk();
         $response->assertSee('На сегодня');
         $response->assertSee('Текущая неделя');
-        $response->assertDontSee('Две недели');
+        // Курсанту недоступны режимы «Две недели» и «Отдельный день» —
+        // в переключателе остаются только «На сегодня» и «Текущая неделя».
+        $response->assertDontSee('view=two-weeks', false);
+        $response->assertDontSee('view=day', false);
+        $response->assertDontSee('Отдельный день');
         $response->assertDontSee('Панель управления');
     }
 
