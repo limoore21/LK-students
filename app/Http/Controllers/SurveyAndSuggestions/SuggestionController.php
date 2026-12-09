@@ -64,7 +64,7 @@ class SuggestionController extends Controller
 
         $data = $this->suggestionService->getShowData($id);
 
-        $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
+        $canModerate = in_array(Auth::user()->role ?? '', ['curator', 'admin']);
 
         return view('survey_and_suggestions.show', [
             'appeal' => $data['suggestion'],
