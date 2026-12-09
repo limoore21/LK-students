@@ -25,6 +25,59 @@
                             @else
                                 <p class="text-red-500 mt-2">Профиль еще не заполнен куратором.</p>
                             @endif
+                            @if(Auth::user()->role === 'user')
+    <section class="p-4 sm:p-6 bg-white shadow sm:rounded-lg"
+             aria-labelledby="profile-achievements-heading">
+        <h3 id="profile-achievements-heading"
+            class="text-lg font-medium text-gray-900">
+            Мои одобренные достижения
+        </h3>
+
+        <div class="mt-3 space-y-3">
+            @forelse($achievements as $achievement)
+                <article class="rounded-md border border-gray-200 bg-gray-50 p-3">
+                    <h4 class="font-semibold text-gray-900">
+                        {{ $achievement->title }}
+                    </h4>
+
+                    <p class="mt-1 text-xs text-gray-600">
+                        {{ $achievement->category?->name ?? 'Категория не указана' }}
+                        · {{ $achievement->level?->name ?? 'Уровень не указан' }}
+                        · {{ $achievement->achieved_at?->format('d.m.Y') ?? 'Дата не указана' }}
+                    </p>
+
+                    @if($achievement->document_path)
+                        <div class="mt-3 overflow-hidden rounded border border-gray-200 bg-white">
+                            @if($achievement->isPdf())
+                                <iframe
+                                    src="{{ route('achievements.document', $achievement) }}"
+                                    title="Документ к достижению {{ $achievement->title }}"
+                                    class="h-48 w-full">
+                                </iframe>
+                            @elseif($achievement->isImage())
+                                <img
+                                    src="{{ route('achievements.document', $achievement) }}"
+                                    alt="Документ к достижению {{ $achievement->title }}"
+                                    class="mx-auto max-h-40 max-w-full object-contain p-2">
+                            @endif
+                        </div>
+
+                        <a href="{{ route('achievements.document', $achievement) }}"
+                           target="_blank"
+                           rel="noopener"
+                           class="mt-2 inline-block text-xs text-indigo-600 hover:underline">
+                            Открыть документ отдельно
+                        </a>
+                    @endif
+                </article>
+            @empty
+                <p class="text-sm text-gray-500">
+                    Пока нет достижений, доступных для показа в профиле.
+                </p>
+            @endforelse
+        </div>
+    </section>
+@endif
                         </div>
                     </div>
                 </div>

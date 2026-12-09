@@ -13,24 +13,29 @@ class Document extends Model
 
     protected $fillable = [
         'user_id',
-        'type',
+        'status_id',
         'file_path',
-        'start_date',
-        'end_date',
-        'status',
+        'date_from',
+        'date_to',
+        'validation_status',
     ];
 
     protected function casts(): array
     {
         return [
-            'start_date' => 'date',
-            'end_date' => 'date',
+            'date_from' => 'date',
+            'date_to' => 'date',
         ];
     }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function status(): BelongsTo
+    {
+        return $this->belongsTo(Status::class);
     }
 
     public function journalRecords(): HasMany

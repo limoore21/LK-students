@@ -12,7 +12,7 @@ use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
-class ExampleAppealsTest extends DuskTestCase
+class AppealsTest extends DuskTestCase
 {
     use DatabaseTruncation;
     /**

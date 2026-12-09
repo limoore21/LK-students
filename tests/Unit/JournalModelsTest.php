@@ -28,7 +28,8 @@ class JournalModelsTest extends TestCase
     public function test_models_have_expected_fillable_fields(): void
     {
         $this->assertSame(['code', 'name', 'is_excused'], (new Status())->getFillable());
-        $this->assertSame(['user_id', 'type', 'file_path', 'start_date', 'end_date', 'status'], (new Document())->getFillable());
-        $this->assertSame(['user_id', 'record_id', 'action', 'old_status', 'new_status'], (new JournalLog())->getFillable());        $this->assertSame(['commander_id', 'group_id', 'user_id', 'content', 'signed_at'], (new Remark())->getFillable());
+        $this->assertSame(['user_id', 'status_id', 'file_path', 'date_from', 'date_to', 'validation_status'], (new Document())->getFillable());
+        $this->assertSame(['user_id', 'record_id', 'action', 'old_status', 'new_status'], (new JournalLog())->getFillable());
+        $this->assertSame(['commander_id', 'group_id', 'user_id', 'date', 'text', 'signed_at'], (new Remark())->getFillable());
     }
 }

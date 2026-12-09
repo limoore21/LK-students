@@ -7,9 +7,13 @@ use App\Models\JournalRecord;
 use App\Models\Status;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class JournalService
 {
+    /** Количество пар в день по умолчанию, если расписание не заполнено */
+    public const DEFAULT_LESSONS = 6;
+
     /**
      * Поставить, изменить или снять отметку отсутствия за конкретную пару.
      * Если $statusId === null, запись удаляется (курсант присутствует).
@@ -40,7 +44,7 @@ class JournalService
             $existing = JournalRecord::query()
                 ->with('status')
                 ->where('user_id', $cadetId)
-                ->where('date', $date)
+                ->whereDate('date', $date)
                 ->where('lesson_number', $lessonNumber)
                 ->first();
 
@@ -117,5 +121,23 @@ class JournalService
 
             return $record;
         });
+    }
+
+    /**
+     * Количество пар у группы в конкретный день.
+     * Берётся из расписания (schedule_lessons), если его нет — 6 пар по умолчанию.
+     */
+    public function lessonCountFor(int $groupId, string $date): int
+    {
+        if (! Schema::hasTable('schedule_lessons')) {
+            return self::DEFAULT_LESSONS;
+        }
+
+        $max = DB::table('schedule_lessons')
+            ->where('group_id', $groupId)
+            ->whereDate('date', $date)
+            ->max('pair_number');
+
+        return $max !== null ? max((int) $max, 1) : self::DEFAULT_LESSONS;
     }
 }

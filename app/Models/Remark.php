@@ -14,13 +14,15 @@ class Remark extends Model
         'commander_id',
         'group_id',
         'user_id',
-        'content',
+        'date',
+        'text',
         'signed_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'date' => 'date',
             'signed_at' => 'datetime',
         ];
     }
