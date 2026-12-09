@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SurveyAndSuggestions;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateSurveyRequest;
+use App\Http\Requests\SurveyAndSuggestions\ValidateRoleRequest;
 use App\Services\SurveyAndSuggestions\SurveyService;
 use App\Models\SurveyAndSuggestions\AppealSurvey;
 use App\Models\SurveyAndSuggestions\AppealSurveyAnswer;
@@ -109,5 +110,13 @@ class SurveyController extends Controller
         $pdf = Pdf::loadView('survey_and_suggestions.pdf', $viewData);
 
         return $pdf->stream('survey_and_suggestions.pdf');
+    }
+
+    public function delete(ValidateRoleRequest $request, int $id) {
+        $request->validated();
+
+        AppealSurvey::destroy($id);
+
+        return redirect()->route('appeals.index')->with('success_message', 'Опрос удален');
     }
 }

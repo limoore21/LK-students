@@ -3,6 +3,19 @@
         <div class="flex justify-between items-center">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Просмотр обращения</h2>
             <div class="flex items-center gap-2">
+                @if ($canModerate)
+                    @if ($isPoll)
+                        <a href="{{ route('appelas.surveys.delete', $appeal->id)  }}"
+                            class="px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-lg hover:bg-purple-700 transition">
+                            Удалить
+                        </a>
+                    @else
+                        <a href="{{ route('appelas.suggestions.delete', $appeal->id)  }}"
+                            class="px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-lg hover:bg-purple-700 transition">
+                            Удалить
+                        </a>
+                    @endif
+                @endif
                 @if(($isPoll ?? false) && isset($appeal))
                     <a href="{{ \Illuminate\Support\Facades\Route::has('appeals.surveys.pdf') ? route('appeals.surveys.pdf', ['id' => $appeal->id]) : '#' }}"
                     class="px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-lg hover:bg-purple-700 transition">
