@@ -30,6 +30,10 @@
                             {{ __('Заявки на справки') }}
                         </x-nav-link>
                     @endif
+
+                    <x-nav-link :href="route('study-schedule.index')" :active="request()->routeIs('study-schedule.*')">
+                        {{ __('Расписание') }}
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -97,6 +101,10 @@
                     {{ __('Заявки на справки') }}
                 </x-responsive-nav-link>
             @endif
+
+            <x-responsive-nav-link :href="route('study-schedule.index')" :active="request()->routeIs('study-schedule.*')">
+                {{ __('Расписание') }}
+            </x-responsive-nav-link>
         </div>
 
         <!-- Responsive Settings Options -->

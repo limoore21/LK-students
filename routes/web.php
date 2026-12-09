@@ -34,6 +34,9 @@ Route::middleware(['auth'])->group(function () {
     // Таблица расписаний экзаменов
     Route::get('/schedules/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
 
+    // Учебное расписание: просмотр (все роли), управление — учебная часть
+    require __DIR__.'/schedule.php';
+
     // ПАНЕЛЬ КУРАТОРА
     Route::middleware('role:curator')->prefix('curator')->group(function () {
         Route::get('/students', [StudentProfileController::class, 'index'])->name('curator.students.index');

@@ -18,9 +18,23 @@
                         <p class="text-sm text-gray-600">ФИО, группа, аватарка и смена пароля</p>
                     </a>
 
-                    {{-- 2. Расписание (для всех) --}}
+                    {{-- 2. Учебное расписание (для всех) --}}
+                    <a href="{{ route('study-schedule.index') }}" class="block p-6 bg-sky-50 rounded-lg hover:bg-sky-100 transition border border-sky-200">
+                        <h4 class="font-semibold text-lg mb-2">Учебное расписание</h4>
+                        <p class="text-sm text-gray-600">Занятия на сегодня, текущую неделю и две недели, кабинеты</p>
+                    </a>
+
+                    {{-- 2.1. Панель расписания для учебной части --}}
+                    @if(in_array(Auth::user()->role, ['study_office', 'admin'], true))
+                        <a href="{{ route('study-schedule.manage') }}" class="block p-6 bg-blue-50 rounded-lg hover:bg-blue-100 transition border border-blue-200">
+                            <h4 class="font-semibold text-lg mb-2">Загрузка расписания</h4>
+                            <p class="text-sm text-gray-600">Импорт Excel на 2 недели, назначение кабинетов, правка пар</p>
+                        </a>
+                    @endif
+
+                    {{-- 2.2. Расписание экзаменов --}}
                     <a href="{{ route('schedule.index') }}" class="block p-6 bg-orange-50 rounded-lg hover:bg-orange-100 transition border border-orange-200">
-                        <h4 class="font-semibold text-lg mb-2">Расписание</h4>
+                        <h4 class="font-semibold text-lg mb-2">Расписание экзаменов</h4>
                         <p class="text-sm text-gray-600">Расписание экзаменов и дифференцированных зачётов</p>
                     </a>
 
