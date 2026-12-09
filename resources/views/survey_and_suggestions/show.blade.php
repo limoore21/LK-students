@@ -6,12 +6,12 @@
                 @if ($canModerate)
                     @if ($isPoll)
                         <a href="{{ route('appelas.surveys.delete', $appeal->id)  }}"
-                            class="px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-lg hover:bg-purple-700 transition">
+                            class="px-4 py-2 bg-red-600 text-white text-sm font-semibold rounded-lg hover:bg-red-700 transition">
                             Удалить
                         </a>
                     @else
                         <a href="{{ route('appelas.suggestions.delete', $appeal->id)  }}"
-                            class="px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-lg hover:bg-purple-700 transition">
+                            class="px-4 py-2 bg-red-600 text-white text-sm font-semibold rounded-lg hover:bg-red-700 transition">
                             Удалить
                         </a>
                     @endif

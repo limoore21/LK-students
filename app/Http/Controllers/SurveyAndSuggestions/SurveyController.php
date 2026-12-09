@@ -97,10 +97,10 @@ class SurveyController extends Controller
             ->with('success', 'Ваш голос учтён.');
     }
 
-    public function export_to_pdf(Request $request, int $survey_id) {
+    public function export_to_pdf(Request $request, int $surveyId) { 
         $userId = Auth::id();    
 
-        $data = $this->surveyService->getShowData($userId, $survey_id);
+        $data = $this->surveyService->getShowData($surveyId, $userId);
 
         $viewData = [
             'appeal' => $data['survey'],
