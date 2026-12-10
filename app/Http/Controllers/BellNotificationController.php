@@ -19,12 +19,12 @@ class BellNotificationController extends Controller
 
     public function read(BellNotification $notification)
     {
-        // Обновляем статус
+        // Отмечаем как прочитанное
         $notification->update([
             'is_read' => true,
             'read_at' => now()
         ]);
         
-        return back()->with('success', 'Вы ознакомлены с изменением.');
+        return back()->with('success', 'Вы ознакомлены с изменением расписания.');
     }
 }

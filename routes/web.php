@@ -72,26 +72,38 @@ Route::middleware(['auth'])->group(function () {
 });
 use App\Http\Controllers\BellScheduleController;
 use App\Http\Controllers\BellChangeController;
+use App\Http\Controllers\BellNotificationController;
 
-Route::middleware(['web'])->group(function () {
-    // Маршруты для шаблонов
-    Route::get('bells/templates', [BellScheduleController::class, 'index'])->name('bells.templates.index');
-    Route::get('bells/templates/create', [BellScheduleController::class, 'create'])->name('bells.templates.create');
-    Route::post('bells/templates', [BellScheduleController::class, 'store'])->name('bells.templates.store');
-    Route::get('bells/templates/{template}/edit', [BellScheduleController::class, 'edit'])->name('bells.templates.edit');
-    Route::put('bells/templates/{template}', [BellScheduleController::class, 'update'])->name('bells.templates.update');
-    Route::delete('bells/templates/{template}', [BellScheduleController::class, 'destroy'])->name('bells.templates.destroy');
-
-    // Маршруты для слотов
-    Route::post('bells/templates/{template}/slots', [BellScheduleController::class, 'addSlot'])->name('bells.slots.store');
-    Route::delete('bells/slots/{slot}', [BellScheduleController::class, 'destroySlot'])->name('bells.slots.destroy');
-
-    // Маршруты для изменения звонков на дату
-    Route::get('bells/changes/create', [BellChangeController::class, 'create'])->name('bells.changes.create');
-    Route::post('bells/changes', [BellChangeController::class, 'store'])->name('bells.changes.store');
+Route::middleware(['auth'])->group(function () {
     
-    // Временный редирект
+    // Просмотр (доступно всем авторизованным)
+    Route::get('bells/templates', [BellScheduleController::class, 'index'])->name('bells.templates.index');
+    
+    // Маршрут для печати (НОВОЕ)
+    Route::get('bells/print', [BellScheduleController::class, 'print'])->name('bells.print');
+    
     Route::get('bells', function () {
         return redirect()->route('bells.templates.index');
     })->name('bells.index');
+
+    // Редактирование (только для сотрудника учебной части)
+    Route::middleware('role:study_office')->group(function () {
+        Route::get('bells/templates/create', [BellScheduleController::class, 'create'])->name('bells.templates.create');
+        Route::post('bells/templates', [BellScheduleController::class, 'store'])->name('bells.templates.store');
+        Route::get('bells/templates/{template}/edit', [BellScheduleController::class, 'edit'])->name('bells.templates.edit');
+        Route::put('bells/templates/{template}', [BellScheduleController::class, 'update'])->name('bells.templates.update');
+        Route::delete('bells/templates/{template}', [BellScheduleController::class, 'destroy'])->name('bells.templates.destroy');
+        
+        Route::post('bells/templates/{template}/slots', [BellScheduleController::class, 'addSlot'])->name('bells.slots.store');
+        Route::delete('bells/slots/{slot}', [BellScheduleController::class, 'destroySlot'])->name('bells.slots.destroy');
+        
+        Route::get('bells/changes/create', [BellChangeController::class, 'create'])->name('bells.changes.create');
+        Route::post('bells/changes', [BellChangeController::class, 'store'])->name('bells.changes.store');
+    });
+
+    // Уведомления (только для куратора)
+    Route::middleware('role:curator')->group(function () {
+        Route::get('bells/notifications', [BellNotificationController::class, 'index'])->name('bells.notifications.index');
+        Route::post('bells/notifications/{notification}/read', [BellNotificationController::class, 'read'])->name('bells.notifications.read');
+    });
 });

@@ -72,4 +72,9 @@ class BellScheduleController extends Controller
         $slot->delete();
         return back()->with('success', 'Звонок удален.');
     }
+        public function print()
+    {
+        $templates = BellScheduleTemplate::with('slots')->get();
+        return view('bells.print', compact('templates'));
+    }
 }
