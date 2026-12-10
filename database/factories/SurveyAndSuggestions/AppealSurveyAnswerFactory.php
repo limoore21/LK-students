@@ -21,7 +21,7 @@ class AppealSurveyAnswerFactory extends Factory
     public function definition(): array
     {
         return [
-            'answer_survey_variant' => AppealSurveyVariation::inRandomOrder()->value('id') ?? AppealSurveyVariation::factory(),
+            'answer_survey_variant_id' => AppealSurveyVariation::inRandomOrder()->value('id') ?? AppealSurveyVariation::factory(),
             'user_id' => User::inRandomOrder()->value('id') ?? User::factory(),
         ];
     }

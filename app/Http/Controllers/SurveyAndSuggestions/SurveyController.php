@@ -4,11 +4,13 @@ namespace App\Http\Controllers\SurveyAndSuggestions;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateSurveyRequest;
+use App\Http\Requests\SurveyAndSuggestions\ValidateRoleRequest;
 use App\Services\SurveyAndSuggestions\SurveyService;
 use App\Models\SurveyAndSuggestions\AppealSurvey;
 use App\Models\SurveyAndSuggestions\AppealSurveyAnswer;
 use App\Models\SurveyAndSuggestions\AppealSurveyVariation;
 use Auth;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -55,7 +57,7 @@ class SurveyController extends Controller
 
         $data = $this->surveyService->getShowData($id, $userId);
 
-        $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
+        $canModerate = in_array(Auth::user()->role ?? '', ['curator', 'admin']);
 
         return view('survey_and_suggestions.show', [
             'appeal' => $data['survey'],
@@ -93,5 +95,28 @@ class SurveyController extends Controller
 
         return redirect()->route('appeals.surveys.show', ['id' => $id])
             ->with('success', 'Ваш голос учтён.');
+    }
+
+    public function export_to_pdf(Request $request, int $surveyId) { 
+        $userId = Auth::id();    
+
+        $data = $this->surveyService->getShowData($surveyId, $userId);
+
+        $viewData = [
+            'appeal' => $data['survey'],
+            'totalVotes' => $data['totalVotes'],
+            'variations' => $data['variations'],
+        ];
+        $pdf = Pdf::loadView('survey_and_suggestions.pdf', $viewData);
+
+        return $pdf->stream('survey_and_suggestions.pdf');
+    }
+
+    public function delete(ValidateRoleRequest $request, int $id) {
+        $request->validated();
+
+        AppealSurvey::destroy($id);
+
+        return redirect()->route('appeals.index')->with('success_message', 'Опрос удален');
     }
 }
