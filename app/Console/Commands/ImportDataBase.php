@@ -43,18 +43,27 @@ class ImportDataBase extends Command
         $dbName = config('database.connections.mysql.database');
         $dbUser = config('database.connections.mysql.username');
         $dbPass = config('database.connections.mysql.password');
+        $passArg  = $dbPass ? "-p{$dbPass}" : "";
 
-        $cmd = sprintf(
+        $this->line("Очистка базы данных {$dbName}...");
+        $cleanCmd = sprintf(
+            'cmd /c ""%s" -u %s %s %s -e "SET FOREIGN_KEY_CHECKS=0; DROP DATABASE IF EXISTS %s; CREATE DATABASE %s CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"',
+            $mysqlBin, $dbUser, $passArg, '', $dbName, $dbName
+        );
+        exec($cleanCmd, $output, $returnCode);
+
+        if ($returnCode !== 0) {
+            $this->error('Ошибка при очистке базы!');
+            return self::FAILURE;
+        }
+
+        $this->line("Импорт данных из {$dumpPath}...");
+        $importCmd = sprintf(
             'cmd /c ""%s" -u %s %s %s < "%s"',
-            $mysqlBin,
-            $dbUser,
-            $dbPass ? "-p{$dbPass}" : "",
-            $dbName,
-            $dumpPath
+            $mysqlBin, $dbUser, $passArg, $dbName, $dumpPath
         );
 
-        $this->line("Выполняю: {$cmd}");
-        exec($cmd, $output, $returnCode);
+        exec($importCmd, $output, $returnCode);
 
         if($returnCode !== 0){
             $this->error('Ошибка импорта! Код возврата: ' . $returnCode);
