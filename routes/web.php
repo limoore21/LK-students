@@ -6,6 +6,8 @@ use App\Http\Controllers\Sergeant\AvatarModerationController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\StudentRequestController;
 use App\Http\Controllers\StudyOfficeRequestController;
+use App\Http\Controllers\BellScheduleController;
+use App\Http\Controllers\BellChangeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -34,6 +36,9 @@ Route::middleware(['auth'])->group(function () {
     // Таблица расписаний экзаменов
     Route::get('/schedules/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
 
+    // Учебное расписание: просмотр (все роли), управление — учебная часть
+    require __DIR__.'/schedule.php';
+
     // ПАНЕЛЬ КУРАТОРА
     Route::middleware('role:curator')->prefix('curator')->group(function () {
         Route::get('/students', [StudentProfileController::class, 'index'])->name('curator.students.index');
@@ -48,6 +53,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/avatars/{user}/reject', [AvatarModerationController::class, 'reject'])->name('sergeant.avatars.reject');
     });
 
+    // ЗАЯВКИ НА СПРАВКИ — КУРСАНТ (роль user)
     Route::middleware('role:user')->prefix('student/requests')->name('student.requests.')->group(function () {
         Route::get('/', [StudentRequestController::class, 'index'])->name('index');
         Route::get('/create', [StudentRequestController::class, 'create'])->name('create');
@@ -55,7 +61,6 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/{request}/cancel', [StudentRequestController::class, 'cancel'])->name('cancel');
         Route::get('/{request}/download', [StudentRequestController::class, 'download'])->name('download');
     });
-
 
     // ЗАЯВКИ НА СПРАВКИ — УЧЕБНОЕ ОТДЕЛЕНИЕ (роль study_office)
     Route::middleware('role:study_office')->prefix('study-office/requests')->name('study-office.requests.')->group(function () {
@@ -70,8 +75,6 @@ Route::middleware(['auth'])->group(function () {
     // Модуль достижений и регалий курсанта
     require __DIR__.'/achievements.php';
 });
-use App\Http\Controllers\BellScheduleController;
-use App\Http\Controllers\BellChangeController;
 
 Route::middleware(['web'])->group(function () {
     // Маршруты для шаблонов
@@ -95,6 +98,7 @@ Route::middleware(['web'])->group(function () {
         return redirect()->route('bells.templates.index');
     })->name('bells.index');
 });
+
 
 use App\Http\Controllers\StudentReportController;
 use App\Http\Controllers\CuratorReportController;
@@ -140,3 +144,4 @@ Route::middleware(['auth'])->prefix('notifications')->group(function () {
     Route::post('/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 });
+

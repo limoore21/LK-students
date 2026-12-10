@@ -18,9 +18,23 @@
                         <p class="text-sm text-gray-600">ФИО, группа, аватарка и смена пароля</p>
                     </a>
 
-                    {{-- 2. Расписание (для всех) --}}
+                    {{-- 2. Учебное расписание (для всех) --}}
+                    <a href="{{ route('study-schedule.index') }}" class="block p-6 bg-sky-50 rounded-lg hover:bg-sky-100 transition border border-sky-200">
+                        <h4 class="font-semibold text-lg mb-2">Учебное расписание</h4>
+                        <p class="text-sm text-gray-600">Занятия на сегодня, текущую неделю и две недели, кабинеты</p>
+                    </a>
+
+                    {{-- 2.1. Панель расписания для учебной части --}}
+                    @if(in_array(Auth::user()->role, ['study_office', 'admin'], true))
+                        <a href="{{ route('study-schedule.manage') }}" class="block p-6 bg-blue-50 rounded-lg hover:bg-blue-100 transition border border-blue-200">
+                            <h4 class="font-semibold text-lg mb-2">Загрузка расписания</h4>
+                            <p class="text-sm text-gray-600">Импорт Excel на 2 недели, назначение кабинетов, правка пар</p>
+                        </a>
+                    @endif
+
+                    {{-- 2.2. Расписание экзаменов --}}
                     <a href="{{ route('schedule.index') }}" class="block p-6 bg-orange-50 rounded-lg hover:bg-orange-100 transition border border-orange-200">
-                        <h4 class="font-semibold text-lg mb-2">Расписание</h4>
+                        <h4 class="font-semibold text-lg mb-2">Расписание экзаменов</h4>
                         <p class="text-sm text-gray-600">Расписание экзаменов и дифференцированных зачётов</p>
                     </a>
 
@@ -36,6 +50,7 @@
                             <p class="text-sm text-gray-600">Загрузка и статус моих документов</p>
                         </a>
                     @endif
+
                     {{-- Опросы и предложения (Добавили для всех) --}}
                     <a dusk="open-appeals-index-btn" href="{{ route('appeals.index') }}" class="block p-6 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
                         <h4 class="font-semibold text-lg mb-2">Опросы и предложения</h4>
@@ -58,9 +73,10 @@
                         </a>
                     @endif
 
-                                        {{-- 5. Модерация достижений (классный руководитель, со счётчиком заявок) --}}
+                    {{-- 5. Модерация достижений (классный руководитель, со счётчиком заявок) --}}
                     <x-curator.achievement-moderation-card />
-                    {{-- 5. МОИ ЗАЯВКИ (Только для курсанта) --}}
+
+                    {{-- 6. МОИ ЗАЯВКИ НА СПРАВКИ (Только для курсанта) --}}
                     @if(Auth::user()->role === 'user')
                         <a href="{{ route('student.requests.index') }}" class="block p-6 bg-green-50 rounded-lg hover:bg-green-100 transition border border-green-200">
                             <h4 class="font-semibold text-lg mb-2">Мои заявки</h4>
@@ -68,7 +84,7 @@
                         </a>
                     @endif
 
-                    {{-- 6. ЗАЯВКИ НА СПРАВКИ (Только для учебного отделения) --}}
+                    {{-- 7. ЗАЯВКИ НА СПРАВКИ (Только для учебного отделения) --}}
                     @if(Auth::user()->role === 'study_office')
                         <a href="{{ route('study-office.requests.index') }}" class="block p-6 bg-teal-50 rounded-lg hover:bg-teal-100 transition border border-teal-200">
                             <h4 class="font-semibold text-lg mb-2">Заявки на справки</h4>
@@ -76,7 +92,7 @@
                         </a>
                     @endif
 
-                    {{--7. Расписание звонков--}}
+                    {{-- 8. Расписание звонков --}}
                     <a href="{{ route('bells.templates.index') }}" class="block p-6 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100 transition">
                         <h3 class="text-lg font-semibold text-gray-900">Расписание звонков</h3>
                         <p class="mt-2 text-gray-600">Управление шаблонами звонков и изменениями на дату</p>
@@ -87,6 +103,8 @@
                         <h3 class="font-semibold text-lg">Рапорты</h3>
                         <p class="text-sm text-gray-600">Подача рапортов и отслеживание статуса согласования</p>
                     </a>
+
+
                 </div>
             </div>
         </div>
