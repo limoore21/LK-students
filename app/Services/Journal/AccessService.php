@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Services\Journal;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+class AccessService
+{
+    /** Роли, которым доступен модуль журнала */
+    private const STAFF_ROLES = ['sergeant', 'curator', 'commander', 'admin'];
+
+    public function isStaff(User $user): bool
+    {
+        return in_array($user->role, self::STAFF_ROLES, true);
+    }
+
+    /** ID групп, которые пользователь имеет право открывать */
+    public function accessibleGroupIds(User $user): array
+    {
+        $ids = match ($user->role) {
+            'admin' => DB::table('study_groups')->pluck('id'),
+            'sergeant' => DB::table('student_profiles')
+                ->where('user_id', $user->id)
+                ->whereNotNull('group_id')
+                ->pluck('group_id'),
+            'curator' => DB::table('study_groups')
+                ->where('curator_id', $user->id)
+                ->pluck('id'),
+            'commander' => DB::table('study_groups')
+                ->whereIn('company_id', DB::table('companies')
+                    ->where('commander_id', $user->id)
+                    ->select('id'))
+                ->pluck('id'),
+            default => collect(),
+        };
+
+        return $ids->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
+    /** Может ли пользователь открыть журнал группы */
+    public function canViewGroup(User $user, int $groupId): bool
+    {
+        return $this->isStaff($user)
+            && in_array($groupId, $this->accessibleGroupIds($user), true);
+    }
+
+    /** Может ли пользователь менять отметки в группе (только старшина и админ) */
+    public function canEditGroup(User $user, int $groupId): bool
+    {
+        return in_array($user->role, ['sergeant', 'admin'], true)
+            && $this->canViewGroup($user, $groupId);
+    }
+}

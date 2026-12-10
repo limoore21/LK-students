@@ -21,6 +21,12 @@ Route::middleware('auth')->group(function () {
     // Просмотр карточки обращения (предложение)
     Route::get('appeals/suggestions/{id}/show', [SuggestionController::class, 'show'])
         ->name('appeals.suggestions.show');
+    
+    Route::get('appeals/suggestions/{id}/delete', [SuggestionController::class, 'delete'])
+        ->name('appelas.suggestions.delete');
+
+    Route::get('appeals/surveys/{id}/delete', [SurveyController::class, 'delete'])
+        ->name('appelas.surveys.delete');
 
     // Просмотр карточки обращения (опрос)
     Route::get('appeals/surveys/{id}/show', [SurveyController::class, 'show'])
@@ -33,5 +39,8 @@ Route::middleware('auth')->group(function () {
     // Временные роуты чтобы перейти в create
     Route::get('appeals/create', [SurveyAndSuggestionController::class, 'show_create_form' ])
         ->name('appeals.create');
+
+    Route::get('appeals/surveys/{id}/export-pdf', [SurveyController::class, 'export_to_pdf'])
+        ->name('appeals.surveys.pdf');
 
 });

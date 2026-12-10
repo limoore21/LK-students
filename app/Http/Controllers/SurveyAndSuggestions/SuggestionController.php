@@ -5,6 +5,8 @@ namespace App\Http\Controllers\SurveyAndSuggestions;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateAppealCommentRequest;
 use App\Http\Requests\SurveyAndSuggestions\CreateSuggestionRequest;
+use App\Http\Requests\SurveyAndSuggestions\DeleteSuggestionRequest;
+use App\Http\Requests\SurveyAndSuggestions\ValidateRoleRequest;
 use App\Models\StudentProfile;
 use App\Models\SurveyAndSuggestions\AppealComment;
 use App\Models\SurveyAndSuggestions\AppealSuggestion;
@@ -62,7 +64,7 @@ class SuggestionController extends Controller
 
         $data = $this->suggestionService->getShowData($id);
 
-        $canModerate = in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']);
+        $canModerate = in_array(Auth::user()->role ?? '', ['curator', 'admin']);
 
         return view('survey_and_suggestions.show', [
             'appeal' => $data['suggestion'],
@@ -71,5 +73,13 @@ class SuggestionController extends Controller
             'comments' => $data['comments'],
             'canModerate' => $canModerate,
         ]);
+    }
+
+    public function delete(ValidateRoleRequest $request, int $id) {
+        $request->validated();
+
+        AppealSuggestion::destroy($id);
+
+        return redirect()->route('appeals.index')->with('success_message', 'Предложение удаленo');
     }
 }

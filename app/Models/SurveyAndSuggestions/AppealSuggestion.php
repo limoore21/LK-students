@@ -2,6 +2,7 @@
 
 namespace App\Models\SurveyAndSuggestions;
 
+use App\Models\Group;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -59,5 +60,29 @@ class AppealSuggestion extends Model
             'reject' => 'bg-red-100 text-red-800',
             default => 'bg-yellow-100 text-yellow-800',
         };
+    }
+
+    public function scopeVisiableFor($query, ?int $userId = null, string $userRole = 'user') {
+        if ($userRole === 'admin') {
+            return $query;
+        }
+
+        if ($userRole === 'curator') {
+            $curatorGroupId = Group::where('curator_id', $userId)->value('id');
+
+            $stats = $query->where(
+                function ($query_first) use ($curatorGroupId) {
+                    $query_first->where('is_anonymously', false)
+                       ->orWhere(function ($query_second) use ($curatorGroupId) {
+                          $query_second->where('is_anonymously', true)->where('group_id', $curatorGroupId);
+                       }
+                    );
+                }
+            );
+
+            return $stats;
+        }
+
+        return $query->where('is_anonymously', false);
     }
 }
