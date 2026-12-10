@@ -78,7 +78,10 @@ class ScheduleService
 
         $query = ScheduleLesson::query()
             ->with(['group', 'subject', 'teacher.defaultRoom', 'room'])
-            ->whereBetween('date', [$from, $to])
+            // whereDate, а не whereBetween: колонка хранит «ГГГГ-ММ-ДД 00:00:00»,
+            // и строковое сравнение с «ГГГГ-ММ-ДД» отсекает сам день.
+            ->whereDate('date', '>=', $from)
+            ->whereDate('date', '<=', $to)
             ->orderBy('date')
             ->orderBy('pair_number')
             ->orderBy('group_id');
@@ -221,11 +224,13 @@ class ScheduleService
         $groupId = $lesson->group_id;
 
         DB::transaction(function () use ($actor, $lesson, $summary, $groupId) {
-            $lessonId = $lesson->id;
             $lesson->delete();
 
+            // lesson_id не заполняем: занятие уже удалено, и внешний ключ
+            // не даст сослаться на несуществующую строку. В журнале остаётся
+            // группа, автор и описание (в нём есть дата, пара и предмет).
             ScheduleChangeLog::create([
-                'lesson_id' => $lessonId,
+                'lesson_id' => null,
                 'group_id' => $groupId,
                 'changed_by' => $actor->id,
                 'change_summary' => $summary,

@@ -36,26 +36,46 @@ class ScheduleGridParser
      */
     public static function looksLikeGrid(array $rows): bool
     {
-        if (count($rows) < 3) {
-            return false;
-        }
-
         $header = $rows[0] ?? [];
 
+        // В сетке всегда есть минимум два столбца (день и урок) плюс столбец группы.
         if (count($header) < 3) {
             return false;
         }
 
-        $pairRows = 0;
+        // Первый столбец подписан «День»/«Дата», второй — «Урок»/«Пара».
+        // Это и есть надёжный признак: в плоском списке второй столбец — не название.
+        $first = self::normalizeHeader((string) ($header[0] ?? ''));
+        $second = self::normalizeHeader((string) ($header[1] ?? ''));
 
-        foreach ($rows as $row) {
+        // ВАЖНО: «Номер пары» — заголовок ПЛОСКОГО списка, его здесь быть не должно.
+        $dayHeader = in_array($first, ['день', 'дата', 'date', 'day'], true);
+        $lessonHeader = in_array($second, ['урок', 'lesson'], true);
+
+        if ($dayHeader && $lessonHeader) {
+            return true;
+        }
+
+        // Если шапка названа иначе, смотрим на данные: должен встретиться
+        // хотя бы один номер пары вида «1 пара» во втором столбце.
+        foreach (array_slice($rows, 1) as $row) {
             if (isset($row[1]) && preg_match('/^\s*\d+\s*пара/iu', (string) $row[1])) {
-                $pairRows++;
+                return true;
             }
         }
 
-        // Одной случайной строки мало: в обычном списке «1 пара» может встретиться в данных.
-        return $pairRows >= 3;
+        return false;
+    }
+
+    private static function normalizeHeader(string $title): string
+    {
+        $title = trim($title);
+
+        if (function_exists('mb_strtolower')) {
+            return mb_strtolower($title);
+        }
+
+        return strtolower($title);
     }
 
     /**

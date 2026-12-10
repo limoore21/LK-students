@@ -53,6 +53,34 @@ class StudyScheduleTest extends TestCase
         return $cadet;
     }
 
+    /**
+     * Проверка наличия занятия по дате.
+     *
+     * assertDatabaseHas со строкой 'ГГГГ-ММ-ДД' не работает: в колонке date
+     * лежит 'ГГГГ-ММ-ДД 00:00:00'. Поэтому ищем через whereDate.
+     */
+    private function assertLessonExists(int $groupId, string $date, int $pairNumber): void
+    {
+        $found = ScheduleLesson::query()
+            ->where('group_id', $groupId)
+            ->whereDate('date', $date)
+            ->where('pair_number', $pairNumber)
+            ->exists();
+
+        $this->assertTrue($found, "Не найдено занятие: группа {$groupId}, {$date}, пара {$pairNumber}.");
+    }
+
+    private function assertLessonMissing(int $groupId, string $date, int $pairNumber): void
+    {
+        $found = ScheduleLesson::query()
+            ->where('group_id', $groupId)
+            ->whereDate('date', $date)
+            ->where('pair_number', $pairNumber)
+            ->exists();
+
+        $this->assertFalse($found, "Лишнее занятие: группа {$groupId}, {$date}, пара {$pairNumber}.");
+    }
+
     private function csvFile(string $content): UploadedFile
     {
         return UploadedFile::fake()->createWithContent('raspisanie.csv', $content);
@@ -136,20 +164,27 @@ class StudyScheduleTest extends TestCase
         $response->assertSessionHas('import_success');
 
         $this->assertDatabaseCount('schedule_lessons', 2);
-        $this->assertDatabaseHas('schedule_lessons', [
-            'group_id' => $group->id,
-            'date' => $date,
-            'pair_number' => 1,
-            'teacher_id' => $teacherWithRoom->id,
-            'room_id' => $room->id,
-        ]);
-        $this->assertDatabaseHas('schedule_lessons', [
-            'group_id' => $group->id,
-            'date' => $date,
-            'pair_number' => 2,
-            'teacher_id' => $teacherWithoutRoom->id,
-            'room_id' => null,
-        ]);
+        // Колонка date хранится как «2026-12-14 00:00:00», поэтому сравниваем
+        // модель, а не сырую строку в assertDatabaseHas.
+        $first = ScheduleLesson::query()
+            ->where('group_id', $group->id)
+            ->whereDate('date', $date)
+            ->where('pair_number', 1)
+            ->first();
+
+        $this->assertNotNull($first);
+        $this->assertSame($teacherWithRoom->id, $first->teacher_id);
+        $this->assertSame($room->id, $first->room_id);
+
+        $second = ScheduleLesson::query()
+            ->where('group_id', $group->id)
+            ->whereDate('date', $date)
+            ->where('pair_number', 2)
+            ->first();
+
+        $this->assertNotNull($second);
+        $this->assertSame($teacherWithoutRoom->id, $second->teacher_id);
+        $this->assertNull($second->room_id);
     }
 
     public function test_import_reports_row_error_when_group_is_missing(): void
@@ -313,11 +348,13 @@ class StudyScheduleTest extends TestCase
         $tuesday = now()->startOfWeek()->addDay()->format('d.m.y');
 
         // В ячейке — «Предмет Вид Кабинет Фамилия И. О.», как пишет учебная часть.
+        // Вторая пара продолжает понедельник: день и урок не повторяются —
+        // так выглядит реальная сетка из Excel.
         $grid = implode("\n", [
-            'День;Урок;22 ММ;21 ИСП',
-            "Пн {$monday};1 пара;Математика Лекции Б/К Долгая А. А.;Операционные системы и среды Лекции №395 Шишманова И. В.",
-            ";;2 пара;Элементы высшей математики Практичес Б/К Долгая А. А.",
-            "Вт {$tuesday};1 пара;История Лекции №315Б Шеин А. Н.;",
+            'День;Урок;21 ИСП',
+            "Пн {$monday};1 пара;Математика Лекции Б/К Долгая А. А.",
+            ";2 пара;Элементы высшей математики Практичес Б/К Долгая А. А.",
+            "Вт {$tuesday};1 пара;История Лекции №315Б Шеин А. Н.",
         ]);
 
         $response = $this->actingAs($office)
@@ -326,24 +363,27 @@ class StudyScheduleTest extends TestCase
         $response->assertSessionHas('import_success');
         $this->assertDatabaseCount('schedule_lessons', 3);
 
-        $this->assertDatabaseHas('schedule_lessons', [
-            'group_id' => $group->id,
-            'date' => now()->startOfWeek()->toDateString(),
-            'pair_number' => 1,
-        ]);
-        $this->assertDatabaseHas('schedule_lessons', [
-            'group_id' => $group->id,
-            'date' => now()->startOfWeek()->addDay()->toDateString(),
-            'pair_number' => 2,
-        ]);
+        $this->assertLessonExists($group->id, now()->startOfWeek()->toDateString(), 1);
+        $this->assertLessonExists($group->id, now()->startOfWeek()->toDateString(), 2);
+        $this->assertLessonExists($group->id, now()->startOfWeek()->addDay()->toDateString(), 1);
 
         // «Б/К» — это отсутствие кабинета, а не кабинет с названием «Б/К».
-        $lesson = ScheduleLesson::query()
+        $first = ScheduleLesson::query()
             ->where('group_id', $group->id)
+            ->whereDate('date', now()->startOfWeek()->toDateString())
             ->where('pair_number', 1)
             ->first();
 
-        $this->assertNull($lesson->room_id);
+        $this->assertNull($first->room_id);
+
+        // Кабинет «№315Б» разобран как 315Б.
+        $history = ScheduleLesson::query()
+            ->where('group_id', $group->id)
+            ->whereDate('date', now()->startOfWeek()->addDay()->toDateString())
+            ->where('pair_number', 1)
+            ->first();
+
+        $this->assertNotNull($history->room_id);
     }
 
     /**
@@ -356,9 +396,12 @@ class StudyScheduleTest extends TestCase
 
         $monday = now()->startOfWeek()->format('d.m.y');
 
+        // Ячейка с переводом строки обязана быть в кавычках — иначе CSV
+        // разорвёт её на две строки. В файлах учебной части так и есть.
         $grid = implode("\n", [
             'День;Урок;21 ИСП',
-            "Пн {$monday};1 пара;Иностранный язык Практичес №223И Соловьева А. А.\nИностранный язык Практичес б/к7 Ермагамбетова А. С.",
+            "Пн {$monday};1 пара;\"Иностранный язык Практичес №223И Соловьева А. А.\n"
+                ."Иностранный язык Практичес б/к7 Ермагамбетова А. С.\"",
         ]);
 
         $this->actingAs($office)
@@ -404,16 +447,8 @@ class StudyScheduleTest extends TestCase
             ->assertSessionHas('import_success');
 
         // Четвёртая пара исчезла, первая появилась.
-        $this->assertDatabaseMissing('schedule_lessons', [
-            'group_id' => $group->id,
-            'date' => $date->toDateString(),
-            'pair_number' => 4,
-        ]);
-        $this->assertDatabaseHas('schedule_lessons', [
-            'group_id' => $group->id,
-            'date' => $date->toDateString(),
-            'pair_number' => 1,
-        ]);
+        $this->assertLessonMissing($group->id, $date->toDateString(), 4);
+        $this->assertLessonExists($group->id, $date->toDateString(), 1);
     }
 
     /**

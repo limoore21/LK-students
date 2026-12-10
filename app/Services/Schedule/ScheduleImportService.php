@@ -406,9 +406,16 @@ class ScheduleImportService
             // Удаляем лишь занятия тех групп, которые в файле присутствуют, —
             // чужое расписание не трогаем.
             if ($replace && $dates !== [] && $groupIdsInFile !== []) {
+                // whereIn по дате здесь не работает: в колонке лежит
+                // «ГГГГ-ММ-ДД 00:00:00», а $dates — «ГГГГ-ММ-ДД».
+                // Сравниваем через whereDate по каждому дню файла.
                 $stale = ScheduleLesson::query()
                     ->whereIn('group_id', $groupIdsInFile)
-                    ->whereIn('date', $dates)
+                    ->where(function ($query) use ($dates) {
+                        foreach ($dates as $day) {
+                            $query->orWhereDate('date', $day);
+                        }
+                    })
                     ->get();
 
                 foreach ($stale as $lesson) {
