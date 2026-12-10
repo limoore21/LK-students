@@ -81,6 +81,12 @@
                         <h3 class="text-lg font-semibold text-gray-900">Расписание звонков</h3>
                         <p class="mt-2 text-gray-600">Управление шаблонами звонков и изменениями на дату</p>
                     </a>
+
+                    <!-- Карточка для модуля рапартов -->
+                    <a href="{{ route('student.reports.index') }}" class="block p-6 bg-purple-50 rounded-lg hover:shadow-md transition">
+                        <h3 class="font-semibold text-lg">Рапорты</h3>
+                        <p class="text-sm text-gray-600">Подача рапортов и отслеживание статуса согласования</p>
+                    </a>
                 </div>
             </div>
         </div>

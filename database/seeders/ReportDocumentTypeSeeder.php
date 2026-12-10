@@ -1,0 +1,76 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+
+class ReportDocumentTypeSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $types = [
+            [
+                'name' => 'Рапорт на увольнение',
+                'code' => 'LEAVE',
+                'description' => 'Рапорт на увольнение из учебного заведения',
+                'processing_time' => 5,
+                'is_active' => true,
+                'department_id' => 1, // замените на реальный ID отделения
+                'is_explanatory' => false,
+            ],
+            [
+                'name' => 'Рапорт о пересдаче',
+                'code' => 'RETAKE',
+                'description' => 'Рапорт о допуске к пересдаче',
+                'processing_time' => 3,
+                'is_active' => true,
+                'department_id' => 1,
+                'is_explanatory' => false,
+            ],
+            [
+                'name' => 'Рапорт о материальной помощи',
+                'code' => 'FINANCIAL_AID',
+                'description' => 'Рапорт о выделении материальной помощи',
+                'processing_time' => 7,
+                'is_active' => true,
+                'department_id' => 1,
+                'is_explanatory' => false,
+            ],
+            [
+                'name' => 'Заявление на проживание в общежитии',
+                'code' => 'DORMITORY',
+                'description' => 'Заявление на предоставление места в общежитии',
+                'processing_time' => 5,
+                'is_active' => true,
+                'department_id' => 1,
+                'is_explanatory' => false,
+            ],
+            [
+                'name' => 'Объяснительная записка',
+                'code' => 'EXPLANATORY',
+                'description' => 'Объяснительная записка по факту нарушения',
+                'processing_time' => 3,
+                'is_active' => true,
+                'department_id' => 1,
+                'is_explanatory' => true,
+            ],
+            [
+                'name' => 'Запрос на выдачу характеристики',
+                'code' => 'CHARACTER_REF',
+                'description' => 'Запрос на выдачу характеристики с места учебы',
+                'processing_time' => 5,
+                'is_active' => true,
+                'department_id' => 1,
+                'is_explanatory' => false,
+            ],
+        ];
+
+        foreach ($types as $type) {
+            DB::table('report_document_types')->insert(array_merge($type, [
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]));
+        }
+    }
+}
