@@ -9,6 +9,7 @@ use App\Models\ScheduleLesson;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Support\ScheduleGridParser;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -34,8 +35,15 @@ class ScheduleImportService
     /**
      * Импорт файла расписания на две недели.
      * Возвращает результат: success, created, updated, permanentRooms, needAssignment, groupsCount, errors, message.
+     *
+     * Поддерживаются два вида файлов:
+     *  - «сетка» (дни по строкам, группы по столбцам) — как в реальных файлах учебной части;
+     *  - плоский список (одна строка = одно занятие) — прежний формат.
+     *
+     * @param  bool  $replace  Заменять расписание на даты из файла (удалять занятия,
+     *                         которых в файле нет). Иначе только добавлять и обновлять.
      */
-    public function import(User $actor, UploadedFile $file): array
+    public function import(User $actor, UploadedFile $file, bool $replace = true): array
     {
         $fileName = $file->getClientOriginalName();
         $extension = strtolower($file->getClientOriginalExtension());
@@ -56,13 +64,110 @@ class ScheduleImportService
             return $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
         }
 
+        if (ScheduleGridParser::looksLikeGrid($rows['data'] === [] ? [$rows['header']] : array_merge([$rows['header']], $rows['data']))) {
+            return $this->importGrid($actor, $fileName, $rows, $replace);
+        }
+
+        return $this->importList($actor, $fileName, $rows, $replace);
+    }
+
+    /**
+     * Импорт файла-«сетки»: дни по строкам, группы по столбцам.
+     *
+     * @param  array{header: array, data: array}  $rows
+     */
+    private function importGrid(User $actor, string $fileName, array $rows, bool $replace): array
+    {
+        $table = array_merge([$rows['header']], $rows['data']);
+        $parsed = ScheduleGridParser::parse($table);
+
+        if ($parsed['lessons'] === []) {
+            $message = 'В файле не найдено ни одного занятия. Проверьте, что в первой строке — названия групп, '
+                .'во втором столбце — номера пар, а в первом — даты вида «Пн 09.11.26».';
+            $this->logImport($actor, $fileName, 'error', $message);
+
+            return $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
+        }
+
+        $groupNames = $parsed['groups'];
+        $existing = Group::query()
+            ->get()
+            ->keyBy(fn (Group $g) => mb_strtolower(trim($g->name)));
+
+        $missing = array_values(array_filter(
+            $groupNames,
+            fn ($name) => ! $existing->has(mb_strtolower(trim($name)))
+        ));
+
+        if ($missing !== []) {
+            $message = 'В файле есть группы, которых нет в системе: '
+                .implode(', ', array_slice($missing, 0, 15))
+                .(count($missing) > 15 ? ' и ещё '.count($missing) - 15 : '')
+                .'. Сначала создайте эти группы, потом загрузите файл снова.';
+
+            $this->logImport($actor, $fileName, 'error', $message);
+
+            return $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
+        }
+
+        $errors = $parsed['errors'];
+        $items = [];
+        $seen = [];
+
+        foreach ($parsed['lessons'] as $lesson) {
+            $group = $existing->get(mb_strtolower(trim($lesson['group'])));
+
+            if ($group === null) {
+                continue;
+            }
+
+            $key = $group->id.'|'.$lesson['date'].'|'.$lesson['pair_number'].'|'.$lesson['subgroup'];
+
+            if (isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+
+            $items[] = [
+                'excel_row' => $lesson['row'],
+                'group_id' => $group->id,
+                'group_name' => $group->name,
+                'date' => $lesson['date'],
+                'pair_number' => $lesson['pair_number'],
+                'subject_name' => $lesson['subject'],
+                'teacher_name' => $lesson['teacher'],
+                'room_number' => $lesson['room'],
+                'subgroup' => $lesson['subgroup'],
+            ];
+        }
+
+        if ($errors !== []) {
+            $message = 'В файле есть строки, которые не удалось разобрать ('.count($errors).'). '
+                .'Исправьте их и загрузите файл снова.';
+
+            $this->logImport($actor, $fileName, 'error', $message.' '.implode(' ', array_slice($errors, 0, 20)));
+
+            return $this->result(false, 0, 0, 0, 0, 0, $errors, $message);
+        }
+
+        return $this->save($actor, $fileName, $items, $replace, $parsed['dates']);
+    }
+
+    /**
+     * Импорт файла-списка: одна строка = одно занятие.
+     *
+     * @param  array{header: array, data: array}  $rows
+     */
+    private function importList(User $actor, string $fileName, array $rows, bool $replace): array
+    {
         $columnMap = $this->mapColumns($rows['header']);
         $missing = array_values(array_diff(self::REQUIRED_COLUMNS, array_keys($columnMap)));
 
         if (! empty($missing)) {
             $names = ['date' => 'Дата', 'pair_number' => 'Номер пары', 'subject' => 'Предмет', 'teacher' => 'Преподаватель', 'group' => 'Группа'];
             $missingNames = implode(', ', array_map(fn ($c) => $names[$c] ?? $c, $missing));
-            $message = 'Не найдены обязательные колонки: ' . $missingNames . '. Ожидаются: Дата, Номер пары, Предмет, Преподаватель, Кабинет, Группа.';
+            $message = 'Не найдены обязательные колонки: '.$missingNames.'. Ожидаются: Дата, Номер пары, Предмет, Преподаватель, Кабинет, Группа.';
             $this->logImport($actor, $fileName, 'error', $message);
 
             return $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
@@ -186,30 +291,57 @@ class ScheduleImportService
             return $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
         }
 
+        return $this->save($actor, $fileName, $parsed, $replace, null);
+    }
+
+    /**
+     * Записать разобранные занятия в базу.
+     *
+     * @param  array<int, array<string, mixed>>  $items  разобранные занятия
+     * @param  bool  $replace  удалять ли занятия на даты из файла, которых в файле нет
+     * @param  array<int, string>|null  $dates  даты из файла (Y-m-d); null — вычислить из $items
+     */
+    private function save(User $actor, string $fileName, array $items, bool $replace, ?array $dates): array
+    {
+        if ($items === []) {
+            $message = 'В файле нет строк с данными.';
+            $this->logImport($actor, $fileName, 'error', $message);
+
+            return $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
+        }
+
         // Проверка конфликтов с уже существующими занятиями (кроме обновляемых по ключу).
-        $conflictErrors = $this->checkDbConflicts($parsed);
+        $conflictErrors = $this->checkDbConflicts($items);
 
         if (! empty($conflictErrors)) {
-            $message = 'Обнаружены конфликты с текущим расписанием. ' . implode(' ', $conflictErrors);
+            $message = 'Обнаружены конфликты с текущим расписанием. '.implode(' ', $conflictErrors);
             $this->logImport($actor, $fileName, 'error', $message);
 
             return $this->result(false, 0, 0, 0, 0, 0, $conflictErrors, $message);
         }
 
+        if ($dates === null) {
+            $dates = array_values(array_unique(array_map(fn ($i) => $i['date'], $items)));
+        }
+
+        $groupIdsInFile = array_values(array_unique(array_map(fn ($i) => (int) $i['group_id'], $items)));
+
         $created = 0;
         $updated = 0;
+        $removed = 0;
         $permanentRooms = 0;
         $needAssignment = 0;
-        $groupIds = [];
 
-        DB::transaction(function () use ($actor, $parsed, &$created, &$updated, &$permanentRooms, &$needAssignment, &$groupIds) {
+        DB::transaction(function () use ($actor, $items, $replace, $dates, $groupIdsInFile, &$created, &$updated, &$removed, &$permanentRooms, &$needAssignment) {
             // Справочники ищем без учёта регистра, чтобы «математика» и «Математика»
             // не создавали дубли в subjects/teachers.
             $subjects = Subject::query()->get()->keyBy(fn (Subject $s) => mb_strtolower(trim($s->name)));
             $teachers = Teacher::query()->get()->keyBy(fn (Teacher $t) => mb_strtolower(trim($t->full_name)));
             $rooms = Room::query()->get()->keyBy(fn (Room $r) => mb_strtolower(trim($r->number)));
 
-            foreach ($parsed as $item) {
+            $keptKeys = [];
+
+            foreach ($items as $item) {
                 $subjectKey = mb_strtolower(trim($item['subject_name']));
                 $teacherKey = mb_strtolower(trim($item['teacher_name']));
 
@@ -229,7 +361,7 @@ class ScheduleImportService
 
                 $roomId = null;
 
-                if ($item['room_number'] !== null) {
+                if ($item['room_number'] !== null && $item['room_number'] !== '') {
                     $roomKey = mb_strtolower(trim($item['room_number']));
                     $room = $rooms->get($roomKey) ?? Room::create(['number' => $item['room_number']]);
 
@@ -267,16 +399,48 @@ class ScheduleImportService
                     $updated++;
                 }
 
-                $groupIds[$item['group_id']] = true;
+                $keptKeys[$item['group_id'].'|'.$item['date'].'|'.$item['pair_number'].'|'.$item['subgroup']] = true;
+            }
+
+            // Замена: на даты из файла остаётся только то, что в файле и было.
+            // Удаляем лишь занятия тех групп, которые в файле присутствуют, —
+            // чужое расписание не трогаем.
+            if ($replace && $dates !== [] && $groupIdsInFile !== []) {
+                $stale = ScheduleLesson::query()
+                    ->whereIn('group_id', $groupIdsInFile)
+                    ->whereIn('date', $dates)
+                    ->get();
+
+                foreach ($stale as $lesson) {
+                    $date = $lesson->date instanceof \DateTimeInterface
+                        ? $lesson->date->format('Y-m-d')
+                        : (string) $lesson->date;
+
+                    $key = $lesson->group_id.'|'.$date.'|'.$lesson->pair_number.'|'.$lesson->subgroup;
+
+                    if (isset($keptKeys[$key])) {
+                        continue;
+                    }
+
+                    $lesson->delete();
+                    $removed++;
+                }
             }
         });
 
-        $groupsCount = count($groupIds);
-        $message = "Файл {$fileName} успешно импортирован. Загружено " . ($created + $updated) . " занятий для {$groupsCount} учебных групп (новых: {$created}, обновлено: {$updated}). Назначено постоянных кабинетов: {$permanentRooms}. Требуют ежедневного назначения: {$needAssignment}.";
+        $groupsCount = count($groupIdsInFile);
+        $message = "Файл {$fileName} успешно импортирован. Загружено ".($created + $updated)
+            ." занятий для {$groupsCount} учебных групп (новых: {$created}, обновлено: {$updated}).";
+
+        if ($replace) {
+            $message .= " Удалено устаревших занятий: {$removed}.";
+        }
+
+        $message .= " Назначено постоянных кабинетов: {$permanentRooms}. Требуют ежедневного назначения: {$needAssignment}.";
 
         $this->logImport($actor, $fileName, 'success', $message);
 
-        return $this->result(true, $created, $updated, $permanentRooms, $needAssignment, $groupsCount, [], $message);
+        return $this->result(true, $created, $updated, $permanentRooms, $needAssignment, $groupsCount, [], $message, $removed);
     }
 
     /**
@@ -561,12 +725,13 @@ class ScheduleImportService
         ]);
     }
 
-    private function result(bool $success, int $created, int $updated, int $permanentRooms, int $needAssignment, int $groupsCount, array $errors, string $message): array
+    private function result(bool $success, int $created, int $updated, int $permanentRooms, int $needAssignment, int $groupsCount, array $errors, string $message, int $removed = 0): array
     {
         return [
             'success' => $success,
             'created' => $created,
             'updated' => $updated,
+            'removed' => $removed,
             'permanent_rooms' => $permanentRooms,
             'need_assignment' => $needAssignment,
             'groups_count' => $groupsCount,

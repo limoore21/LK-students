@@ -300,4 +300,212 @@ class StudyScheduleTest extends TestCase
 
         $this->assertDatabaseMissing('schedule_lessons', ['id' => $lesson->id]);
     }
+
+    /**
+     * Файл-«сетка»: дни по строкам, группы по столбцам — как в реальных файлах учебной части.
+     */
+    public function test_grid_file_is_detected_and_imported(): void
+    {
+        $group = $this->makeGroup('21 ИСП');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $monday = now()->startOfWeek()->format('d.m.y');
+        $tuesday = now()->startOfWeek()->addDay()->format('d.m.y');
+
+        // В ячейке — «Предмет Вид Кабинет Фамилия И. О.», как пишет учебная часть.
+        $grid = implode("\n", [
+            'День;Урок;22 ММ;21 ИСП',
+            "Пн {$monday};1 пара;Математика Лекции Б/К Долгая А. А.;Операционные системы и среды Лекции №395 Шишманова И. В.",
+            ";;2 пара;Элементы высшей математики Практичес Б/К Долгая А. А.",
+            "Вт {$tuesday};1 пара;История Лекции №315Б Шеин А. Н.;",
+        ]);
+
+        $response = $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($grid)]);
+
+        $response->assertSessionHas('import_success');
+        $this->assertDatabaseCount('schedule_lessons', 3);
+
+        $this->assertDatabaseHas('schedule_lessons', [
+            'group_id' => $group->id,
+            'date' => now()->startOfWeek()->toDateString(),
+            'pair_number' => 1,
+        ]);
+        $this->assertDatabaseHas('schedule_lessons', [
+            'group_id' => $group->id,
+            'date' => now()->startOfWeek()->addDay()->toDateString(),
+            'pair_number' => 2,
+        ]);
+
+        // «Б/К» — это отсутствие кабинета, а не кабинет с названием «Б/К».
+        $lesson = ScheduleLesson::query()
+            ->where('group_id', $group->id)
+            ->where('pair_number', 1)
+            ->first();
+
+        $this->assertNull($lesson->room_id);
+    }
+
+    /**
+     * Два занятия в одной ячейке через перевод строки — это подгруппы 1 и 2.
+     */
+    public function test_grid_cell_with_two_entries_becomes_subgroups(): void
+    {
+        $group = $this->makeGroup('21 ИСП');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;21 ИСП',
+            "Пн {$monday};1 пара;Иностранный язык Практичес №223И Соловьева А. А.\nИностранный язык Практичес б/к7 Ермагамбетова А. С.",
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($grid)])
+            ->assertSessionHas('import_success');
+
+        $lessons = ScheduleLesson::query()->where('group_id', $group->id)->orderBy('subgroup')->get();
+
+        $this->assertCount(2, $lessons);
+        $this->assertSame([1, 2], $lessons->pluck('subgroup')->all());
+        $this->assertNotNull($lessons[0]->room_id);
+        $this->assertNull($lessons[1]->room_id);
+    }
+
+    /**
+     * Импорт с заменой удаляет занятия, которых в файле нет.
+     */
+    public function test_import_replaces_stale_lessons_on_the_same_dates(): void
+    {
+        $group = $this->makeGroup('21 ИСП');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $subject = Subject::create(['name' => 'Старый предмет']);
+
+        $date = now()->startOfWeek();
+
+        // Занятие, которого не будет в файле.
+        ScheduleLesson::create([
+            'group_id' => $group->id,
+            'date' => $date->toDateString(),
+            'pair_number' => 4,
+            'subject_id' => $subject->id,
+            'source' => 'manual',
+        ]);
+
+        $csv = implode("\n", [
+            'Дата;Номер пары;Предмет;Преподаватель;Кабинет;Группа',
+            $date->format('d.m.Y').';1;Математика;Смирнов А. В.;;21 ИСП',
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($csv), 'replace' => '1'])
+            ->assertSessionHas('import_success');
+
+        // Четвёртая пара исчезла, первая появилась.
+        $this->assertDatabaseMissing('schedule_lessons', [
+            'group_id' => $group->id,
+            'date' => $date->toDateString(),
+            'pair_number' => 4,
+        ]);
+        $this->assertDatabaseHas('schedule_lessons', [
+            'group_id' => $group->id,
+            'date' => $date->toDateString(),
+            'pair_number' => 1,
+        ]);
+    }
+
+    /**
+     * Без галочки «заменить» старое занятие остаётся.
+     */
+    public function test_import_without_replace_keeps_stale_lessons(): void
+    {
+        $group = $this->makeGroup('21 ИСП');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $subject = Subject::create(['name' => 'Старый предмет']);
+        $date = now()->startOfWeek();
+
+        ScheduleLesson::create([
+            'group_id' => $group->id,
+            'date' => $date->toDateString(),
+            'pair_number' => 4,
+            'subject_id' => $subject->id,
+            'source' => 'manual',
+        ]);
+
+        $csv = implode("\n", [
+            'Дата;Номер пары;Предмет;Преподаватель;Кабинет;Группа',
+            $date->format('d.m.Y').';1;Математика;Смирнов А. В.;;21 ИСП',
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($csv), 'replace' => '0'])
+            ->assertSessionHas('import_success');
+
+        $this->assertDatabaseHas('schedule_lessons', [
+            'group_id' => $group->id,
+            'pair_number' => 4,
+        ]);
+    }
+
+    /**
+     * Замена не должна трогать группы, которых нет в файле.
+     */
+    public function test_import_does_not_remove_lessons_of_other_groups(): void
+    {
+        $group = $this->makeGroup('21 ИСП');
+        $other = $this->makeGroup('22 ММ');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $subject = Subject::create(['name' => 'Математика']);
+        $date = now()->startOfWeek();
+
+        $foreign = ScheduleLesson::create([
+            'group_id' => $other->id,
+            'date' => $date->toDateString(),
+            'pair_number' => 3,
+            'subject_id' => $subject->id,
+            'source' => 'manual',
+        ]);
+
+        $csv = implode("\n", [
+            'Дата;Номер пары;Предмет;Преподаватель;Кабинет;Группа',
+            $date->format('d.m.Y').';1;Математика;Смирнов А. В.;;21 ИСП',
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($csv), 'replace' => '1'])
+            ->assertSessionHas('import_success');
+
+        $this->assertDatabaseHas('schedule_lessons', ['id' => $foreign->id]);
+    }
+
+    /**
+     * Группа из файла, которой нет в системе, — понятная ошибка, а не тихий пропуск.
+     */
+    public function test_grid_reports_missing_groups_by_name(): void
+    {
+        $this->makeGroup('21 ИСП');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;21 ИСП;99 ХХ',
+            "Пн {$monday};1 пара;Математика Лекции Б/К Долгая А. А.;История Лекции Б/К Шеин А. Н.",
+        ]);
+
+        $response = $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($grid)]);
+
+        $response->assertSessionHas('import_error');
+
+        $errors = session('import_errors');
+        $this->assertNotEmpty($errors);
+        $this->assertStringContainsString('99 ХХ', $errors[0]);
+
+        $this->assertDatabaseCount('schedule_lessons', 0);
+    }
 }

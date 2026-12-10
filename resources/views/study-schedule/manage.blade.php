@@ -43,10 +43,14 @@
                         <label for="file"
                                class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center hover:border-blue-400 hover:bg-blue-50/50">
                             <span class="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">XLS</span>
-                            <span class="mt-4 text-base font-semibold text-slate-800">Перетащите файл Excel с расписанием сюда</span>
+                            <span class="mt-4 text-base font-semibold text-slate-800">Перетащите файл с расписанием сюда</span>
                             <span class="mt-2 max-w-xl text-sm text-slate-500">
-                                Файл должен содержать 6 обязательных колонок: Дата, Номер пары, Предмет, Преподаватель, Кабинет, Группа.
-                                Поле «Кабинет» может быть пустым.
+                                Подходит обычная таблица: в первой строке — названия групп, в первом столбце — даты
+                                (например «Пн 09.11.26»), во втором — номера пар. Ничего переделывать не нужно.
+                            </span>
+                            <span class="mt-1 max-w-xl text-xs text-slate-400">
+                                Можно загрузить и простой список: по одной строке на занятие с колонками
+                                Дата, Номер пары, Предмет, Преподаватель, Кабинет, Группа.
                             </span>
                             <span class="mt-3 text-sm font-semibold text-blue-700" x-text="fileName ? 'Выбран файл: ' + fileName : 'Выбрать файл с компьютера'"></span>
                             <input id="file" name="file" type="file" accept=".xlsx,.xls,.csv" class="sr-only"
@@ -57,14 +61,26 @@
                             <p class="text-sm font-medium text-red-600">{{ $message }}</p>
                         @enderror
 
+                        <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                            <label class="flex items-start gap-3">
+                                <input type="hidden" name="replace" value="0">
+                                <input type="checkbox" name="replace" value="1" checked
+                                       class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                <span>
+                                    <span class="block text-sm font-semibold text-slate-800">Заменить расписание на эти даты</span>
+                                    <span class="block text-xs text-slate-500">
+                                        Занятия, которых нет в файле, будут удалены — только у групп из этого файла.
+                                        Снимите галочку, чтобы просто добавить и обновить, ничего не удаляя.
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+
                         <div class="flex flex-wrap items-center gap-3">
                             <button type="submit"
                                     class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
                                 Загрузить и импортировать
                             </button>
-                            <p class="text-xs text-slate-500">
-                                При импорте расписание на указанные даты заменяется данными из файла.
-                            </p>
                         </div>
                     </form>
                 </div>
@@ -72,10 +88,13 @@
                 <div class="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600 shadow-sm">
                     <p class="font-semibold text-slate-800">Как система обрабатывает файл</p>
                     <ul class="mt-2 list-disc space-y-1 pl-5">
-                        <li>Новые дисциплины и преподаватели создаются автоматически.</li>
+                        <li>Формат определяется автоматически: таблица-сетка или список.</li>
+                        <li>Если в ячейке два занятия через перенос строки — это подгруппы 1 и 2.</li>
+                        <li>«Б/К» и «б/к» читаются как «без кабинета».</li>
+                        <li>Новые дисциплины, преподаватели и кабинеты создаются автоматически.</li>
                         <li>Если для преподавателя закреплён постоянный кабинет, он подставляется автоматически.</li>
                         <li>Если кабинета нет — занятие попадёт в список «Требуют ежедневного назначения».</li>
-                        <li>При ошибке в строке импорт не выполняется, и вы увидите номер строки с описанием проблемы.</li>
+                        <li>Если занятие не удалось разобрать, импорт не выполняется: вы увидите дату, группу и пару.</li>
                     </ul>
                 </div>
             @else

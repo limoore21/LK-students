@@ -145,7 +145,11 @@ class StudyScheduleController extends Controller
      */
     public function import(ImportScheduleRequest $request): RedirectResponse
     {
-        $result = $this->importService->import($request->user(), $request->file('file'));
+        // По умолчанию расписание на даты из файла заменяется — так обещает форма.
+        // Если сотрудник снял галочку, только добавляем и обновляем.
+        $replace = $request->boolean('replace', true);
+
+        $result = $this->importService->import($request->user(), $request->file('file'), $replace);
 
         if ($result['success']) {
             return redirect()
