@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BellNotification;
+use Illuminate\Http\Request;
+
+class BellNotificationController extends Controller
+{
+    public function index()
+    {
+        $notifications = BellNotification::where('user_id', auth()->id())
+            ->with('change')
+            ->orderBy('created_at', 'desc')
+            ->get();
+            
+        return view('bells.notifications.index', compact('notifications'));
+    }
+
+    public function read(BellNotification $notification)
+    {
+        // Обновляем статус
+        $notification->update([
+            'is_read' => true,
+            'read_at' => now()
+        ]);
+        
+        return back()->with('success', 'Вы ознакомлены с изменением.');
+    }
+}
