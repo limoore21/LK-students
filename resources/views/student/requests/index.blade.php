@@ -61,15 +61,7 @@
                                             </td>
                                             <td class="px-6 py-4">{{ $request->quantity }}</td>
                                             <td class="px-6 py-4 whitespace-nowrap">
-                                                @if($request->status === 'pending')
-                                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">В ожидании</span>
-                                                @elseif($request->status === 'ready')
-                                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Готова</span>
-                                                @elseif($request->status === 'rejected')
-                                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Отклонена</span>
-                                                @elseif($request->status === 'cancelled')
-                                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Отменена</span>
-                                                @endif
+                                                <x-request-status-badge :status="$request->status" />
                                             </td>
                                             <td class="px-6 py-4 text-sm text-gray-600 whitespace-pre-line">
                                                 {{ $request->comment ?? '—' }}
