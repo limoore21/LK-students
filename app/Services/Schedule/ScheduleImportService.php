@@ -399,13 +399,23 @@ class ScheduleImportService
                     $needAssignment++;
                 }
 
-                $lesson = ScheduleLesson::updateOrCreate(
-                    [
+                // updateOrCreate ищет точным совпадением строки, а в колонке date
+                // лежит «ГГГГ-ММ-ДД 00:00:00». Поэтому ищем через whereDate,
+                // иначе повторный импорт падает на уникальном индексе.
+                $lesson = ScheduleLesson::query()
+                    ->where('group_id', $item['group_id'])
+                    ->whereDate('date', $item['date'])
+                    ->where('pair_number', $item['pair_number'])
+                    ->where('subgroup', $item['subgroup'])
+                    ->first()
+                    ?? new ScheduleLesson([
                         'group_id' => $item['group_id'],
                         'date' => $item['date'],
                         'pair_number' => $item['pair_number'],
                         'subgroup' => $item['subgroup'],
-                    ],
+                    ]);
+
+                $lesson->fill(
                     [
                         'subject_id' => $subject->id,
                         'teacher_id' => $teacher->id,
@@ -413,7 +423,7 @@ class ScheduleImportService
                         'source' => 'excel_import',
                         'updated_by' => $actor->id,
                     ]
-                );
+                )->save();
 
                 if ($lesson->wasRecentlyCreated) {
                     $created++;
