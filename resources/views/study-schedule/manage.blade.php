@@ -76,6 +76,23 @@
                             </label>
                         </div>
 
+                        <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                            <label class="flex items-start gap-3">
+                                <input type="hidden" name="create_missing_groups" value="0">
+                                <input type="checkbox" name="create_missing_groups" value="1"
+                                       class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                <span>
+                                    <span class="block text-sm font-semibold text-slate-800">Создать отсутствующие группы</span>
+                                    <span class="block text-xs text-slate-500">
+                                        Если в файле есть группы, которых ещё нет в системе, они будут созданы
+                                        автоматически. Курс определяется по названию: «11 ММ» — первый, «31 ИСП» — третий.
+                                        Оставьте выключенным при первой загрузке незнакомого файла — так опечатка
+                                        в названии не создаст лишнюю группу.
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+
                         <div class="flex flex-wrap items-center gap-3">
                             <button type="submit"
                                     class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
