@@ -10,6 +10,7 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Support\ScheduleGridParser;
+use App\Support\XlsxReader;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -500,23 +501,16 @@ class ScheduleImportService
         return ['header' => $header, 'data' => $data];
     }
 
+    /**
+     * Прочитать .xlsx без внешних библиотек.
+     *
+     * .xlsx — это ZIP с XML внутри, поэтому хватает расширений zip и dom.
+     * Раньше здесь требовался phpoffice/phpspreadsheet, из-за чего импорт
+     * Excel не работал ни у кого, пока пакет не установлен.
+     */
     private function readExcel(UploadedFile $file): array
     {
-        if (! class_exists(\PhpOffice\PhpSpreadsheet\IOFactory::class)) {
-            throw new \RuntimeException(
-                'Для импорта Excel установите пакет phpoffice/phpspreadsheet (composer require phpoffice/phpspreadsheet). '
-                . 'Для быстрой проверки без установки пакета сохраните файл как CSV.'
-            );
-        }
-
-        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($file->getRealPath());
-        $reader->setReadDataOnly(true);
-        $spreadsheet = $reader->load($file->getRealPath());
-        $sheet = $spreadsheet->getActiveSheet();
-        // false: не форматировать значения, true: вычислять формулы,
-        // false: строковые индексы не нужны, false: не приводить к строкам.
-        $values = $sheet->toArray(null, true, false, false);
-        $spreadsheet->disconnectWorksheets();
+        $values = XlsxReader::read($file->getRealPath());
 
         if (empty($values)) {
             return ['header' => [], 'data' => []];
