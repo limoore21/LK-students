@@ -554,10 +554,13 @@ class StudyScheduleTest extends TestCase
 
         $date = now()->startOfWeek();
 
+        $nextDay = $date->copy()->addDay();
+
+        // Плоский список: дата в каждой строке, пустых дат быть не может.
         $rows = [
             ['Дата', 'Номер пары', 'Предмет', 'Преподаватель', 'Кабинет', 'Группа'],
             [$date->format('d.m.Y'), '1', 'Математика', 'Долгая А. А.', 'Б/К', '21 ИСП'],
-            ['', '2', 'История', 'Шеин А. Н.', '315Б', '21 ИСП'],
+            [$nextDay->format('d.m.Y'), '2', 'История', 'Шеин А. Н.', '315Б', '21 ИСП'],
         ];
 
         $response = $this->actingAs($office)
@@ -566,7 +569,7 @@ class StudyScheduleTest extends TestCase
         $response->assertSessionHas('import_success');
 
         $this->assertLessonExists($group->id, $date->toDateString(), 1);
-        $this->assertLessonExists($group->id, $date->toDateString(), 2);
+        $this->assertLessonExists($group->id, $nextDay->toDateString(), 2);
     }
 
     /**
