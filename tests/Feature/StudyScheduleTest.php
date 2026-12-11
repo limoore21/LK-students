@@ -543,4 +543,210 @@ class StudyScheduleTest extends TestCase
 
         $this->assertDatabaseCount('schedule_lessons', 0);
     }
+
+    /**
+     * Без галочки «создать группы» импорт честно отказывает и перечисляет их.
+     */
+    public function test_missing_groups_are_reported_without_creating(): void
+    {
+        $office = User::factory()->create(['role' => 'study_office']);
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;11 ММ;21 ИСП',
+            "Пн {$monday};1 пара;Математика Лекции Б/К Долгая А. А.;История Лекции Б/К Шеин А. Н.",
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($grid)])
+            ->assertSessionHas('import_error');
+
+        $this->assertSame(0, Group::query()->count());
+    }
+
+    /**
+     * С галочкой группы создаются, курс считается из названия, импорт проходит.
+     */
+    public function test_missing_groups_are_created_on_request(): void
+    {
+        $office = User::factory()->create(['role' => 'study_office']);
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;11 ММ;21 ИСП',
+            "Пн {$monday};1 пара;Математика Лекции Б/К Долгая А. А.;История Лекции Б/К Шеин А. Н.",
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), [
+                'file' => $this->csvFile($grid),
+                'create_missing_groups' => '1',
+            ])
+            ->assertSessionHas('import_success');
+
+        $first = Group::query()->where('name', '11 ММ')->first();
+        $second = Group::query()->where('name', '21 ИСП')->first();
+
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+
+        // Курс берётся из названия: 11 -> 1, 21 -> 2.
+        $this->assertSame(1, $first->course);
+        $this->assertSame(2, $second->course);
+
+        // Отделение обязательно — оно создано автоматически.
+        $this->assertNotNull($first->company_id);
+
+        $this->assertDatabaseCount('schedule_lessons', 2);
+    }
+
+    /**
+     * Повторный импорт не создаёт группы-дубли.
+     */
+    public function test_repeated_import_does_not_duplicate_groups(): void
+    {
+        $office = User::factory()->create(['role' => 'study_office']);
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;11 ММ',
+            "Пн {$monday};1 пара;Математика Лекции Б/К Долгая А. А.",
+        ]);
+
+        foreach ([1, 2] as $attempt) {
+            $this->actingAs($office)
+                ->post(route('study-schedule.import'), [
+                    'file' => $this->csvFile($grid),
+                    'create_missing_groups' => '1',
+                ])
+                ->assertSessionHas('import_success');
+        }
+
+        $this->assertSame(1, Group::query()->where('name', '11 ММ')->count());
+    }
+
+    /**
+     * Импорт .xlsx: файл читается без PhpSpreadsheet (ZIP + XML).
+     */
+    public function test_xlsx_file_is_imported_without_external_library(): void
+    {
+        $group = $this->makeGroup('21 ИСП');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $date = now()->startOfWeek();
+
+        $nextDay = $date->copy()->addDay();
+
+        // Плоский список: дата в каждой строке, пустых дат быть не может.
+        $rows = [
+            ['Дата', 'Номер пары', 'Предмет', 'Преподаватель', 'Кабинет', 'Группа'],
+            [$date->format('d.m.Y'), '1', 'Математика', 'Долгая А. А.', 'Б/К', '21 ИСП'],
+            [$nextDay->format('d.m.Y'), '2', 'История', 'Шеин А. Н.', '315Б', '21 ИСП'],
+        ];
+
+        $response = $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->xlsxFile($rows)]);
+
+        $response->assertSessionHas('import_success');
+
+        $this->assertLessonExists($group->id, $date->toDateString(), 1);
+        $this->assertLessonExists($group->id, $nextDay->toDateString(), 2);
+    }
+
+    /**
+     * Excel хранит даты числом. 46345 — это 19.11.2026.
+     */
+    public function test_xlsx_numeric_date_is_understood(): void
+    {
+        $group = $this->makeGroup('21 ИСП');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $rows = [
+            ['Дата', 'Номер пары', 'Предмет', 'Преподаватель', 'Кабинет', 'Группа'],
+            [46345, 1, 'Математика', 'Долгая А. А.', 'Б/К', '21 ИСП'],
+        ];
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->xlsxFile($rows)])
+            ->assertSessionHas('import_success');
+
+        $this->assertLessonExists($group->id, '2026-11-19', 1);
+    }
+
+    /**
+     * Собрать .xlsx «на лету»: это ZIP с XML внутри.
+     *
+     * @param  array<int, array<int, string|int>>  $rows
+     */
+    private function xlsxFile(array $rows): UploadedFile
+    {
+        $strings = [];
+        $index = [];
+
+        foreach ($rows as $row) {
+            foreach ($row as $cell) {
+                $text = (string) $cell;
+
+                if ($text !== '' && ! isset($index[$text])) {
+                    $index[$text] = count($strings);
+                    $strings[] = $text;
+                }
+            }
+        }
+
+        $shared = '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+
+        foreach ($strings as $text) {
+            $shared .= '<si><t>'.htmlspecialchars($text, ENT_QUOTES | ENT_XML1, 'UTF-8').'</t></si>';
+        }
+
+        $shared .= '</sst>';
+
+        $sheet = '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+
+        foreach ($rows as $rowIndex => $row) {
+            $rowNumber = $rowIndex + 1;
+            $sheet .= '<row r="'.$rowNumber.'">';
+
+            foreach ($row as $columnIndex => $cell) {
+                if ($cell === '') {
+                    continue;
+                }
+
+                $ref = $this->columnLetter($columnIndex).$rowNumber;
+
+                if ($rowNumber > 1 && is_int($cell)) {
+                    $sheet .= '<c r="'.$ref.'"><v>'.$cell.'</v></c>';
+                } else {
+                    $sheet .= '<c r="'.$ref.'" t="s"><v>'.$index[(string) $cell].'</v></c>';
+                }
+            }
+
+            $sheet .= '</row>';
+        }
+
+        $sheet .= '</sheetData></worksheet>';
+
+        $path = tempnam(sys_get_temp_dir(), 'xlsx');
+
+        $zip = new \ZipArchive();
+        $zip->open($path, \ZipArchive::OVERWRITE);
+        $zip->addFromString('xl/sharedStrings.xml', $shared);
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheet);
+        $zip->close();
+
+        return new UploadedFile($path, 'raspisanie.xlsx', null, null, true);
+    }
+
+    private function columnLetter(int $index): string
+    {
+        $letters = '';
+
+        do {
+            $letters = chr(ord('A') + $index % 26).$letters;
+            $index = intdiv($index, 26) - 1;
+        } while ($index >= 0);
+
+        return $letters;
+    }
 }
