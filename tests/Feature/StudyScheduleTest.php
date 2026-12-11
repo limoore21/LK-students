@@ -545,6 +545,87 @@ class StudyScheduleTest extends TestCase
     }
 
     /**
+     * Без галочки «создать группы» импорт честно отказывает и перечисляет их.
+     */
+    public function test_missing_groups_are_reported_without_creating(): void
+    {
+        $office = User::factory()->create(['role' => 'study_office']);
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;11 ММ;21 ИСП',
+            "Пн {$monday};1 пара;Математика Лекции Б/К Долгая А. А.;История Лекции Б/К Шеин А. Н.",
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($grid)])
+            ->assertSessionHas('import_error');
+
+        $this->assertSame(0, Group::query()->count());
+    }
+
+    /**
+     * С галочкой группы создаются, курс считается из названия, импорт проходит.
+     */
+    public function test_missing_groups_are_created_on_request(): void
+    {
+        $office = User::factory()->create(['role' => 'study_office']);
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;11 ММ;21 ИСП',
+            "Пн {$monday};1 пара;Математика Лекции Б/К Долгая А. А.;История Лекции Б/К Шеин А. Н.",
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), [
+                'file' => $this->csvFile($grid),
+                'create_missing_groups' => '1',
+            ])
+            ->assertSessionHas('import_success');
+
+        $first = Group::query()->where('name', '11 ММ')->first();
+        $second = Group::query()->where('name', '21 ИСП')->first();
+
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+
+        // Курс берётся из названия: 11 -> 1, 21 -> 2.
+        $this->assertSame(1, $first->course);
+        $this->assertSame(2, $second->course);
+
+        // Отделение обязательно — оно создано автоматически.
+        $this->assertNotNull($first->company_id);
+
+        $this->assertDatabaseCount('schedule_lessons', 2);
+    }
+
+    /**
+     * Повторный импорт не создаёт группы-дубли.
+     */
+    public function test_repeated_import_does_not_duplicate_groups(): void
+    {
+        $office = User::factory()->create(['role' => 'study_office']);
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;11 ММ',
+            "Пн {$monday};1 пара;Математика Лекции Б/К Долгая А. А.",
+        ]);
+
+        foreach ([1, 2] as $attempt) {
+            $this->actingAs($office)
+                ->post(route('study-schedule.import'), [
+                    'file' => $this->csvFile($grid),
+                    'create_missing_groups' => '1',
+                ])
+                ->assertSessionHas('import_success');
+        }
+
+        $this->assertSame(1, Group::query()->where('name', '11 ММ')->count());
+    }
+
+    /**
      * Импорт .xlsx: файл читается без PhpSpreadsheet (ZIP + XML).
      */
     public function test_xlsx_file_is_imported_without_external_library(): void

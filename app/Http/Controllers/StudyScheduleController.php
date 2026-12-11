@@ -149,7 +149,16 @@ class StudyScheduleController extends Controller
         // Если сотрудник снял галочку, только добавляем и обновляем.
         $replace = $request->boolean('replace', true);
 
-        $result = $this->importService->import($request->user(), $request->file('file'), $replace);
+        // Создавать группы из файла, которых ещё нет в системе.
+        // По умолчанию выключено: опечатка в файле не должна плодить группы.
+        $createMissingGroups = $request->boolean('create_missing_groups', false);
+
+        $result = $this->importService->import(
+            $request->user(),
+            $request->file('file'),
+            $replace,
+            $createMissingGroups
+        );
 
         if ($result['success']) {
             return redirect()

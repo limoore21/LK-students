@@ -44,7 +44,7 @@ class ScheduleImportService
      * @param  bool  $replace  Заменять расписание на даты из файла (удалять занятия,
      *                         которых в файле нет). Иначе только добавлять и обновлять.
      */
-    public function import(User $actor, UploadedFile $file, bool $replace = true): array
+    public function import(User $actor, UploadedFile $file, bool $replace = true, bool $createMissingGroups = false): array
     {
         $fileName = $file->getClientOriginalName();
         $extension = strtolower($file->getClientOriginalExtension());
@@ -66,7 +66,7 @@ class ScheduleImportService
         }
 
         if (ScheduleGridParser::looksLikeGrid($rows['data'] === [] ? [$rows['header']] : array_merge([$rows['header']], $rows['data']))) {
-            return $this->importGrid($actor, $fileName, $rows, $replace);
+            return $this->importGrid($actor, $fileName, $rows, $replace, $createMissingGroups);
         }
 
         return $this->importList($actor, $fileName, $rows, $replace);
@@ -77,7 +77,7 @@ class ScheduleImportService
      *
      * @param  array{header: array, data: array}  $rows
      */
-    private function importGrid(User $actor, string $fileName, array $rows, bool $replace): array
+    private function importGrid(User $actor, string $fileName, array $rows, bool $replace, bool $createMissing = false): array
     {
         $table = array_merge([$rows['header']], $rows['data']);
         $parsed = ScheduleGridParser::parse($table);
@@ -101,14 +101,35 @@ class ScheduleImportService
         ));
 
         if ($missing !== []) {
-            $message = 'В файле есть группы, которых нет в системе: '
-                .implode(', ', array_slice($missing, 0, 15))
-                .(count($missing) > 15 ? ' и ещё '.count($missing) - 15 : '')
-                .'. Сначала создайте эти группы, потом загрузите файл снова.';
+            if (! $createMissing) {
+                $message = 'В файле есть группы, которых нет в системе: '
+                    .implode(', ', array_slice($missing, 0, 15))
+                    .(count($missing) > 15 ? ' и ещё '.count($missing) - 15 : '')
+                    .'. Поставьте галочку «Создать отсутствующие группы» и загрузите файл снова.';
 
-            $this->logImport($actor, $fileName, 'error', $message);
+                $this->logImport($actor, $fileName, 'error', $message);
 
-            return $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
+                $result = $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
+                $result['missing_groups'] = $missing;
+
+                return $result;
+            }
+
+            // Группы учебной части постоянны: создаём их один раз, дальше
+            // каждый год меняется только состав курсантов.
+            $companyId = $this->defaultCompanyId();
+
+            DB::transaction(function () use ($missing, $companyId, &$existing) {
+                foreach ($missing as $name) {
+                    $group = Group::create([
+                        'name' => trim($name),
+                        'course' => self::courseFromName($name),
+                        'company_id' => $companyId,
+                    ]);
+
+                    $existing->put(mb_strtolower(trim($name)), $group);
+                }
+            });
         }
 
         $errors = $parsed['errors'];
@@ -724,6 +745,55 @@ class ScheduleImportService
             'message' => mb_substr($message, 0, 5000),
             'imported_at' => now(),
         ]);
+    }
+
+    /**
+     * Отделение и рота по умолчанию — для групп, созданных при импорте.
+     *
+     * study_groups.company_id обязателен (NOT NULL), поэтому перед созданием
+     * группы нужна хотя бы одна рота. Если справочники пусты — создаём.
+     */
+    private function defaultCompanyId(): int
+    {
+        $departmentId = DB::table('departments')->orderBy('id')->value('id');
+
+        if ($departmentId === null) {
+            $departmentId = DB::table('departments')->insertGetId([
+                'name' => 'Учебное отделение',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $companyId = DB::table('companies')
+            ->where('department_id', $departmentId)
+            ->orderBy('id')
+            ->value('id');
+
+        if ($companyId === null) {
+            $companyId = DB::table('companies')->insertGetId([
+                'department_id' => $departmentId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return (int) $companyId;
+    }
+
+    /**
+     * Курс из названия группы: «11 ММ» -> 1, «31 ИСП» -> 3.
+     *
+     * Группы постоянны, меняется только состав: первая цифра — курс.
+     * Если название не по шаблону — курс не заполняем.
+     */
+    public static function courseFromName(string $name): ?int
+    {
+        if (! preg_match('#^\s*([1-6])\d#u', trim($name), $match)) {
+            return null;
+        }
+
+        return (int) $match[1];
     }
 
     private function result(bool $success, int $created, int $updated, int $permanentRooms, int $needAssignment, int $groupsCount, array $errors, string $message, int $removed = 0): array

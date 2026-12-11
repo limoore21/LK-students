@@ -15,6 +15,8 @@ class ImportScheduleRequest extends FormRequest
     {
         return [
             'file' => ['required', 'file', 'extensions:xlsx,xls,csv', 'max:10240'],
+            'replace' => ['nullable', 'boolean'],
+            'create_missing_groups' => ['nullable', 'boolean'],
         ];
     }
 
