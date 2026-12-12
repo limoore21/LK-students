@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BellChange;
-use App\Models\BellScheduleTemplate;
-use App\Models\BellNotification; // Добавлен импорт модели уведомлений
-use App\Models\User; // Добавлен импорт модели пользователя
 use App\Http\Requests\BellChangeRequest;
+use App\Models\Schedule\BellChange;
+use App\Models\Schedule\BellNotification;
+use App\Models\Schedule\BellScheduleTemplate;
+use App\Models\User;
+
+// Добавлен импорт модели уведомлений
+// Добавлен импорт модели пользователя
 
 class BellChangeController extends Controller
 {
@@ -25,7 +28,7 @@ class BellChangeController extends Controller
             'change_date' => $request->change_date,
             'template_id' => $request->template_id,
             'reason' => $request->reason,
-            'created_by' => auth()->id() ?? 1, 
+            'created_by' => auth()->id() ?? 1,
         ]);
 
         // 2. Находим всех классных руководителей (роль supervisor)

@@ -2,12 +2,12 @@
 
 namespace App\Services\Schedule;
 
-use App\Models\Group;
+use App\Models\EducationalProcess\ScheduleLesson;
+use App\Models\EducationalProcess\Subject;
+use App\Models\EducationalProcess\Teacher;
 use App\Models\Room;
-use App\Models\ScheduleChangeLog;
-use App\Models\ScheduleLesson;
-use App\Models\Subject;
-use App\Models\Teacher;
+use App\Models\Schedule\ScheduleChangeLog;
+use App\Models\Structure\Group;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;

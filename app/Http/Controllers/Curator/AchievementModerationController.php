@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Curator;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Curator\FilterModerationQueueRequest;
 use App\Http\Requests\Curator\ModerateAchievementRequest;
-use App\Models\StudentAchievement;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\StudentAchievement;
 use App\Services\Achievements\AchievementModerationService;
 use Illuminate\Http\RedirectResponse;
-use App\Http\Requests\Curator\FilterModerationQueueRequest;
-use App\Models\AchievementCategory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;

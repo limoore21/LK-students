@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\Subject;
+use App\Models\EducationalProcess\Subject;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**

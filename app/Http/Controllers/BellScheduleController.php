@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BellScheduleTemplate;
-use App\Models\BellScheduleSlot;
-use App\Http\Requests\BellScheduleTemplateRequest;
 use App\Http\Requests\BellScheduleSlotRequest;
-use Illuminate\Http\Request;
+use App\Http\Requests\BellScheduleTemplateRequest;
+use App\Models\Schedule\BellScheduleSlot;
+use App\Models\Schedule\BellScheduleTemplate;
 
 class BellScheduleController extends Controller
 {
@@ -14,7 +13,7 @@ class BellScheduleController extends Controller
     public function index()
     {
         $templates = BellScheduleTemplate::with('slots')->get();
-        return view('bells.templates.index', compact('templates')); 
+        return view('bells.templates.index', compact('templates'));
     }
 
     // Форма создания шаблона
@@ -62,7 +61,7 @@ class BellScheduleController extends Controller
             'end_time' => $request->end_time,
             'break_minutes' => $request->break_minutes ?? 0,
         ]);
-        
+
         return back()->with('success', 'Звонок успешно добавлен!');
     }
 

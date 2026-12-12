@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Schedule\AssignRoomsRequest;
 use App\Http\Requests\Schedule\StoreScheduleLessonRequest;
 use App\Http\Requests\Schedule\UpdateScheduleLessonRequest;
-use App\Models\ScheduleLesson;
+use App\Models\EducationalProcess\ScheduleLesson;
 use App\Services\Schedule\ScheduleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;

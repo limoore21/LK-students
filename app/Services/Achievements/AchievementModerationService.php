@@ -2,9 +2,9 @@
 
 namespace App\Services\Achievements;
 
-use App\Models\AchievementNotification;
-use App\Models\AchievementReviewHistory;
-use App\Models\StudentAchievement;
+use App\Models\Achievements\AchievementNotification;
+use App\Models\Achievements\AchievementReviewHistory;
+use App\Models\Achievements\StudentAchievement;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\Group;
-use App\Models\Remark;
+use App\Models\EducationalProcess\Remark;
+use App\Models\Structure\Group;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

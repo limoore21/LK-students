@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAchievementRequest;
-use App\Models\AchievementCategory;
-use App\Models\AchievementLevel;
-use App\Models\Group;
-use App\Models\StudentAchievement;
-use App\Models\AchievementNotification;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\AchievementNotification;
+use App\Models\Achievements\StudentAchievement;
+use App\Models\Structure\Group;
 use App\Services\Achievements\AchievementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -122,7 +122,7 @@ class AchievementController extends Controller
 }
 
     public function update(StoreAchievementRequest $request,StudentAchievement $achievement): RedirectResponse {
-    
+
         abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
 
     $this->achievementService->updateDraft(
@@ -136,7 +136,7 @@ class AchievementController extends Controller
 }
 
     public function destroy(Request $request, StudentAchievement $achievement): RedirectResponse {
-    
+
         abort_if( $achievement->user_id !== $request->user()->id || $achievement->status !== 'draft',  403);
 
     $this->achievementService->deleteDraft($achievement);

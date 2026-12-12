@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Models\Document;
+use App\Models\Documents\Document;
 use App\Models\User;
 use App\Services\Journal\AccessService;
 use Illuminate\Support\Facades\DB;

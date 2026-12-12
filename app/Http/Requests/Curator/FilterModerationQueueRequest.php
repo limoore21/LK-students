@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Curator;
 
-use App\Models\StudentAchievement;
+use App\Models\Achievements\StudentAchievement;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;

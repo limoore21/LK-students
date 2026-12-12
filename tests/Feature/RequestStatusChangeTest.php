@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\DocumentType;
-use App\Models\Request as DocumentRequest;
+use App\Models\Documents\DocumentType;
+use App\Models\Documents\Request as DocumentRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;

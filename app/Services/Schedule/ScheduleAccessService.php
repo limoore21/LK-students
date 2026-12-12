@@ -2,9 +2,9 @@
 
 namespace App\Services\Schedule;
 
-use App\Models\Group;
-use App\Models\StudentProfile;
-use App\Models\Teacher;
+use App\Models\EducationalProcess\StudentProfile;
+use App\Models\EducationalProcess\Teacher;
+use App\Models\Structure\Group;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 

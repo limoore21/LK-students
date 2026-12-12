@@ -2,8 +2,8 @@
 
 namespace App\Services\Journal;
 
-use App\Models\Document;
-use App\Models\StudentProfile;
+use App\Models\Documents\Document;
+use App\Models\EducationalProcess\StudentProfile;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;

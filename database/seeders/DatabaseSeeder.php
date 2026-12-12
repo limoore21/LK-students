@@ -1,9 +1,8 @@
 <?php
 
+
 namespace Database\Seeders;
 
-use App\Models\User;
-use Database\Seeders\SurveyAndSuggestions\AppealCategorySeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -17,14 +16,22 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // User::factory(10)->create();
-        
+
         // Опросы и предложения по улучшению,
         // базовые категории
-        $this->call(AppealCategorySeeder::class);
+        $this->call([
+            \Database\Seeders\StatusSeeder::class,
+            \Database\Seeders\Appeals\AppealCategorySeeder::class,
+            \Database\Seeders\Documents\DocumentTypeSeeder::class,
+            \Database\Seeders\Achievements\AchievementCategorySeeder::class,
+            \Database\Seeders\Achievements\AchievementLevelSeeder::class,
+            \Database\Seeders\Schedule\BellScheduleTemplateSeeder::class,
+        ]);
 
-        User::factory()->create([
+        \App\Models\User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'password' => bcrypt('password'),
         ]);
 
         // Справочники и демо-расписание на две недели.

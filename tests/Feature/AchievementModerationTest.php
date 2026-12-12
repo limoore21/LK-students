@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\AchievementCategory;
-use App\Models\AchievementLevel;
-use App\Models\Group;
-use App\Models\StudentAchievement;
-use App\Models\StudentProfile;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\StudentAchievement;
+use App\Models\EducationalProcess\StudentProfile;
+use App\Models\Structure\Group;
 use App\Models\User;
 use Database\Seeders\AchievementCategorySeeder;
 use Database\Seeders\AchievementLevelSeeder;

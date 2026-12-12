@@ -1,19 +1,19 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\Models\JournalLog;
 use App\Http\Requests\StoreJournalAttendanceRequest;
-use App\Models\Group;
-use App\Services\Journal\AccessService;
-use Illuminate\Support\Facades\Gate;
-use App\Models\DaySignature;
-use App\Models\JournalRecord;
+use App\Models\EducationalProcess\DaySignature;
+use App\Models\EducationalProcess\JournalLog;
+use App\Models\EducationalProcess\JournalRecord;
 use App\Models\Status;
+use App\Models\Structure\Group;
 use App\Models\User;
+use App\Services\Journal\AccessService;
 use App\Services\Journal\JournalService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class JournalController extends Controller
@@ -52,7 +52,7 @@ class JournalController extends Controller
 
         $cadets = $selectedGroupId
             ? User::query()
-                ->whereIn('id', \App\Models\StudentProfile::query()
+                ->whereIn('id', \App\Models\EducationalProcess\StudentProfile::query()
                     ->where('group_id', $selectedGroupId)
                     ->select('user_id'))
                 ->orderBy('name')

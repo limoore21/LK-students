@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\Group;
+use App\Models\EducationalProcess\ScheduleLesson;
+use App\Models\EducationalProcess\StudentProfile;
+use App\Models\EducationalProcess\Subject;
+use App\Models\EducationalProcess\Teacher;
 use App\Models\Room;
-use App\Models\ScheduleLesson;
-use App\Models\StudentProfile;
-use App\Models\Subject;
-use App\Models\Teacher;
+use App\Models\Structure\Group;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;

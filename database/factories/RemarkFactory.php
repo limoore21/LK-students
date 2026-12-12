@@ -2,14 +2,14 @@
 
 namespace Database\Factories;
 
-use App\Models\Group;
-use App\Models\Remark;
+use App\Models\EducationalProcess\Remark;
+use App\Models\Structure\Group;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\DB;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Remark>
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\EducationalProcess\Remark>
  */
 class RemarkFactory extends Factory
 {

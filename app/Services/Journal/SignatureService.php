@@ -2,7 +2,7 @@
 
 namespace App\Services\Journal;
 
-use App\Models\DaySignature;
+use App\Models\EducationalProcess\DaySignature;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;

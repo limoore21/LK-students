@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Schedule;
+use App\Models\Schedule\Schedule;
 
 class ScheduleController extends Controller
 {

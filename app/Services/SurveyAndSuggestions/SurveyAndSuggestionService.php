@@ -2,7 +2,6 @@
 
 namespace App\Services\SurveyAndSuggestions;
 
-use App\Models\Group;
 use App\Models\SurveyAndSuggestions\AppealCategory;
 use App\Models\SurveyAndSuggestions\AppealSuggestion;
 use App\Models\SurveyAndSuggestions\AppealSurvey;

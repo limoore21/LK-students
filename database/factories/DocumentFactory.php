@@ -2,13 +2,13 @@
 
 namespace Database\Factories;
 
-use App\Models\Document;
+use App\Models\Documents\Document;
 use App\Models\Status;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Document>
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Documents\Document>
  */
 class DocumentFactory extends Factory
 {

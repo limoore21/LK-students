@@ -2,8 +2,8 @@
 
 namespace App\Services\Journal;
 
-use App\Models\JournalLog;
-use App\Models\JournalRecord;
+use App\Models\EducationalProcess\JournalLog;
+use App\Models\EducationalProcess\JournalRecord;
 use App\Models\Status;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;

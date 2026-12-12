@@ -3,15 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreRequestRequest;
-use App\Models\DocumentType;
-use App\Models\Request as DocumentRequest;
+use App\Models\Documents\DocumentType;
+use App\Models\Documents\Request as DocumentRequest;
 use App\Services\RequestService;
+use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Exception;
 
 class StudentRequestController extends Controller
 {

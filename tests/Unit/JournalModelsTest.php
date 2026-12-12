@@ -2,10 +2,9 @@
 
 namespace Tests\Unit;
 
-use App\Models\Document;
-use App\Models\JournalLog;
-use App\Models\JournalRecord;
-use App\Models\Remark;
+use App\Models\Documents\Document;
+use App\Models\EducationalProcess\JournalLog;
+use App\Models\EducationalProcess\Remark;
 use App\Models\Status;
 use PHPUnit\Framework\TestCase;
 

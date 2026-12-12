@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\Request;
-use App\Models\RequestStatusLog;
+use App\Models\Documents\Request;
+use App\Models\Documents\RequestStatusLog;
+use Exception;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Exception;
 
 class RequestService
 {

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AchievementNotification;
+use App\Models\Achievements\AchievementNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 

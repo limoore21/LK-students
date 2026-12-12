@@ -2,15 +2,15 @@
 
 namespace Database\Factories;
 
-use App\Models\Group;
-use App\Models\JournalRecord;
+use App\Models\EducationalProcess\JournalRecord;
 use App\Models\Status;
+use App\Models\Structure\Group;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\DB;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\JournalRecord>
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\EducationalProcess\JournalRecord>
  */
 class JournalRecordFactory extends Factory
 {

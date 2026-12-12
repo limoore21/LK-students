@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateRequestStatusRequest;
-use App\Models\DocumentType;
-use App\Models\Request as DocumentRequest;
+use App\Models\Documents\DocumentType;
+use App\Models\Documents\Request as DocumentRequest;
 use App\Services\RequestService;
+use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Exception;
 
 class StudyOfficeRequestController extends Controller
 {

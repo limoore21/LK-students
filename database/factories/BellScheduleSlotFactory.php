@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\BellScheduleTemplate;
+use App\Models\Schedule\BellScheduleTemplate;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class BellScheduleSlotFactory extends Factory

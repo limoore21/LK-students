@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\AchievementCategory;
-use App\Models\AchievementLevel;
-use App\Models\StudentAchievement;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\StudentAchievement;
 use App\Models\User;
 use Database\Seeders\AchievementCategorySeeder;
 use Database\Seeders\AchievementLevelSeeder;

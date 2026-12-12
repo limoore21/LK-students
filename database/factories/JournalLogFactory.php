@@ -2,13 +2,13 @@
 
 namespace Database\Factories;
 
-use App\Models\JournalLog;
-use App\Models\JournalRecord;
+use App\Models\EducationalProcess\JournalLog;
+use App\Models\EducationalProcess\JournalRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\JournalLog>
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\EducationalProcess\JournalLog>
  */
 class JournalLogFactory extends Factory
 {

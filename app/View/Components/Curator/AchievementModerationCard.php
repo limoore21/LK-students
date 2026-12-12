@@ -2,7 +2,7 @@
 
 namespace App\View\Components\Curator;
 
-use App\Models\StudentAchievement;
+use App\Models\Achievements\StudentAchievement;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\Component;
 use Illuminate\View\View;

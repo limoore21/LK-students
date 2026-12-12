@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDocumentRequest;
-use App\Models\Document;
+use App\Models\Documents\Document;
 use App\Models\Status;
 use App\Services\Journal\AccessService;
 use App\Services\Journal\DocumentService;

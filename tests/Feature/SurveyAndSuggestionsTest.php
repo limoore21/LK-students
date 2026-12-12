@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Group;
 use App\Models\SurveyAndSuggestions\AppealCategory;
 use App\Models\User;
 use Database\Seeders\SurveyAndSuggestions\AppealCategorySeeder;
@@ -25,7 +24,7 @@ class SurveyAndSuggestionsTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_redirect(): void 
+    public function test_redirect(): void
     {
         $response = $this->get(route('appeals.index'));
 
@@ -35,7 +34,7 @@ class SurveyAndSuggestionsTest extends TestCase
     /**
      * Summary of test_create_appeal_suggestion
      * @return void
-     * 
+     *
      * Тест на проверку рабоспособности добавления ПРЕДЛОЖЕНИЯ в базу данных
      */
     public function test_create_appeal_suggestion(): void {
@@ -63,13 +62,13 @@ class SurveyAndSuggestionsTest extends TestCase
 
         // Проверка что данные записались в базу данных
         $this->assertDatabaseHas('appeal_suggestions', $payload);
-        
+
     }
 
     /**
      * Summary of test_create_appeal_survey
      * @return void
-     * 
+     *
      * Тест на проверку рабоспособности добавления ПРЕДЛОЖЕНИЯ в базу данных
      */
     public function test_create_appeal_survey(): void {
@@ -102,7 +101,7 @@ class SurveyAndSuggestionsTest extends TestCase
         // Проверка что данные записались в базу данных
         $this->assertDatabaseHas('appeal_surveys', [
             ...Arr::except($payload, ['variations']),
-        ]);        
+        ]);
 
     }
 }
