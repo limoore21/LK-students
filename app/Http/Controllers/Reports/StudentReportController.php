@@ -7,163 +7,111 @@ use App\Models\Reports\ReportDocumentType;
 use App\Models\Reports\ReportSubmission;
 use App\Models\Reports\ReportAttachment;
 use App\Models\Reports\ReportApproval;
+use App\Models\Reports\ReportSubmissionLog;
+use App\Models\Reports\ReportNotification;
+use App\Models\StudentProfile;
+use App\Models\Group;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class StudentReportController extends Controller
 {
     public function index()
-{
-    $reports = \App\Models\ReportSubmission::where('user_id', auth()->id())
-        ->with('reportType')
-        ->latest()
-        ->get();
+    {
+        $reports = ReportSubmission::where('user_id', auth()->id())
+            ->with('reportType')
+            ->latest()
+            ->get();
 
-    return view('student.reports.index', compact('reports'));
-}
+        return view('student.reports.index', compact('reports'));
+    }
 
     public function create()
-    {
-        $reportTypes = ReportDocumentType::where('is_active', true)->get();
-        return view('student.reports.create', compact('reportTypes'));
-    }
+{
+    $reportTypes = ReportDocumentType::all();
+    return view('student.reports.create', compact('reportTypes'));
+}
 
     public function store(Request $request)
-    {
-        // Валидация
-        $validated = $request->validate([
-            'report_type_id' => 'required|exists:report_document_types,id',
-            'subject' => 'required|string|max:500',
-            'body' => 'required|string',
-            'desired_date' => 'nullable|date|after_or_equal:today',
-            'addressee_type' => 'nullable|in:curator,commander',
-            'attachments.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png,docx|max:5120',
-        ]);
+{
+    $validated = $request->validate([
+        'report_type_id' => 'required|exists:report_document_types,id',
+        'subject' => 'required|string|max:500',
+        'body' => 'required|string',
+        'desired_date' => 'nullable|date',
+    ]);
 
-        // Генерация регистрационного номера
-        $date = now()->format('Ymd');
-        $count = ReportSubmission::whereDate('created_at', today())->count() + 1;
-        $registrationNumber = "REP-{$date}-" . str_pad($count, 3, '0', STR_PAD_LEFT);
+    $user = auth()->user();
 
-        // Создание рапорта
-        $report = ReportSubmission::create([
-            'registration_number' => $registrationNumber,
-            'user_id' => auth()->id(),
-            'report_type_id' => $validated['report_type_id'],
-            'status' => 'sent',
-            'subject' => $validated['subject'],
-            'body' => $validated['body'],
-            'desired_date' => $validated['desired_date'] ?? null,
-            'addressee_type' => $validated['addressee_type'] ?? null,
-            'current_attempt' => 1,
-        ]);
+    // Находим группу и куратора
+    $profile = StudentProfile::where('user_id', $user->id)->first();
+    if (!$profile || !$profile->group_id) {
+        return back()->with('error', 'Профиль не заполнен или группа не назначена.');
+    }
 
-        // Обработка вложений
-        if (!empty($validated['attachments'])) {
-            foreach ($validated['attachments'] as $file) {
-                $path = $file->store('reports/' . $report->id, 'public');
-                ReportAttachment::create([
-                    'report_id' => $report->id,
-                    'file_path' => $path,
-                    'file_name' => $file->getClientOriginalName(),
-                    'file_type' => $file->getMimeType(),
-                    'file_size' => $file->getSize(),
-                ]);
-            }
-        }
+    $group = Group::find($profile->group_id);
+    if (!$group || !$group->curator_id) {
+        return back()->with('error', 'У вашей группы не назначен куратор.');
+    }
 
-       // Создание записей согласования
-$reportType = ReportDocumentType::find($validated['report_type_id']);
-$user = auth()->user();
+    // Генерация номера рапорта
+    $today = now()->format('Ymd');
+    $count = ReportSubmission::whereDate('created_at', today())->count() + 1;
+    $regNumber = 'REP-' . $today . '-' . str_pad($count, 3, '0', STR_PAD_LEFT);
 
-// Получаем профиль курсанта напрямую из таблицы
-$profile = \App\Models\StudentProfile::where('user_id', $user->id)->first();
+    // Создаём рапорт
+    $report = ReportSubmission::create([
+        'user_id' => $user->id,
+        'report_type_id' => $validated['report_type_id'],
+        'registration_number' => $regNumber,
+        'subject' => $validated['subject'],
+        'body' => $validated['body'],
+        'desired_date' => $validated['desired_date'] ?? null,
+        'status' => 'pending_approval',
+        'current_attempt' => 1,
+    ]);
 
-// Проверяем, что профиль и группа существуют
-if (!$profile || !$profile->group_id) {
-    $report->delete();
-    return back()->with('error', 'Ваш профиль не заполнен. Обратитесь к куратору для назначения группы.');
+    // СОЗДАЁМ СОГЛАСОВАНИЕ ДЛЯ КУРАТОРА АВТОМАТИЧЕСКИ
+    ReportApproval::create([
+        'report_id' => $report->id,
+        'approver_id' => $group->curator_id,
+        'approver_role' => 'curator',
+        'attempt' => 1,
+        'status' => 'pending',
+    ]);
+
+    // Лог
+    ReportSubmissionLog::create([
+        'report_id' => $report->id,
+        'actor_id' => $user->id,
+        'action_type' => 'created',
+        'new_status' => 'pending_approval',
+        'comment' => 'Рапорт подан',
+    ]);
+
+    return redirect()->route('student.reports.index')
+        ->with('success', 'Рапорт отправлен на согласование куратору');
 }
-
-// Получаем группу напрямую из таблицы
-$group = \App\Models\Group::find($profile->group_id);
-
-if (!$group) {
-    $report->delete();
-    return back()->with('error', 'Учебная группа не найдена. Обратитесь к куратору.');
-}
-
-// Получаем роту через company_id из группы
-$company = \Illuminate\Support\Facades\DB::table('companies')
-    ->where('id', $group->company_id)
-    ->first();
-
-if ($reportType->is_explanatory) {
-    // Объяснительная — один адресат
-    if ($validated['addressee_type'] === 'curator') {
-        $approverId = $group->curator_id;
-    } else {
-        $approverId = $company ? $company->commander_id : null;
-    }
-            ReportApproval::create([
-                'report_id' => $report->id,
-                'approver_id' => $approverId,
-                'approver_role' => $validated['addressee_type'],
-                'attempt' => 1,
-                'status' => 'pending',
-            ]);
-        } else {
-    // Обычный рапорт — два адресата
-    if ($group->curator_id) {
-        ReportApproval::create([
-            'report_id' => $report->id,
-            'approver_id' => $group->curator_id,
-            'approver_role' => 'curator',
-            'attempt' => 1,
-            'status' => 'pending',
-        ]);
-    }
-
-    if ($company && $company->commander_id) {
-        ReportApproval::create([
-            'report_id' => $report->id,
-            'approver_id' => $company->commander_id,  // ← ИСПРАВЛЕНО
-            'approver_role' => 'commander',
-            'attempt' => 1,
-            'status' => 'pending',
-        ]);
-    }
-}
-
-        // Обновляем статус
-        $report->update(['status' => 'pending_approval']);
-
-        return redirect()->route('student.reports.index')
-            ->with('success', 'Рапорт успешно отправлен');
-    }
 
     public function show($id)
-{
-    $report = \App\Models\ReportSubmission::where('id', $id)
-        ->where('user_id', auth()->id())
-        ->with(['reportType', 'attachments', 'approvals', 'logs'])
-        ->firstOrFail();
-
-    return view('student.reports.show', compact('report'));
-}
-
-    public function archive(Request $request)
     {
-        $query = auth()->user()->reportSubmissions();
+        $report = ReportSubmission::where('id', $id)
+            ->where('user_id', auth()->id())
+            ->with(['reportType', 'attachments', 'approvals', 'logs'])
+            ->firstOrFail();
 
-        if ($request->filled('type')) {
-            $query->where('report_type_id', $request->type);
-        }
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
+        return view('student.reports.show', compact('report'));
+    }
 
-        $reports = $query->latest()->paginate(15);
-        $reportTypes = ReportDocumentType::where('is_active', true)->get();
+    public function archive()
+    {
+        $reports = ReportSubmission::where('user_id', auth()->id())
+            ->where('status', 'approved')
+            ->with('reportType')
+            ->latest()
+            ->get();
 
-        return view('student.reports.archive', compact('reports', 'reportTypes'));
+        return view('student.reports.archive', compact('reports'));
     }
 }

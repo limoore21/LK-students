@@ -1,29 +1,30 @@
 <?php
+
 namespace App\Models\Reports;
+
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReportResolution extends Model
 {
     protected $table = 'report_resolutions';
-    public $timestamps = false;
-
+    
     protected $fillable = [
-        'report_id', 'attempt', 'resolution_type',
-        'resolution_text', 'resolution_file_path', 'resolved_by'
+        'report_id', 'resolved_by', 'resolution_type',
+        'comment', 'resolved_at',
     ];
 
     protected $casts = [
-        'attempt' => 'integer',
-        'created_at' => 'datetime',
+        'resolved_at' => 'datetime',
     ];
 
     public function report(): BelongsTo
     {
-        return $this->belongsTo(ReportSubmission::class, 'report_id');
+        return $this->belongsTo(ReportSubmission::class);
     }
 
-    public function resolvedBy(): BelongsTo
+    public function resolver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');
     }

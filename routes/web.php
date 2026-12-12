@@ -115,7 +115,6 @@ Route::middleware(['auth', 'role:user'])->prefix('student/reports')->group(funct
     Route::get('/archive', [StudentReportController::class, 'archive'])->name('student.reports.archive');
 });
 
-// Куратор
 Route::middleware(['auth', 'role:curator'])->prefix('curator/reports')->group(function () {
     Route::get('/', [CuratorReportController::class, 'index'])->name('curator.reports.index');
     Route::get('/{id}', [CuratorReportController::class, 'show'])->name('curator.reports.show');

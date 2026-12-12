@@ -1,21 +1,23 @@
 <?php
+
 namespace App\Models\Reports;
+
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReportNotification extends Model
 {
     protected $table = 'report_notifications';
-    public $timestamps = false;
-
+    
     protected $fillable = [
         'user_id', 'report_id', 'title', 'message',
-        'notification_type', 'is_read'
+        'notification_type', 'is_read', 'read_at',
     ];
 
     protected $casts = [
         'is_read' => 'boolean',
-        'created_at' => 'datetime',
+        'read_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -25,11 +27,6 @@ class ReportNotification extends Model
 
     public function report(): BelongsTo
     {
-        return $this->belongsTo(ReportSubmission::class, 'report_id');
-    }
-
-    public function scopeUnread($query)
-    {
-        return $query->where('is_read', false);
+        return $this->belongsTo(ReportSubmission::class);
     }
 }

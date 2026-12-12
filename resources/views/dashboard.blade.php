@@ -99,9 +99,29 @@
                     </a>
 
                     <!-- Карточка для модуля рапартов -->
-                    <a href="{{ route('student.reports.index') }}" class="block p-6 bg-purple-50 rounded-lg hover:shadow-md transition">
-                        <h3 class="font-semibold text-lg">Рапорты</h3>
-                        <p class="text-sm text-gray-600">Подача рапортов и отслеживание статуса согласования</p>
+                    <a href="
+                        @if(auth()->user()->role === 'curator')
+                            {{ route('curator.reports.index') }}
+                        @elseif(auth()->user()->role === 'commander')
+                            {{ route('commander.reports.index') }}
+                        @elseif(auth()->user()->role === 'study_office')
+                            {{ route('study_office.reports.index') }}
+                        @else
+                            {{ route('student.reports.index') }}
+                        @endif
+                    " class="block p-6 bg-purple-50 rounded-lg border border-purple-200 hover:bg-purple-100 transition">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">Рапорты</h3>
+                        <p class="text-sm text-gray-600">
+                            @if(auth()->user()->role === 'curator')
+                                Согласование рапортов курсантов
+                            @elseif(auth()->user()->role === 'commander')
+                                Утверждение рапортов роты
+                            @elseif(auth()->user()->role === 'study_office')
+                                Финальное согласование рапортов
+                            @else
+                                Подача рапортов и отслеживание статуса согласования
+                            @endif
+                        </p>
                     </a>
 
 

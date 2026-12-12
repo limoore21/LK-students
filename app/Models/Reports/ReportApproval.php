@@ -1,30 +1,28 @@
 <?php
+
 namespace App\Models\Reports;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReportApproval extends Model
 {
     protected $table = 'report_approvals';
+    
+    public $timestamps = false;  // ← ДОБАВИТЬ, т.к. в таблице нет created_at/updated_at
 
     protected $fillable = [
-        'report_id', 'approver_id', 'approver_role', 'attempt',
-        'status', 'comment', 'decided_at'
+        'report_id', 'approver_id', 'approver_role', 'attempt', 'status', 'comment', 'decided_at',
     ];
 
-    protected $casts = [
-        'attempt' => 'integer',
-        'decided_at' => 'datetime',
-    ];
-
-    public function report(): BelongsTo
+    public function report()
     {
-        return $this->belongsTo(ReportSubmission::class, 'report_id');
+        return $this->belongsTo(ReportSubmission::class);
     }
 
-    public function approver(): BelongsTo
+    public function approver()
     {
-        return $this->belongsTo(User::class, 'approver_id');
+        return $this->belongsTo(\App\Models\User::class, 'approver_id');
     }
 }
