@@ -100,10 +100,10 @@ Route::middleware(['web'])->group(function () {
 });
 
 
-use App\Http\Controllers\StudentReportController;
-use App\Http\Controllers\CuratorReportController;
-use App\Http\Controllers\CommanderReportController;
-use App\Http\Controllers\StudyOfficeReportController;
+use App\Http\Controllers\Reports\CuratorReportController;
+use App\Http\Controllers\Reports\CommanderReportController;
+use App\Http\Controllers\Reports\StudyOfficeReportController;
+use App\Http\Controllers\Reports\StudentReportController;
 use App\Http\Controllers\NotificationController;
 
 // Курсант

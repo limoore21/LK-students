@@ -1,7 +1,6 @@
 <?php
 
-namespace Database\Seeders;
-
+namespace Database\Seeders\Reports;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 

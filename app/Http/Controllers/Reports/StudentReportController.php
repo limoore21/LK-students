@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Reports;
 
-use App\Models\ReportDocumentType;
-use App\Models\ReportSubmission;
-use App\Models\ReportAttachment;
-use App\Models\ReportApproval;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
+use App\Models\Reports\ReportDocumentType;
+use App\Models\Reports\ReportSubmission;
+use App\Models\Reports\ReportAttachment;
+use App\Models\Reports\ReportApproval;
 
 class StudentReportController extends Controller
 {
