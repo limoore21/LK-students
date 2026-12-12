@@ -1,0 +1,65 @@
+name: Laravel 13 Project Containersation
+
+services:
+    web:
+        build: .
+        # ports:
+            # - "8000:8000"
+        # environment:
+            # APP_NAME: LK-Students
+            # APP_ENV: production
+            # APP_DEBUG: true
+            # # Не хардкодим секретный ключ.
+            # # Вместо этого создайте переменную окружения
+            # # APP_KEY значением которой вы можете взять прямо из вашего .env
+            # # Плюсом можно прокинуть значение в Github Secrets
+            # APP_KEY: ${APP_KEY}
+            # DB_CONNECTION: mysql
+            # DB_HOST: db
+            # DB_PORT: 3306
+            # DB_DATABASE: lk_students
+            # DB_USERNAME: root
+            # # Тоже секрет.
+            # DB_PASSWORD: ${DB_PASSWORD}
+        env_file:
+            - .env
+        volumes:
+            - public_assets:/var/www/html/public
+            - storage_data:/var/www/html/storage
+        depends_on:
+            db:
+                condition: service_healthy
+    nginx:
+        image: nginx:1.27-alpine
+        restart: unless-stopped
+        ports:
+            - "80:80"
+        volumes:
+            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+            - public_assets:/var/www/html/public:ro
+        depends_on:
+            - web
+    db:
+        image: mariadb:11.4
+        restart: unless-stopped
+        ports:
+            - "3307:3306"
+        env_file:
+            - .env
+            - .env.database
+        # environment:
+            # MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+
+            # MYSQL_DATABASE: lk_students
+        volumes:
+            - mariadbdata:/var/lib/mysql
+        healthcheck:
+            test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+volumes:
+    mariadbdata:
+    public_assets:
+    storage_data:

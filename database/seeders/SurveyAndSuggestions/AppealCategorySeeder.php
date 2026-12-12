@@ -27,6 +27,8 @@ class AppealCategorySeeder extends Seeder
             ['name' => 'Другое',                'sort_order' => 1000    ],
         ];
 
-        AppealCategory::insert($categoriesName);
+        foreach ($categoriesName as $category) {
+            AppealCategory::firstOrCreate($category);
+        }
     }
 }
