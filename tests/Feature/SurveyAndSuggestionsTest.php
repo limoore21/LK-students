@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Group;
 use App\Models\SurveyAndSuggestions\AppealCategory;
+use App\Models\SurveyAndSuggestions\AppealSurvey;
 use App\Models\User;
 use Database\Seeders\SurveyAndSuggestions\AppealCategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -104,5 +105,15 @@ class SurveyAndSuggestionsTest extends TestCase
             ...Arr::except($payload, ['variations']),
         ]);        
 
+    }
+
+    public function check_filter_in_surveys(): void {
+        $user = User::factory()->create(['role'=> 'user']);
+        
+        $surveys = AppealSurvey::factory()->count(10)->create();
+    }
+
+    public function check_filter_in_suggestions(): void {
+        
     }
 }
