@@ -131,6 +131,23 @@ class JournalController extends Controller
                 ->keyBy(fn (DaySignature $s) => $s->date->toDateString())
             : collect();
 
+        // Дни недели, закрытые для правки отметок (у старшины — все, кроме сегодняшнего)
+        $lockedDays = [];
+
+        if ($selectedGroupId !== null) {
+            foreach ($days as $day) {
+                $reason = $this->journalService->editLockReason(
+                    $request->user(),
+                    (int) $selectedGroupId,
+                    $day->toDateString(),
+                );
+
+                if ($reason !== null) {
+                    $lockedDays[$day->toDateString()] = $reason;
+                }
+            }
+        }
+
         return view('journal.index', [
             'weekStart' => $weekStart,
             'weekEnd' => $weekEnd,
@@ -142,6 +159,7 @@ class JournalController extends Controller
             'recordsMap' => $recordsMap,
             'lessonCounts' => $lessonCounts,
             'signatures' => $signatures,
+            'lockedDays' => $lockedDays,
             'cadetTotals' => $cadetTotals,
             'weeklySummary' => $weeklySummary,
             'logs' => $logs,
@@ -152,6 +170,13 @@ class JournalController extends Controller
     {
         $data = $request->validated();
         Gate::authorize('editJournal', Group::findOrFail((int) $data['group_id']));
+
+        // Блокировка правки: старшина — только сегодня и до подписи командира
+        $this->journalService->assertDayEditable(
+            $request->user(),
+            (int) $data['group_id'],
+            $data['date'],
+        );
 
         $this->journalService->setAttendance(
             actor: $request->user(),

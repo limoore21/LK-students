@@ -23,6 +23,12 @@
                 </div>
             @endif
 
+            @if ($errors->any())
+                <div class="p-3 bg-red-100 text-red-800 rounded-lg text-sm">
+                    {{ $errors->first() }}
+                </div>
+            @endif
+
             <div class="bg-white p-4 rounded-lg shadow">
                 <form method="GET" action="{{ route('journal.index') }}" class="flex flex-wrap gap-4 items-end">
                     <div>
@@ -98,6 +104,12 @@
                     Неделя: {{ $weekStart->format('d.m.Y') }} — {{ $weekEnd->format('d.m.Y') }}
                 </div>
 
+                @if ($lockedDays)
+                    <div class="text-xs text-gray-500 mb-3">
+                        Закрытые клетки не редактируются: старшина может менять отметки только в день занятия и до подписи командира.
+                    </div>
+                @endif
+
                 @if ($cadets->isEmpty())
                     <p class="text-gray-500 text-sm">В выбранной группе пока нет курсантов.</p>
                 @else
@@ -138,7 +150,10 @@
                                     <td class="border border-gray-400 px-2 py-1 font-medium whitespace-nowrap">{{ $cadet->name }}</td>
 
                                     @foreach ($days as $day)
-                                        @php $dateStr = $day->toDateString(); @endphp
+                                        @php
+                                            $dateStr = $day->toDateString();
+                                            $lockReason = $lockedDays[$dateStr] ?? null;
+                                        @endphp
                                         @for ($lesson = 1; $lesson <= $lessonCounts[$day->toDateString()]; $lesson++)
                                             @php
                                                 $record = $recordsMap->get("{$cadet->id}_{$dateStr}_{$lesson}");
@@ -154,6 +169,8 @@
                                                     <select
                                                         name="status_id"
                                                         onchange="this.form.submit()"
+                                                        @disabled($lockReason !== null)
+                                                        title="{{ $lockReason }}"
                                                         class="w-full border-0 bg-transparent bg-none appearance-none text-center text-xs py-1 px-0 focus:ring-0 cursor-pointer"
                                                     >
                                                         <option value=""></option>
