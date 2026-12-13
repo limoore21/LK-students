@@ -29,4 +29,9 @@ class Group extends Model
     {
         return $this->belongsTo(User::class, 'curator_id');
     }
+
+    public function studentProfiles(): HasMany
+    {
+        return $this->hasMany(StudentProfile::class, 'group_id');
+    }
 }
