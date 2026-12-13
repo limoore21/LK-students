@@ -147,7 +147,7 @@
                             @foreach ($cadets as $index => $cadet)
                                 <tr class="hover:bg-gray-50">
                                     <td class="border border-gray-400 px-2 py-1 text-center">{{ $index + 1 }}</td>
-                                    <td class="border border-gray-400 px-2 py-1 font-medium whitespace-nowrap">{{ $cadet->name }}</td>
+                                    <td class="border border-gray-400 px-2 py-1 font-medium whitespace-nowrap {{ ($cadetTotals[$cadet->id]['unexcused'] ?? 0) > 0 ? 'bg-red-50' : '' }}">{{ $cadet->name }}</td>
 
                                     @foreach ($days as $day)
                                         @php
@@ -191,24 +191,43 @@
                                     <td class="border border-gray-400 px-2 py-1 text-center text-green-700">
                                         {{ $cadetTotals[$cadet->id]['excused'] ?? 0 }}
                                     </td>
-                                    <td class="border border-gray-400 px-2 py-1 text-center text-red-700 font-semibold">
+                                    <td class="border border-gray-400 px-2 py-1 text-center font-semibold {{ ($cadetTotals[$cadet->id]['unexcused'] ?? 0) > 0 ? 'bg-red-100 text-red-700' : 'text-gray-500' }}">
                                         {{ $cadetTotals[$cadet->id]['unexcused'] ?? 0 }}
                                     </td>
                                 </tr>
                             @endforeach
                         </tbody>
+                        <tfoot>
+                            <tr class="bg-gray-50">
+                                <td colspan="2" class="border border-gray-400 px-2 py-1 text-left font-semibold">Итого за день</td>
+                                @foreach ($days as $day)
+                                    @php $dayTotals = $dailySummary[$day->toDateString()] ?? ['total' => 0, 'excused' => 0, 'unexcused' => 0]; @endphp
+                                    <td colspan="{{ $lessonCounts[$day->toDateString()] }}" class="border border-gray-400 px-1 py-1 text-center {{ $dayTotals['unexcused'] > 0 ? 'bg-red-100 text-red-700' : ($dayTotals['excused'] > 0 ? 'bg-green-50 text-green-700' : 'text-gray-500') }}">
+                                        <span class="font-semibold">{{ $dayTotals['total'] }}</span>
+                                        @if ($dayTotals['total'] > 0)
+                                            <span class="block text-[10px] font-normal">уваж. {{ $dayTotals['excused'] }}, неуваж. {{ $dayTotals['unexcused'] }}</span>
+                                        @endif
+                                    </td>
+                                @endforeach
+                                <td class="border border-gray-400 px-2 py-1 text-center font-semibold">{{ $weekTotals['total'] }}</td>
+                                <td class="border border-gray-400 px-2 py-1 text-center font-semibold text-green-700">{{ $weekTotals['excused'] }}</td>
+                                <td class="border border-gray-400 px-2 py-1 text-center font-semibold {{ $weekTotals['unexcused'] > 0 ? 'bg-red-100 text-red-700' : 'text-gray-500' }}">{{ $weekTotals['unexcused'] }}</td>
+                            </tr>
+                        </tfoot>
                     </table>
                 @endif
             </div>
 
                         <div class="bg-white p-4 rounded-lg shadow text-sm">
                 <h3 class="font-semibold mb-2">ИТОГИ ЗА НЕДЕЛЮ</h3>
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                     <div>Наряд (Н): <strong>{{ $weeklySummary['Н'] }}</strong></div>
                     <div>Болезнь (Б): <strong>{{ $weeklySummary['Б'] }}</strong></div>
                     <div>Рапорт (Р): <strong>{{ $weeklySummary['Р'] }}</strong></div>
                     <div>Прогул (П): <strong class="text-red-600">{{ $weeklySummary['П'] }}</strong></div>
-                    <div>Всего уваж.: <strong class="text-green-700">{{ $weeklySummary['excused'] }}</strong></div>
+                    <div>Всего отметок: <strong>{{ $weekTotals['total'] }}</strong></div>
+                    <div>Всего уваж.: <strong class="text-green-700">{{ $weekTotals['excused'] }}</strong></div>
+                    <div>Всего неуваж.: <strong class="text-red-600">{{ $weekTotals['unexcused'] }}</strong></div>
                 </div>
             </div>
 

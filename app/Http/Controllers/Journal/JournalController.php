@@ -97,14 +97,38 @@ class JournalController extends Controller
             ];
         }
 
+        // Итоги считаем только по выбранной группе
+        $summaryRecords = $selectedGroupId === null ? collect() : $records;
+
+        // Сводка по дням: сколько отметок, уважительных и неуважительных за каждый день
+        $dailySummary = [];
+
+        foreach ($days as $day) {
+            $dayRecords = $summaryRecords->filter(
+                fn (JournalRecord $r) => $r->date->toDateString() === $day->toDateString()
+            );
+
+            $dailySummary[$day->toDateString()] = [
+                'total' => $dayRecords->count(),
+                'excused' => $dayRecords->filter(fn ($r) => $r->status?->is_excused === true)->count(),
+                'unexcused' => $dayRecords->filter(fn ($r) => $r->status?->is_excused === false)->count(),
+            ];
+        }
+
+        // Сводка за всю неделю
+        $weekTotals = [
+            'total' => $summaryRecords->count(),
+            'excused' => $summaryRecords->filter(fn ($r) => $r->status?->is_excused === true)->count(),
+            'unexcused' => $summaryRecords->filter(fn ($r) => $r->status?->is_excused === false)->count(),
+        ];
+
         // Общие итоги за неделю по кодам статусов
-                // Общие итоги за неделю по кодам статусов
         $weeklySummary = [
-            'Н' => $records->filter(fn ($r) => $r->status?->code === 'Н')->count(),
-            'Б' => $records->filter(fn ($r) => $r->status?->code === 'Б')->count(),
-            'Р' => $records->filter(fn ($r) => $r->status?->code === 'Р')->count(),
-            'П' => $records->filter(fn ($r) => $r->status?->code === 'П')->count(),
-            'excused' => $records->filter(fn ($r) => $r->status?->is_excused === true)->count(),
+            'Н' => $summaryRecords->filter(fn ($r) => $r->status?->code === 'Н')->count(),
+            'Б' => $summaryRecords->filter(fn ($r) => $r->status?->code === 'Б')->count(),
+            'Р' => $summaryRecords->filter(fn ($r) => $r->status?->code === 'Р')->count(),
+            'П' => $summaryRecords->filter(fn ($r) => $r->status?->code === 'П')->count(),
+            'excused' => $weekTotals['excused'],
         ];
 
         // История изменений: только выбранная группа и только за неделю.
@@ -161,6 +185,8 @@ class JournalController extends Controller
             'signatures' => $signatures,
             'lockedDays' => $lockedDays,
             'cadetTotals' => $cadetTotals,
+            'dailySummary' => $dailySummary,
+            'weekTotals' => $weekTotals,
             'weeklySummary' => $weeklySummary,
             'logs' => $logs,
         ]);
