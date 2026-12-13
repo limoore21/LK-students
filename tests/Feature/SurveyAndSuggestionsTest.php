@@ -12,6 +12,7 @@ use App\Models\SurveyAndSuggestions\AppealSurveyVariation;
 use App\Models\User;
 use Database\Seeders\SurveyAndSuggestions\AppealCategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -43,8 +44,8 @@ class SurveyAndSuggestionsTest extends TestCase
         $survey = $this->survey();
         $this->get(route('appeals.index'))->assertRedirect(route('login'));
         $this->get(route('appeals.create'))->assertRedirect(route('login'));
-        $this->post(route('appeals.suggestions.create'), $this->payload('suggestion'))->assertRedirect(route('login'));
-        $this->post(route('appeals.surveys.create'), $this->payload('survey'))->assertRedirect(route('login'));
+        $this->createAppeal('suggestion')->assertRedirect(route('login'));
+        $this->createAppeal('survey')->assertRedirect(route('login'));
         $this->vote($survey, $this->variation($survey)->id)->assertRedirect(route('login'));
         $this->assertDatabaseCount('appeal_survey_answers', 0);
         $this->actingAs($this->user())->get(route('appeals.index'))
@@ -59,8 +60,8 @@ class SurveyAndSuggestionsTest extends TestCase
     public function test_create_appeal_suggestion(): void
     {
         $user = $this->user();
-        $payload = $this->payload('suggestion', ['user_id' => $this->user('curator')->id]);
-        $this->actingAs($user)->post(route('appeals.suggestions.create'), $payload)->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
+        $payload = $this->payload('suggestion', ['user_id' => 999999]);
+        $this->actingAs($user)->createAppeal('suggestion', $payload)->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
         $this->assertDatabaseHas('appeal_suggestions', [
             'user_id' => $user->id, 'title' => $payload['title'], 'content' => $payload['content'],
             'appeal_category_id' => $this->category->id, 'status' => 'open', 'is_anonymously' => false,
@@ -69,7 +70,7 @@ class SurveyAndSuggestionsTest extends TestCase
         $other = $this->group('Чужая группа');
         StudentProfile::create(['user_id' => $user->id, 'group_id' => $group->id]);
         $payload = $this->payload('suggestion', ['group_id' => $other->id, 'is_anonymously' => true]);
-        $this->post(route('appeals.suggestions.create'), $payload)->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
+        $this->createAppeal('suggestion', $payload)->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
         $this->assertDatabaseHas('appeal_suggestions', ['user_id' => $user->id, 'group_id' => $group->id, 'is_anonymously' => true]);
     }
 
@@ -78,12 +79,11 @@ class SurveyAndSuggestionsTest extends TestCase
     public function test_authenticated_roles_can_create_suggestions(string $role): void
     {
         $user = $this->user($role);
-        $this->actingAs($user)->post(route('appeals.suggestions.create'), $this->payload('suggestion'))
-            ->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
+        $this->actingAs($user)->createAppeal('suggestion')->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
         $this->assertDatabaseHas('appeal_suggestions', ['user_id' => $user->id, 'status' => 'open']);
     }
 
-    /** Возвращает все роли, которым доступно создание предложений. */
+    /** Возвращает роли отдельными наборами, чтобы PHPUnit проверял каждую независимо. */
     public static function suggestionRoles(): array
     {
         $roles = ['user', 'sergeant', 'curator', 'teacher', 'admin', 'study_office', 'dispatcher', 'commander'];
@@ -91,22 +91,20 @@ class SurveyAndSuggestionsTest extends TestCase
         return array_combine($roles, array_map(fn ($role) => [$role], $roles));
     }
 
-    /** Проверяет создание опроса с вариантами, сроком и без срока. */
+    /** Проверяет создание опроса, автора из сессии, варианты и срок. */
     public function test_create_appeal_survey(): void
     {
         $curator = $this->user('curator');
-        $payload = $this->payload('survey', ['user_id' => $this->user()->id]);
-        $this->actingAs($curator)->post(route('appeals.surveys.create'), $payload)->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
+        $payload = $this->payload('survey', ['user_id' => 999999]);
+        $this->actingAs($curator)->createAppeal('survey', $payload)->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
         $survey = AppealSurvey::sole();
         $this->assertSame($curator->id, $survey->user_id);
         $this->assertSame($this->category->id, $survey->appeal_category_id);
         $this->assertSame($payload['expired_at'], $survey->expired_at->format('Y-m-d H:i:s'));
         $this->assertSame($payload['variations'], $survey->variations->pluck('content')->all());
         $variants = ['A', 'B', 'C', 'D', 'E', 'F'];
-        $this->post(route('appeals.surveys.create'), $this->payload('survey', ['expired_at' => null, 'variations' => $variants]))
-            ->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
+        $this->createAppeal('survey', ['expired_at' => null, 'variations' => $variants])->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
         $survey = AppealSurvey::whereNull('expired_at')->sole();
-        $this->assertNull($survey->expired_at);
         $this->assertSame($variants, $survey->variations->pluck('content')->all());
     }
 
@@ -118,7 +116,7 @@ class SurveyAndSuggestionsTest extends TestCase
         foreach ($roles as $role => $allowed) {
             $user = $this->user($role);
             $form = $this->actingAs($user)->get(route('appeals.create'))->assertOk();
-            $response = $this->post(route('appeals.surveys.create'), $this->payload('survey'));
+            $response = $this->createAppeal('survey');
             if ($allowed) {
                 $form->assertSee('id="form-poll"', false);
                 $response->assertRedirect(route('appeals.index'))->assertSessionHasNoErrors();
@@ -135,17 +133,14 @@ class SurveyAndSuggestionsTest extends TestCase
     #[DataProvider('invalidAppeals')]
     public function test_creation_validation(string $type, array $overrides, array $errors): void
     {
-        $survey = $type === 'survey';
-        $payload = $this->payload($type, $overrides);
-        $this->actingAs($this->user($survey ? 'curator' : 'user'))->from(route('appeals.create'))
-            ->post(route($survey ? 'appeals.surveys.create' : 'appeals.suggestions.create'), $payload)
-            ->assertRedirect(route('appeals.create'))->assertSessionHasErrors($errors);
+        $isSurvey = $type === 'survey';
+        $this->actingAs($this->user($isSurvey ? 'curator' : 'user'))->createAppeal($type, $overrides)->assertRedirect(route('appeals.create'))->assertSessionHasErrors($errors);
         $this->assertDatabaseCount('appeal_suggestions', 0);
         $this->assertDatabaseCount('appeal_surveys', 0);
         $this->assertDatabaseCount('appeal_survey_variations', 0);
     }
 
-    /** Возвращает некорректные данные предложений и опросов для проверки валидации. */
+    /** Возвращает независимые наборы некорректных данных предложений и опросов. */
     public static function invalidAppeals(): array
     {
         return [
@@ -230,26 +225,21 @@ class SurveyAndSuggestionsTest extends TestCase
         $this->actingAs($user)->get($url)->assertOk()->assertViewHas('showResults', false);
         $this->vote($survey, (string) $first->id)->assertRedirect($url)->assertSessionHasNoErrors();
         $this->assertDatabaseHas('appeal_survey_answers', ['user_id' => $user->id, 'answer_survey_variant_id' => $first->id]);
-        $response = $this->get($url)->assertOk()->assertViewHas('showResults', true)->assertViewHas('totalVotes', 1)->assertViewHas('userVotedId', $first->id);
-        $variants = $response->viewData('variations');
-        $this->assertTrue($variants->firstWhere('id', $first->id)['is_my_choice']);
-        $this->assertFalse($variants->firstWhere('id', $second->id)['is_my_choice']);
+        $variants = $this->surveyResults($survey, 1, $first->id);
+        $this->assertSame([$first->id => true, $second->id => false, $third->id => false], $variants->pluck('is_my_choice', 'id')->all());
         $this->actingAs($this->user('curator'));
         $this->vote($survey, $first->id)->assertRedirect($url)->assertSessionHasNoErrors();
         AppealSurveyAnswer::factory()->for($second, 'variation')->for($this->user('teacher'), 'user')->create();
         $other = $this->survey(['expired_at' => null]);
         $this->actingAs($user)->vote($other, $this->variation($other)->id)->assertRedirect(route('appeals.surveys.show', $other->id))->assertSessionHasNoErrors();
         $this->assertSame(1, $other->answers()->count());
-        $response = $this->get($url)->assertOk()->assertViewHas('totalVotes', 3);
-        $variants = $response->viewData('variations');
+        $variants = $this->surveyResults($survey, 3, $first->id);
         $this->assertSame([2, 1, 0], $variants->pluck('votes_count')->all());
-        $this->assertSame(67.0, $variants->firstWhere('id', $first->id)['percent']);
-        $this->assertSame(33.0, $variants->firstWhere('id', $second->id)['percent']);
-        $this->assertSame(0.0, $variants->firstWhere('id', $third->id)['percent']);
+        $this->assertSame([$first->id => 67.0, $second->id => 33.0, $third->id => 0.0], $variants->pluck('percent', 'id')->all());
         $expired = $this->survey(['expired_at' => now()->subMinute()]);
         $variant = $this->variation($expired);
         $url = route('appeals.surveys.show', $expired->id);
-        $this->get($url)->assertOk()->assertViewHas('showResults', true);
+        $this->surveyResults($expired, 0);
         $this->vote($expired, $variant->id)->assertRedirect($url)->assertSessionHas('error', 'Опрос уже завершён, голосование невозможно.');
         $this->assertSame(0, $expired->answers()->count());
     }
@@ -283,7 +273,7 @@ class SurveyAndSuggestionsTest extends TestCase
         $this->assertDatabaseCount('appeal_survey_answers', 0);
     }
 
-    /** Возвращает отсутствующий, несуществующий и чужой вариант ответа. */
+    /** Возвращает отдельные наборы для отсутствующего, несуществующего и чужого варианта. */
     public static function invalidVotes(): array
     {
         return ['missing' => [null], 'nonexistent' => [999999], 'foreign survey' => ['foreign']];
@@ -302,6 +292,14 @@ class SurveyAndSuggestionsTest extends TestCase
         $extra = $type === 'survey' ? ['expired_at' => now()->addDays(3)->format('Y-m-d H:i:s'), 'variations' => ['Первый вариант', 'Второй вариант']] : [];
 
         return array_replace($base + $extra, $overrides);
+    }
+
+    /** Отправляет создание обращения с формы и возвращает ответ. */
+    private function createAppeal(string $type, array $overrides = []): TestResponse
+    {
+        $route = ['suggestion' => 'appeals.suggestions.create', 'survey' => 'appeals.surveys.create'][$type];
+
+        return $this->from(route('appeals.create'))->post(route($route), $this->payload($type, $overrides));
     }
 
     /** Создаёт публичное предложение с предсказуемыми значениями фабрики. */
@@ -341,10 +339,16 @@ class SurveyAndSuggestionsTest extends TestCase
         return $this->get(route('appeals.index', $filters))->assertOk()->viewData($collection)->getCollection()->modelKeys();
     }
 
+    /** Проверяет раскрытие результатов и возвращает варианты для дальнейших утверждений. */
+    private function surveyResults(AppealSurvey $survey, int $total, ?int $voted = null): Collection
+    {
+        return $this->get(route('appeals.surveys.show', $survey->id))->assertOk()->assertViewHas('showResults', true)
+            ->assertViewHas('totalVotes', $total)->assertViewHas('userVotedId', $voted)->viewData('variations');
+    }
+
     /** Отправляет голос со страницы опроса, допуская отсутствие варианта. */
     private function vote(AppealSurvey $survey, int|string|null $variant): TestResponse
     {
-        return $this->from(route('appeals.surveys.show', $survey->id))
-            ->post(route('appeals.surveys.vote', $survey->id), $variant === null ? [] : ['answer_variant_id' => $variant]);
+        return $this->from(route('appeals.surveys.show', $survey->id))->post(route('appeals.surveys.vote', $survey->id), $variant === null ? [] : ['answer_variant_id' => $variant]);
     }
 }
