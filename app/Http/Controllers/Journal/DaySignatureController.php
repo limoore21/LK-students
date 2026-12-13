@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Journal;
 
+use App\Http\Controllers\Controller;
 use App\Models\Group;
 use App\Services\Journal\SignatureService;
 use Illuminate\Http\RedirectResponse;

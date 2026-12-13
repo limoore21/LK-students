@@ -1,14 +1,14 @@
 <?php
 
-namespace Database\Factories;
+namespace Database\Factories\Journal;
 
-use App\Models\Document;
-use App\Models\Status;
+use App\Models\Journal\Document;
+use App\Models\Journal\Status;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Document>
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Journal\Document>
  */
 class DocumentFactory extends Factory
 {

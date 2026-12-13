@@ -1,14 +1,14 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Journal;
 
-use App\Models\Document;
+use App\Models\Journal\Document;
 use App\Models\Group;
-use App\Models\JournalLog;
-use App\Models\JournalRecord;
-use App\Models\Status;
+use App\Models\Journal\JournalLog;
+use App\Models\Journal\JournalRecord;
+use App\Models\Journal\Status;
 use App\Models\User;
-use Database\Seeders\StatusSeeder;
+use Database\Seeders\Journal\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;

@@ -1,31 +1,31 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Journal;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class JournalRecord extends Model
+class Document extends Model
 {
     use HasFactory;
 
     protected $fillable = [
         'user_id',
-        'group_id',
-        'date',
-        'lesson_number',
-        'subject_name',
         'status_id',
-        'document_id',
+        'file_path',
+        'date_from',
+        'date_to',
+        'validation_status',
     ];
 
     protected function casts(): array
     {
         return [
-            'date' => 'date',
-            'lesson_number' => 'integer',
+            'date_from' => 'date',
+            'date_to' => 'date',
         ];
     }
 
@@ -34,23 +34,13 @@ class JournalRecord extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function group(): BelongsTo
-    {
-        return $this->belongsTo(Group::class, 'group_id');
-    }
-
     public function status(): BelongsTo
     {
         return $this->belongsTo(Status::class);
     }
 
-    public function document(): BelongsTo
+    public function journalRecords(): HasMany
     {
-        return $this->belongsTo(Document::class);
-    }
-
-    public function logs(): HasMany
-    {
-        return $this->hasMany(JournalLog::class);
+        return $this->hasMany(JournalRecord::class);
     }
 }

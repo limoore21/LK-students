@@ -1,14 +1,16 @@
 <?php
 
-namespace App\Http\Controllers;
-use App\Models\JournalLog;
-use App\Http\Requests\StoreJournalAttendanceRequest;
+namespace App\Http\Controllers\Journal;
+
+use App\Http\Controllers\Controller;
+use App\Models\Journal\JournalLog;
+use App\Http\Requests\Journal\StoreJournalAttendanceRequest;
 use App\Models\Group;
 use App\Services\Journal\AccessService;
 use Illuminate\Support\Facades\Gate;
-use App\Models\DaySignature;
-use App\Models\JournalRecord;
-use App\Models\Status;
+use App\Models\Journal\DaySignature;
+use App\Models\Journal\JournalRecord;
+use App\Models\Journal\Status;
 use App\Models\User;
 use App\Services\Journal\JournalService;
 use Carbon\Carbon;

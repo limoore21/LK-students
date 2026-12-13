@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Journal;
 
-use App\Models\DaySignature;
+use App\Models\Journal\DaySignature;
 use App\Models\Group;
 use App\Models\User;
-use Database\Seeders\StatusSeeder;
+use Database\Seeders\Journal\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;

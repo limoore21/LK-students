@@ -1,7 +1,8 @@
 <?php
+namespace App\Models\Journal;
 
-namespace App\Models;
-
+use App\Models\Group;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;

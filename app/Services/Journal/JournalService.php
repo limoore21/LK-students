@@ -2,9 +2,9 @@
 
 namespace App\Services\Journal;
 
-use App\Models\JournalLog;
-use App\Models\JournalRecord;
-use App\Models\Status;
+use App\Models\Journal\JournalLog;
+use App\Models\Journal\JournalRecord;
+use App\Models\Journal\Status;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;

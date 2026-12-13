@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Journal;
 
-use App\Http\Requests\StoreRemarkRequest;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Journal\StoreRemarkRequest;
 use App\Models\Group;
 use App\Models\StudentProfile;
 use App\Models\User;

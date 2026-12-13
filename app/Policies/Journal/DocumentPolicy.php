@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Policies;
+namespace App\Policies\Journal;
 
-use App\Models\Document;
+use App\Models\Journal\Document;
 use App\Models\User;
 use App\Services\Journal\AccessService;
 use Illuminate\Support\Facades\DB;

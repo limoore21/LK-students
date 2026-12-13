@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\Unit;
+namespace Tests\Unit\Journal;
 
-use App\Models\Document;
-use App\Models\JournalLog;
-use App\Models\JournalRecord;
-use App\Models\Remark;
-use App\Models\Status;
+use App\Models\Journal\Document;
+use App\Models\Journal\JournalLog;
+use App\Models\Journal\JournalRecord;
+use App\Models\Journal\Remark;
+use App\Models\Journal\Status;
 use PHPUnit\Framework\TestCase;
 
 class JournalModelsTest extends TestCase

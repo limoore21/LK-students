@@ -2,7 +2,7 @@
 
 namespace App\Services\Journal;
 
-use App\Models\Remark;
+use App\Models\Journal\Remark;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 

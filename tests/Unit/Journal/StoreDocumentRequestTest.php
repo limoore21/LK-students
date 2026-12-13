@@ -1,9 +1,8 @@
 <?php
+namespace Tests\Unit\Journal;
 
-namespace Tests\Unit;
-
-use App\Http\Requests\StoreDocumentRequest;
-use App\Models\Status;
+use App\Http\Requests\Journal\StoreDocumentRequest;
+use App\Models\Journal\Status;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;

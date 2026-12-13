@@ -1,38 +1,38 @@
 <?php
 
-namespace Database\Factories;
+namespace Database\Factories\Journal;
 
 use App\Models\Group;
-use App\Models\JournalRecord;
-use App\Models\Status;
+use App\Models\Journal\Remark;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\DB;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\JournalRecord>
+ * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Journal\Remark>
  */
-class JournalRecordFactory extends Factory
+class RemarkFactory extends Factory
 {
-    protected $model = JournalRecord::class;
+    protected $model = Remark::class;
 
     public function definition(): array
     {
         return [
             'group_id' => fn () => $this->resolveGroupId(),
             'user_id' => User::factory(),
-            'status_id' => Status::factory(),
-            'document_id' => null,
             'date' => fake()->dateTimeBetween('-7 days', 'now')->format('Y-m-d'),
-            'lesson_number' => fake()->numberBetween(1, 4),
-            'subject_name' => fake()->randomElement([
-                'Тактическая подготовка',
-                'Огневая подготовка',
-                'Строевая подготовка',
-                'Военная топография',
-                'Общевоинские уставы',
-            ]),
+            'text' => fake()->sentence(8),
+            'signed_at' => null,
+            'commander_id' => null,
         ];
+    }
+
+    public function signed(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'signed_at' => now(),
+            'commander_id' => User::factory(),
+        ]);
     }
 
     private function resolveGroupId(): int

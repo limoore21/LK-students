@@ -2,7 +2,7 @@
 
 namespace App\Services\Journal;
 
-use App\Models\Document;
+use App\Models\Journal\Document;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Carbon\Carbon;

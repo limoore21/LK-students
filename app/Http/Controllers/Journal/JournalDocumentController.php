@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Journal;
 
-use App\Http\Requests\StoreDocumentRequest;
-use App\Models\Document;
-use App\Models\Status;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Journal\StoreDocumentRequest;
+use App\Models\Journal\Document;
+use App\Models\Journal\Status;
 use App\Services\Journal\AccessService;
 use App\Services\Journal\DocumentService;
 use Illuminate\Http\RedirectResponse;

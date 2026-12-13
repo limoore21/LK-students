@@ -1,9 +1,9 @@
 <?php
 
-use App\Http\Controllers\DaySignatureController;
-use App\Http\Controllers\JournalController;
-use App\Http\Controllers\JournalDocumentController;
-use App\Http\Controllers\RemarkController;
+use App\Http\Controllers\Journal\DaySignatureController;
+use App\Http\Controllers\Journal\JournalController;
+use App\Http\Controllers\Journal\JournalDocumentController;
+use App\Http\Controllers\Journal\RemarkController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('journal')->name('journal.')->group(function () {
