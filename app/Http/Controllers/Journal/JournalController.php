@@ -107,18 +107,18 @@ class JournalController extends Controller
             'excused' => $records->filter(fn ($r) => $r->status?->is_excused === true)->count(),
         ];
 
-                $logs = JournalLog::query()
-            ->with(['changedBy', 'journalRecord.user', 'journalRecord.status'])
-            ->where(function ($query) use ($selectedGroupId, $weekStart, $weekEnd) {
-                $query->whereHas('journalRecord', function ($q) use ($selectedGroupId, $weekStart, $weekEnd) {
-                    $q->when($selectedGroupId, fn ($sub) => $sub->where('group_id', $selectedGroupId))
-                      ->whereDate('date', '>=', $weekStart->toDateString())
-                      ->whereDate('date', '<=', $weekEnd->toDateString());
-                })->orWhereNull('record_id');
-            })
-            ->latest('created_at')
-            ->limit(30)
-            ->get();
+        // История изменений: только выбранная группа и только за неделю.
+        // Группа, курсант, дата и пара берутся из снимка в самой записи аудита
+        $logs = $selectedGroupId
+            ? JournalLog::query()
+                ->with(['changedBy'])
+                ->where('group_id', $selectedGroupId)
+                ->whereDate('record_date', '>=', $weekStart->toDateString())
+                ->whereDate('record_date', '<=', $weekEnd->toDateString())
+                ->latest('created_at')
+                ->limit(30)
+                ->get()
+            : collect();
 
         // Подписи старшины и командира за дни недели
         $signatures = $selectedGroupId

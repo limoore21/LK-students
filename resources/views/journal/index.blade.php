@@ -232,9 +232,9 @@
                                 <tr>
                                     <td class="px-3 py-2">{{ $log->created_at?->format('d.m.Y H:i') }}</td>
                                     <td class="px-3 py-2">{{ $log->changedBy?->name ?? '—' }}</td>
-                                    <td class="px-3 py-2">{{ $log->journalRecord?->user?->name ?? '—' }}</td>
+                                    <td class="px-3 py-2">{{ $log->cadet_name ?? $log->journalRecord?->user?->name ?? '—' }}</td>
                                     <td class="px-3 py-2">
-                                        {{ $log->journalRecord?->date?->format('d.m') }} / {{ $log->journalRecord?->lesson_number }} пара
+                                        {{ ($log->record_date ?? $log->journalRecord?->date)?->format('d.m') }} / {{ $log->lesson_number ?? $log->journalRecord?->lesson_number }} пара
                                     </td>
                                     <td class="px-3 py-2 font-medium">
                                         @if ($log->action === 'created')
