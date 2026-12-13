@@ -21,6 +21,13 @@ class DatabaseSeeder extends Seeder
         // Опросы и предложения по улучшению,
         // базовые категории
         $this->call(AppealCategorySeeder::class);
+        
+        // Достижения курсанта: справочники категорий и уровней
+        // (без них списки в форме подачи заявки пустые)
+        $this->call([
+            AchievementCategorySeeder::class,
+            AchievementLevelSeeder::class,
+        ]);
 
         User::factory()->create([
             'name' => 'Test User',
