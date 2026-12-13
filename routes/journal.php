@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Journal\CadetCabinetController;
 use App\Http\Controllers\Journal\DaySignatureController;
 use App\Http\Controllers\Journal\JournalController;
 use App\Http\Controllers\Journal\JournalDocumentController;
@@ -20,4 +21,7 @@ Route::prefix('journal')->name('journal.')->group(function () {
     Route::post('/remarks', [RemarkController::class, 'store'])->name('remarks.store');
 
     Route::post('/day-signatures', [DaySignatureController::class, 'store'])->name('day-signatures.store');
+
+    // Личный кабинет курсанта: свои отметки, замечания и статистика
+    Route::get('/cabinet', [CadetCabinetController::class, 'index'])->name('cabinet');
 });
