@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Curator;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Curator\FilterModerationQueueRequest;
 use App\Http\Requests\Curator\ModerateAchievementRequest;
+use App\Models\AchievementCategory;
 use App\Models\StudentAchievement;
 use App\Services\Achievements\AchievementModerationService;
 use Illuminate\Http\RedirectResponse;
-use App\Http\Requests\Curator\FilterModerationQueueRequest;
-use App\Models\AchievementCategory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -26,10 +26,9 @@ class AchievementModerationController extends Controller
 
     public function __construct(
         private readonly AchievementModerationService $moderationService
-    ) {
-    }
+    ) {}
 
-       /**
+    /**
      * Вкладки «На проверке» (от ранних к поздним) и «История проверок»
      * с фильтром по категории и поиском по фамилии курсанта или номеру заявки.
      */

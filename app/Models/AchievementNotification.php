@@ -19,6 +19,13 @@ class AchievementNotification extends Model
         ];
     }
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function achievement(): BelongsTo { return $this->belongsTo(StudentAchievement::class, 'achievement_id'); }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function achievement(): BelongsTo
+    {
+        return $this->belongsTo(StudentAchievement::class, 'achievement_id');
+    }
 }

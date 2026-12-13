@@ -5,7 +5,6 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-
 class StoreAchievementRequest extends FormRequest
 {
     public function authorize(): bool
@@ -16,50 +15,49 @@ class StoreAchievementRequest extends FormRequest
     public function rules(): array
     {
         $achievement = $this->route('achievement');
-        $hasExistingDocument = ($achievement && !empty($achievement->document_path)) || $this->filled('parent_id');
+        $hasExistingDocument = ($achievement && ! empty($achievement->document_path)) || $this->filled('parent_id');
 
         $achievement = $this->route('achievement');
 
-        $hasExistingDocument = ($achievement && !empty($achievement->document_path)) || $this->filled('parent_id');
+        $hasExistingDocument = ($achievement && ! empty($achievement->document_path)) || $this->filled('parent_id');
 
         return [
             'title' => ['required', 'string', 'max:255'],
-            
 
-'category_id' => [
-    'required',
-    Rule::exists('achievement_categories', 'id')->where('is_active', true),
-],
+            'category_id' => [
+                'required',
+                Rule::exists('achievement_categories', 'id')->where('is_active', true),
+            ],
 
-'level_id' => [
-    'required',
-    Rule::exists('achievement_levels', 'id')->where('is_active', true),
-],
+            'level_id' => [
+                'required',
+                Rule::exists('achievement_levels', 'id')->where('is_active', true),
+            ],
 
-'achieved_at' => [
-    Rule::requiredIf(fn () => $this->input('action') === 'pending'),
-    'nullable',
-    'date',
-    'before_or_equal:today',
-],
+            'achieved_at' => [
+                Rule::requiredIf(fn () => $this->input('action') === 'pending'),
+                'nullable',
+                'date',
+                'before_or_equal:today',
+            ],
 
-'student_comment' => ['nullable', 'string', 'max:500'],
-'show_in_profile' => ['nullable', 'boolean'],
-'parent_id' => ['nullable', 'exists:student_achievements,id'],
+            'student_comment' => ['nullable', 'string', 'max:500'],
+            'show_in_profile' => ['nullable', 'boolean'],
+            'parent_id' => ['nullable', 'exists:student_achievements,id'],
 
-'document' => [
-    Rule::requiredIf(
-        fn () => $this->input('action') === 'pending' && !$hasExistingDocument
-    ),
-    'nullable',
-    'file',
-    'mimes:pdf,jpg,jpeg,png',
-    'max:5120',
-],  
+            'document' => [
+                Rule::requiredIf(
+                    fn () => $this->input('action') === 'pending' && ! $hasExistingDocument
+                ),
+                'nullable',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:5120',
+            ],
 
-'action' => ['required', 'in:draft,pending'],
+            'action' => ['required', 'in:draft,pending'],
 
-'achieved_at' => ['required', 'date', 'before_or_equal:today'],
+            'achieved_at' => ['required', 'date', 'before_or_equal:today'],
         ];
     }
 

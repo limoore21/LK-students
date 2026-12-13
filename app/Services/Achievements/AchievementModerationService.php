@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 class AchievementModerationService
 {
     public const DECISION_APPROVED = 'approved';
+
     public const DECISION_REJECTED = 'rejected';
 
     /**

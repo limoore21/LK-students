@@ -31,14 +31,45 @@ class StudentAchievement extends Model
         ];
     }
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function group(): BelongsTo { return $this->belongsTo(Group::class, 'group_id'); }
-    public function category(): BelongsTo { return $this->belongsTo(AchievementCategory::class, 'category_id'); }
-    public function level(): BelongsTo { return $this->belongsTo(AchievementLevel::class, 'level_id'); }
-    public function reviewer(): BelongsTo { return $this->belongsTo(User::class, 'reviewed_by'); }
-    public function parent(): BelongsTo { return $this->belongsTo(self::class, 'parent_id'); }
-    public function history(): HasMany { return $this->hasMany(AchievementReviewHistory::class, 'achievement_id'); }
-    public function notifications(): HasMany { return $this->hasMany(AchievementNotification::class, 'achievement_id'); }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(Group::class, 'group_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(AchievementCategory::class, 'category_id');
+    }
+
+    public function level(): BelongsTo
+    {
+        return $this->belongsTo(AchievementLevel::class, 'level_id');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function history(): HasMany
+    {
+        return $this->hasMany(AchievementReviewHistory::class, 'achievement_id');
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(AchievementNotification::class, 'achievement_id');
+    }
 
     /**
      * Заявки курсантов из учебных групп, закреплённых за классным руководителем
@@ -52,12 +83,12 @@ class StudentAchievement extends Model
         );
     }
 
-        /**
+    /**
      * Поиск по номеру заявки, фамилии курсанта (из профиля) или имени учётной записи.
      */
     public function scopeSearch(Builder $query, string $term): Builder
     {
-        $like = '%' . trim($term) . '%';
+        $like = '%'.trim($term).'%';
 
         return $query->where(function (Builder $query) use ($like) {
             $query->where('request_number', 'like', $like)
@@ -65,6 +96,7 @@ class StudentAchievement extends Model
                 ->orWhereHas('user', fn (Builder $user) => $user->where('name', 'like', $like));
         });
     }
+
     /**
      * ФИО курсанта из профиля, если профиль не заполнен — имя учётной записи.
      */

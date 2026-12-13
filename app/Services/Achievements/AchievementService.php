@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-
 class AchievementService
 {
     public function create(User $user, array $data, ?UploadedFile $document = null): StudentAchievement
@@ -21,7 +20,7 @@ class AchievementService
         $groupId = $user->profile?->group_id;
         $group = $groupId ? Group::find($groupId) : null;
 
-        $parent = !empty($data['parent_id'])
+        $parent = ! empty($data['parent_id'])
             ? StudentAchievement::where('id', $data['parent_id'])
                 ->where('user_id', $user->id)
                 ->where('status', 'rejected')
@@ -34,21 +33,21 @@ class AchievementService
         return DB::transaction(function () use ($user, $group, $groupId, $data, $fileMeta, $status, $parent) {
             $lockedParent = null;
 
-if ($parent) {
-    $lockedParent = StudentAchievement::whereKey($parent->id)
-        ->where('user_id', $user->id)
-        ->where('status', 'rejected')
-        ->lockForUpdate()
-        ->firstOrFail();
+            if ($parent) {
+                $lockedParent = StudentAchievement::whereKey($parent->id)
+                    ->where('user_id', $user->id)
+                    ->where('status', 'rejected')
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-    if (StudentAchievement::where('parent_id', $lockedParent->id)->exists()) {
-        throw ValidationException::withMessages([
-            'parent_id' => 'Для этой заявки уже создана повторная подача.',
-        ]);
-    }
-}
+                if (StudentAchievement::where('parent_id', $lockedParent->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'parent_id' => 'Для этой заявки уже создана повторная подача.',
+                    ]);
+                }
+            }
             $achievement = StudentAchievement::create([
-                'request_number' => 'ACH-' . now()->format('Y') . '-' . strtoupper(Str::random(6)),
+                'request_number' => 'ACH-'.now()->format('Y').'-'.strtoupper(Str::random(6)),
                 'user_id' => $user->id,
                 'group_id' => $groupId,
                 'category_id' => $data['category_id'] ?? null,
@@ -65,13 +64,14 @@ if ($parent) {
 
             if ($status === 'pending') {
                 $this->logAndNotify(
-                $achievement,
-                $user,
-                $group,
-                $lockedParent ? 'reopened' : 'submitted',
-                $data['student_comment'] ?? null
-            );
+                    $achievement,
+                    $user,
+                    $group,
+                    $lockedParent ? 'reopened' : 'submitted',
+                    $data['student_comment'] ?? null
+                );
             }
+
             return $achievement;
         });
     }
@@ -149,7 +149,7 @@ if ($parent) {
     private function storeFile(User $user, UploadedFile $file): array
     {
         return [
-            'document_path' => $file->store('achievements/user_' . $user->id, 'local'),
+            'document_path' => $file->store('achievements/user_'.$user->id, 'local'),
             'document_original_name' => $file->getClientOriginalName(),
             'document_mime' => $file->getMimeType() ?? $file->getClientMimeType(),
             'document_size' => $file->getSize(),

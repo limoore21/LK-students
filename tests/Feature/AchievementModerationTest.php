@@ -21,8 +21,11 @@ class AchievementModerationTest extends TestCase
     use RefreshDatabase;
 
     private User $curator;
+
     private User $otherCurator;
+
     private Group $group;
+
     private Group $otherGroup;
 
     protected function setUp(): void
@@ -269,6 +272,7 @@ class AchievementModerationTest extends TestCase
 
         $this->assertSame('approved', $achievement->fresh()->status);
     }
+
     /**
      * Счётчик на карточке dashboard — только ожидающие заявки групп этого куратора
      */
@@ -377,7 +381,7 @@ class AchievementModerationTest extends TestCase
     {
         // Моделей для отделений и рот в проекте пока нет — создаём через query builder
         $departmentId = DB::table('departments')->insertGetId([
-            'name' => 'Отделение ' . $name,
+            'name' => 'Отделение '.$name,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -395,7 +399,7 @@ class AchievementModerationTest extends TestCase
         ]);
     }
 
-        private function createCadet(Group $group, string $lastName = 'Иванов'): User
+    private function createCadet(Group $group, string $lastName = 'Иванов'): User
     {
         $cadet = User::factory()->create(['role' => 'user']);
 
@@ -419,7 +423,7 @@ class AchievementModerationTest extends TestCase
         if ($withDocument) {
             $file = UploadedFile::fake()->create('diploma.pdf', 100, 'application/pdf');
             $document = [
-                'document_path' => $file->store('achievements/user_' . $cadet->id, 'local'),
+                'document_path' => $file->store('achievements/user_'.$cadet->id, 'local'),
                 'document_original_name' => 'Диплом.pdf',
                 'document_mime' => 'application/pdf',
                 'document_size' => $file->getSize(),
@@ -427,7 +431,7 @@ class AchievementModerationTest extends TestCase
         }
 
         return StudentAchievement::create(array_merge([
-            'request_number' => 'ACH-' . now()->format('Y') . '-' . strtoupper(fake()->unique()->bothify('??????')),
+            'request_number' => 'ACH-'.now()->format('Y').'-'.strtoupper(fake()->unique()->bothify('??????')),
             'user_id' => $cadet->id,
             'group_id' => $cadet->profile->group_id,
             'category_id' => AchievementCategory::first()->id,

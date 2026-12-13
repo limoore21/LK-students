@@ -3,26 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAchievementRequest;
+use App\Http\Requests\UpdateAchievementVisibilityRequest;
 use App\Models\AchievementCategory;
 use App\Models\AchievementLevel;
+use App\Models\AchievementNotification;
 use App\Models\Group;
 use App\Models\StudentAchievement;
-use App\Models\AchievementNotification;
 use App\Services\Achievements\AchievementService;
-use App\Http\Requests\UpdateAchievementVisibilityRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
-
 class AchievementController extends Controller
 {
     public function __construct(
         private readonly AchievementService $achievementService
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): View
     {
@@ -53,33 +51,33 @@ class AchievementController extends Controller
     }
 
     public function create(Request $request): View
-{
-    $categories = AchievementCategory::where('is_active', true)
-        ->orderBy('sort_order')
-        ->get();
+    {
+        $categories = AchievementCategory::where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
 
-    $levels = AchievementLevel::where('is_active', true)
-        ->orderBy('rank')
-        ->get();
+        $levels = AchievementLevel::where('is_active', true)
+            ->orderBy('rank')
+            ->get();
 
-    $parentAchievement = $request->filled('resubmit')
-        ? StudentAchievement::where('id', $request->integer('resubmit'))
-            ->where('user_id', $request->user()->id)
-            ->where('status', 'rejected')
-            ->first()
-        : null;
+        $parentAchievement = $request->filled('resubmit')
+            ? StudentAchievement::where('id', $request->integer('resubmit'))
+                ->where('user_id', $request->user()->id)
+                ->where('status', 'rejected')
+                ->first()
+            : null;
 
-    $formAchievement = $parentAchievement;
-    $isEditing = false;
+        $formAchievement = $parentAchievement;
+        $isEditing = false;
 
-    return view('achievements.create', compact(
-        'categories',
-        'levels',
-        'parentAchievement',
-        'formAchievement',
-        'isEditing'
-    ));
-}
+        return view('achievements.create', compact(
+            'categories',
+            'levels',
+            'parentAchievement',
+            'formAchievement',
+            'isEditing'
+        ));
+    }
 
     public function store(StoreAchievementRequest $request): RedirectResponse
     {
@@ -93,57 +91,59 @@ class AchievementController extends Controller
     }
 
     public function edit(Request $request, StudentAchievement $achievement): View
-{
-    abort_if(
-        $achievement->user_id !== $request->user()->id
-        || $achievement->status !== 'draft',
-        403
-    );
+    {
+        abort_if(
+            $achievement->user_id !== $request->user()->id
+            || $achievement->status !== 'draft',
+            403
+        );
 
-    $categories = AchievementCategory::where('is_active', true)
-        ->orderBy('sort_order')
-        ->get();
+        $categories = AchievementCategory::where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
 
-    $levels = AchievementLevel::where('is_active', true)
-        ->orderBy('rank')
-        ->get();
+        $levels = AchievementLevel::where('is_active', true)
+            ->orderBy('rank')
+            ->get();
 
-    $parentAchievement = null;
-    $formAchievement = $achievement;
-    $isEditing = true;
+        $parentAchievement = null;
+        $formAchievement = $achievement;
+        $isEditing = true;
 
-    return view('achievements.create', compact(
-        'achievement',
-        'categories',
-        'levels',
-        'parentAchievement',
-        'formAchievement',
-        'isEditing'
-    ));
-}
+        return view('achievements.create', compact(
+            'achievement',
+            'categories',
+            'levels',
+            'parentAchievement',
+            'formAchievement',
+            'isEditing'
+        ));
+    }
 
-    public function update(StoreAchievementRequest $request,StudentAchievement $achievement): RedirectResponse {
-    
+    public function update(StoreAchievementRequest $request, StudentAchievement $achievement): RedirectResponse
+    {
+
         abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
 
-    $this->achievementService->updateDraft(
-        achievement: $achievement,
-        user: $request->user(),
-        data: $request->validated(),
-        document: $request->file('document'),
-    );
+        $this->achievementService->updateDraft(
+            achievement: $achievement,
+            user: $request->user(),
+            data: $request->validated(),
+            document: $request->file('document'),
+        );
 
-    return redirect()->route('achievements.index');
-}
+        return redirect()->route('achievements.index');
+    }
 
-    public function destroy(Request $request, StudentAchievement $achievement): RedirectResponse {
-    
-        abort_if( $achievement->user_id !== $request->user()->id || $achievement->status !== 'draft',  403);
+    public function destroy(Request $request, StudentAchievement $achievement): RedirectResponse
+    {
 
-    $this->achievementService->deleteDraft($achievement);
+        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
 
-    return redirect()->route('achievements.index');
-}
+        $this->achievementService->deleteDraft($achievement);
+
+        return redirect()->route('achievements.index');
+    }
 
     public function downloadDocument(Request $request, StudentAchievement $achievement): BinaryFileResponse
     {
@@ -152,24 +152,24 @@ class AchievementController extends Controller
         $isCurator = $user->role === 'curator'
             && Group::where('id', $achievement->group_id)->where('curator_id', $user->id)->exists();
 
-        abort_if(!$isOwner && !$isCurator, 403);
-        abort_if(!$achievement->document_path || !Storage::disk('local')->exists($achievement->document_path), 404);
+        abort_if(! $isOwner && ! $isCurator, 403);
+        abort_if(! $achievement->document_path || ! Storage::disk('local')->exists($achievement->document_path), 404);
 
         return response()->file(Storage::disk('local')->path($achievement->document_path), [
-            'Content-Disposition' => 'inline; filename="' . $achievement->document_original_name . '"',
+            'Content-Disposition' => 'inline; filename="'.$achievement->document_original_name.'"',
         ]);
     }
 
     public function updateProfileVisibility(
-    UpdateAchievementVisibilityRequest $request,
-    StudentAchievement $achievement
-): RedirectResponse {
-    $data = $request->validated();
+        UpdateAchievementVisibilityRequest $request,
+        StudentAchievement $achievement
+    ): RedirectResponse {
+        $data = $request->validated();
 
-    $achievement->update([
-        'show_in_profile' => (bool) $data['show_in_profile'],
-    ]);
+        $achievement->update([
+            'show_in_profile' => (bool) $data['show_in_profile'],
+        ]);
 
-    return back();
-}
+        return back();
+    }
 }
