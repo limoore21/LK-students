@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\StudentAchievement;
 use App\Models\AchievementNotification;
 use App\Services\Achievements\AchievementService;
+use App\Http\Requests\UpdateAchievementVisibilityRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -160,18 +161,10 @@ class AchievementController extends Controller
     }
 
     public function updateProfileVisibility(
-    Request $request,
+    UpdateAchievementVisibilityRequest $request,
     StudentAchievement $achievement
 ): RedirectResponse {
-    abort_if(
-        (int) $achievement->user_id !== (int) $request->user()->id
-        || $achievement->status !== 'approved',
-        403
-    );
-
-    $data = $request->validate([
-        'show_in_profile' => ['required', 'boolean'],
-    ]);
+    $data = $request->validated();
 
     $achievement->update([
         'show_in_profile' => (bool) $data['show_in_profile'],

@@ -6,12 +6,14 @@ use App\Models\AchievementCategory;
 use App\Models\AchievementLevel;
 use App\Models\StudentAchievement;
 use App\Models\User;
+use App\Models\AchievementNotification;
 use Database\Seeders\AchievementCategorySeeder;
 use Database\Seeders\AchievementLevelSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+
 
 class AchievementsTest extends TestCase
 {
@@ -305,4 +307,243 @@ class AchievementsTest extends TestCase
             $draft->fresh()->document_path
         );
     }
+    public function test_cadet_can_read_own_achievement_notification_only(): void
+{
+    $owner = User::factory()->create(['role' => 'user']);
+    $otherCadet = User::factory()->create(['role' => 'user']);
+
+    $this->seed(AchievementCategorySeeder::class);
+    $this->seed(AchievementLevelSeeder::class);
+
+    $achievement = StudentAchievement::create([
+        'request_number' => 'ACH-2026-NOT001',
+        'user_id' => $owner->id,
+        'category_id' => AchievementCategory::first()->id,
+        'level_id' => AchievementLevel::first()->id,
+        'title' => 'Одобренная грамота',
+        'achieved_at' => now()->subDay(),
+        'status' => 'approved',
+    ]);
+
+    $notification = AchievementNotification::create([
+        'user_id' => $owner->id,
+        'achievement_id' => $achievement->id,
+        'type' => 'approved',
+        'message' => 'Заявка ACH-2026-NOT001 одобрена.',
+        'is_read' => false,
+        'created_at' => now(),
+    ]);
+
+    $otherNotification = AchievementNotification::create([
+        'user_id' => $otherCadet->id,
+        'achievement_id' => $achievement->id,
+        'type' => 'approved',
+        'message' => 'Личное уведомление другого курсанта.',
+        'is_read' => false,
+        'created_at' => now(),
+    ]);
+
+    $this->actingAs($owner)
+        ->get(route('achievements.index'))
+        ->assertOk()
+        ->assertSee('Уведомления')
+        ->assertSee('Заявка ACH-2026-NOT001 одобрена.')
+        ->assertDontSee('Личное уведомление другого курсанта.')
+        ->assertSee('Отметить прочитанным');
+
+    $this->actingAs($owner)
+        ->from(route('achievements.index'))
+        ->post(route('achievements.notifications.read', $notification))
+        ->assertRedirect(route('achievements.index'));
+
+    $this->assertDatabaseHas('achievement_notifications', [
+        'id' => $notification->id,
+        'is_read' => true,
+    ]);
+
+    $this->actingAs($owner)
+        ->post(route('achievements.notifications.read', $otherNotification))
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('achievement_notifications', [
+        'id' => $otherNotification->id,
+        'is_read' => false,
+    ]);
+}
+
+public function test_cadet_can_toggle_visibility_of_own_approved_achievement_only(): void
+{
+    $owner = User::factory()->create(['role' => 'user']);
+    $otherCadet = User::factory()->create(['role' => 'user']);
+
+    $this->seed(AchievementCategorySeeder::class);
+    $this->seed(AchievementLevelSeeder::class);
+
+    $achievement = StudentAchievement::create([
+        'request_number' => 'ACH-2026-VIS001',
+        'user_id' => $owner->id,
+        'category_id' => AchievementCategory::first()->id,
+        'level_id' => AchievementLevel::first()->id,
+        'title' => 'Достижение для профиля',
+        'achieved_at' => now()->subDay(),
+        'status' => 'approved',
+        'show_in_profile' => false,
+    ]);
+
+    // Некорректное значение должно отклоняться валидацией FormRequest.
+    $this->actingAs($owner)
+        ->from(route('achievements.index'))
+        ->patch(route('achievements.visibility.update', $achievement), [
+            'show_in_profile' => 'invalid',
+        ])
+        ->assertSessionHasErrors('show_in_profile');
+
+    $this->assertFalse((bool) $achievement->fresh()->show_in_profile);
+
+    // Владелец включает показ — достижение видно в профиле.
+    $this->actingAs($owner)
+        ->from(route('achievements.index'))
+        ->patch(route('achievements.visibility.update', $achievement), [
+            'show_in_profile' => '1',
+        ])
+        ->assertRedirect(route('achievements.index'));
+
+    $this->assertTrue((bool) $achievement->fresh()->show_in_profile);
+
+    $this->actingAs($owner)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('Достижение для профиля');
+
+    // Владелец скрывает достижение — оно исчезает из профиля.
+    $this->actingAs($owner)
+        ->patch(route('achievements.visibility.update', $achievement), [
+            'show_in_profile' => '0',
+        ])
+        ->assertRedirect(route('achievements.index'));
+
+    $this->assertFalse((bool) $achievement->fresh()->show_in_profile);
+
+    $this->actingAs($owner)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertDontSee('Достижение для профиля');
+
+    // Другой курсант не может менять чужое достижение.
+    $this->actingAs($otherCadet)
+        ->patch(route('achievements.visibility.update', $achievement), [
+            'show_in_profile' => '1',
+        ])
+        ->assertForbidden();
+
+    $this->assertFalse((bool) $achievement->fresh()->show_in_profile);
+}
+
+public function test_profile_shows_only_visible_approved_achievements_sorted_by_level_and_date(): void
+{
+    $user = User::factory()->create(['role' => 'user']);
+
+    $this->seed(AchievementCategorySeeder::class);
+    $this->seed(AchievementLevelSeeder::class);
+
+    $categoryId = AchievementCategory::first()->id;
+    $levels = AchievementLevel::all()->keyBy('code');
+
+    $createAchievement = function (
+        string $requestNumber,
+        string $title,
+        string $levelCode,
+        string $date,
+        string $status = 'approved',
+        bool $showInProfile = true
+    ) use ($user, $categoryId, $levels): void {
+        StudentAchievement::create([
+            'request_number' => $requestNumber,
+            'user_id' => $user->id,
+            'category_id' => $categoryId,
+            'level_id' => $levels[$levelCode]->id,
+            'title' => $title,
+            'achieved_at' => $date,
+            'status' => $status,
+            'show_in_profile' => $showInProfile,
+        ]);
+    };
+
+    $createAchievement('ACH-2026-PROF01', 'Региональное раннее', 'regional', '2026-01-01');
+    $createAchievement('ACH-2026-PROF02', 'Региональное свежее', 'regional', '2026-02-01');
+    $createAchievement('ACH-2026-PROF03', 'Городское новое', 'city', '2026-12-01');
+    $createAchievement('ACH-2026-PROF04', 'Скрытое достижение', 'national', '2026-12-02', 'approved', false);
+    $createAchievement('ACH-2026-PROF05', 'Ещё на проверке', 'international', '2026-12-03', 'pending', true);
+
+    $this->actingAs($user)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSeeInOrder([
+            'Региональное свежее',
+            'Региональное раннее',
+            'Городское новое',
+        ])
+        ->assertDontSee('Скрытое достижение')
+        ->assertDontSee('Ещё на проверке');
+}
+
+public function test_rejected_achievement_can_be_resubmitted_only_once(): void
+{
+    Storage::fake('local');
+
+    $user = User::factory()->create(['role' => 'user']);
+    $this->seed(AchievementCategorySeeder::class);
+    $this->seed(AchievementLevelSeeder::class);
+
+    $documentPath = 'achievements/user_' . $user->id . '/rejected.pdf';
+    Storage::disk('local')->put($documentPath, 'existing proof');
+
+    $rejected = StudentAchievement::create([
+        'request_number' => 'ACH-2026-REJ001',
+        'user_id' => $user->id,
+        'category_id' => AchievementCategory::first()->id,
+        'level_id' => AchievementLevel::first()->id,
+        'title' => 'Отклонённое достижение',
+        'achieved_at' => now()->subWeek(),
+        'document_path' => $documentPath,
+        'document_original_name' => 'rejected.pdf',
+        'document_mime' => 'application/pdf',
+        'document_size' => 14,
+        'status' => 'rejected',
+        'rejection_reason' => 'Нужен более читаемый документ.',
+    ]);
+
+    $payload = [
+        'parent_id' => $rejected->id,
+        'title' => 'Исправленное достижение',
+        'category_id' => $rejected->category_id,
+        'level_id' => $rejected->level_id,
+        'achieved_at' => now()->subWeek()->format('Y-m-d'),
+        'action' => 'pending',
+    ];
+
+    $this->actingAs($user)
+        ->get(route('achievements.create', ['resubmit' => $rejected->id]))
+        ->assertOk()
+        ->assertSee('Нужен более читаемый документ.')
+        ->assertSee('Отклонённое достижение');
+
+    $this->actingAs($user)
+        ->post(route('achievements.store'), $payload)
+        ->assertRedirect(route('achievements.index'))
+        ->assertSessionHasNoErrors();
+
+    $resubmission = StudentAchievement::where('parent_id', $rejected->id)->firstOrFail();
+
+    $this->assertSame('pending', $resubmission->status);
+    $this->assertSame($documentPath, $resubmission->document_path);
+
+    $this->actingAs($user)
+        ->from(route('achievements.create', ['resubmit' => $rejected->id]))
+        ->post(route('achievements.store'), $payload)
+        ->assertRedirect(route('achievements.create', ['resubmit' => $rejected->id]))
+        ->assertSessionHasErrors('parent_id');
+
+    $this->assertSame(1, StudentAchievement::where('parent_id', $rejected->id)->count());
+}
 }
