@@ -1,0 +1,43 @@
+name: Test project
+
+on:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring openssl pdo pdo_mysql curl intl gd zip dom mysqli bcmath filter tokenizer session
+          coverage: none
+
+      - name: Install composer deps
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Create sqlite db
+        run: touch database/database.sqlite
+
+      - name: Cope .env
+        run: cp .env.example .env
+      # - name: Clear cache
+      #   run: | 
+      #     rm -f bootstrap/cache/*
+      #     php artisan optimize:clear
+
+
+      - name: Run tests
+        env: 
+          APP_ENV: testing
+          APP_KEY: base64:kpptlWyWAhSbFiPabLC6MBWM1RMt0XNMdth/oiTrVuQ=
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ":memory:"
+        run: php artisan test
+
+      
+    
