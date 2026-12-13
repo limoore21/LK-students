@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Group;
 use App\Services\Journal\SignatureService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class DaySignatureController extends Controller
 {
@@ -20,6 +22,11 @@ class DaySignatureController extends Controller
             'date' => ['required', 'date'],
         ]);
 
+        $group = Group::findOrFail((int) $validated['group_id']);
+
+        // Проверяем не только роль, но и доступ к группе
+        Gate::authorize('signDay', $group);
+
         $level = match ($request->user()->role) {
             'sergeant' => SignatureService::LEVEL_SERGEANT,
             'commander', 'admin' => SignatureService::LEVEL_COMMANDER,
@@ -28,7 +35,7 @@ class DaySignatureController extends Controller
 
         $this->signatureService->sign(
             actor: $request->user(),
-            groupId: (int) $validated['group_id'],
+            groupId: $group->id,
             date: $validated['date'],
             level: $level,
         );

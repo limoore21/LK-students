@@ -14,6 +14,20 @@ class DaySignatureTest extends TestCase
 {
     use RefreshDatabase;
 
+        public function test_sergeant_cannot_sign_day_of_another_group(): void
+    {
+        $group = $this->createGroup();
+        $otherGroup = $this->createGroup();
+        $sergeant = $this->createSergeant($group);
+
+        $this->actingAs($sergeant)->post(route('journal.day-signatures.store'), [
+            'group_id' => $otherGroup->id,
+            'date' => now()->startOfWeek()->toDateString(),
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('journal_day_signatures', 0);
+    }
+
     private function createGroup(): Group
     {
         $departmentId = DB::table('departments')->insertGetId([
