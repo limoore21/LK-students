@@ -39,6 +39,24 @@ class Document extends Model
         return $this->belongsTo(Status::class);
     }
 
+    /** Расширение загруженного файла в нижнем регистре */
+    public function fileExtension(): string
+    {
+        return strtolower(pathinfo((string) $this->file_path, PATHINFO_EXTENSION));
+    }
+
+    /** Файл является изображением (JPG или PNG) */
+    public function isImage(): bool
+    {
+        return in_array($this->fileExtension(), ['jpg', 'jpeg', 'png'], true);
+    }
+
+    /** Файл является PDF */
+    public function isPdf(): bool
+    {
+        return $this->fileExtension() === 'pdf';
+    }
+
     public function journalRecords(): HasMany
     {
         return $this->hasMany(JournalRecord::class);

@@ -12,6 +12,7 @@ Route::prefix('journal')->name('journal.')->group(function () {
 
     Route::get('/documents', [JournalDocumentController::class, 'index'])->name('documents.index');
     Route::post('/documents', [JournalDocumentController::class, 'store'])->name('documents.store');
+    Route::get('/documents/{document}/file', [JournalDocumentController::class, 'file'])->name('documents.file');
     Route::post('/documents/{document}/approve', [JournalDocumentController::class, 'approve'])->name('documents.approve');
     Route::post('/documents/{document}/reject', [JournalDocumentController::class, 'reject'])->name('documents.reject');
 

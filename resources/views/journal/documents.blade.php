@@ -83,6 +83,13 @@
                         </thead>
                         <tbody class="divide-y divide-gray-200">
                             @foreach ($documents as $doc)
+                                @php
+                                    $docStatus = match ($doc->validation_status) {
+                                        'approved' => 'Одобрено',
+                                        'rejected' => 'Отклонено',
+                                        default => 'На проверке',
+                                    };
+                                @endphp
                                 <tr>
                                     <td class="px-3 py-2">{{ $doc->user?->name ?? '—' }}</td>
                                     <td class="px-3 py-2">{{ $doc->status?->name ?? '—' }}</td>
@@ -98,21 +105,37 @@
                                             <span class="text-yellow-600">На проверке</span>
                                         @endif
                                     </td>
-                                    <td class="px-3 py-2 flex gap-2">
-                                        @if (in_array(auth()->user()->role, ['sergeant', 'curator', 'admin'], true) && $doc->validation_status === 'pending')
-                                            <form method="POST" action="{{ route('journal.documents.approve', $doc) }}">
-                                                @csrf
-                                                <button type="submit" class="px-2 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700">
-                                                    Одобрить
-                                                </button>
-                                            </form>
-                                            <form method="POST" action="{{ route('journal.documents.reject', $doc) }}">
-                                                @csrf
-                                                <button type="submit" class="px-2 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700">
-                                                    Отклонить
-                                                </button>
-                                            </form>
-                                        @endif
+                                    <td class="px-3 py-2">
+                                        <div class="flex flex-wrap gap-2">
+                                            <button type="button"
+                                                class="js-open-document px-2 py-1 bg-indigo-600 text-white text-xs rounded hover:bg-indigo-700"
+                                                data-url="{{ route('journal.documents.file', $doc) }}"
+                                                data-download="{{ route('journal.documents.file', ['document' => $doc, 'download' => 1]) }}"
+                                                data-title="{{ $doc->user?->name ?? 'Курсант' }} — {{ $doc->status?->name ?? 'документ' }}"
+                                                data-info="Период: {{ $doc->date_from?->format('d.m.Y') }} — {{ $doc->date_to?->format('d.m.Y') }} · Статус: {{ $docStatus }}"
+                                                data-kind="{{ $doc->isImage() ? 'image' : ($doc->isPdf() ? 'pdf' : 'other') }}">
+                                                Просмотр
+                                            </button>
+
+                                            @if ($doc->validation_status === 'pending')
+                                                @can('approve', $doc)
+                                                    <form method="POST" action="{{ route('journal.documents.approve', $doc) }}">
+                                                        @csrf
+                                                        <button type="submit" class="px-2 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700">
+                                                            Одобрить
+                                                        </button>
+                                                    </form>
+                                                @endcan
+                                                @can('reject', $doc)
+                                                    <form method="POST" action="{{ route('journal.documents.reject', $doc) }}">
+                                                        @csrf
+                                                        <button type="submit" class="px-2 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700">
+                                                            Отклонить
+                                                        </button>
+                                                    </form>
+                                                @endcan
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach
@@ -122,4 +145,111 @@
             </div>
         </div>
     </div>
+    {{-- Окно просмотра документа --}}
+    <div id="document-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+            <div class="flex items-start justify-between gap-4 px-4 py-3 border-b border-gray-200">
+                <div>
+                    <h3 id="document-modal-title" class="text-sm font-medium text-gray-800"></h3>
+                    <p id="document-modal-info" class="text-xs text-gray-500"></p>
+                </div>
+                <button type="button" id="document-modal-close" class="text-gray-500 hover:text-gray-700 text-xl leading-none" aria-label="Закрыть">&times;</button>
+            </div>
+
+            <div id="document-modal-body" class="flex-1 overflow-auto p-4 bg-gray-100 flex items-center justify-center" style="min-height: 300px;">
+                <p class="text-sm text-gray-500">Загрузка…</p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 px-4 py-3 border-t border-gray-200">
+                <a id="document-modal-open" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 bg-gray-200 text-gray-700 text-sm rounded hover:bg-gray-300">
+                    Открыть в новой вкладке
+                </a>
+                <a id="document-modal-download" href="#" class="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700">
+                    Скачать
+                </a>
+                <button type="button" id="document-modal-cancel" class="px-3 py-1.5 bg-gray-200 text-gray-700 text-sm rounded hover:bg-gray-300">
+                    Закрыть
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var modal = document.getElementById('document-modal');
+            var body = document.getElementById('document-modal-body');
+            var title = document.getElementById('document-modal-title');
+            var info = document.getElementById('document-modal-info');
+            var openLink = document.getElementById('document-modal-open');
+            var downloadLink = document.getElementById('document-modal-download');
+
+            function openDocument(button) {
+                var url = button.getAttribute('data-url');
+                var kind = button.getAttribute('data-kind');
+
+                title.textContent = button.getAttribute('data-title');
+                info.textContent = button.getAttribute('data-info');
+                openLink.href = url;
+                downloadLink.href = button.getAttribute('data-download');
+                body.innerHTML = '';
+
+                if (kind === 'image') {
+                    var image = document.createElement('img');
+                    image.src = url;
+                    image.alt = title.textContent;
+                    image.style.maxWidth = '100%';
+                    image.style.maxHeight = '70vh';
+                    image.style.objectFit = 'contain';
+                    body.appendChild(image);
+                } else if (kind === 'pdf') {
+                    var frame = document.createElement('iframe');
+                    frame.src = url;
+                    frame.title = title.textContent;
+                    frame.style.width = '100%';
+                    frame.style.height = '70vh';
+                    frame.style.border = '0';
+                    frame.style.backgroundColor = '#fff';
+                    body.appendChild(frame);
+                } else {
+                    var message = document.createElement('p');
+                    message.style.fontSize = '0.875rem';
+                    message.style.color = '#4b5563';
+                    message.textContent = 'Этот формат нельзя показать в окне. Скачайте файл.';
+                    body.appendChild(message);
+                }
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeDocument() {
+                body.innerHTML = '';
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            }
+
+            document.querySelectorAll('.js-open-document').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    openDocument(button);
+                });
+            });
+
+            document.getElementById('document-modal-close').addEventListener('click', closeDocument);
+            document.getElementById('document-modal-cancel').addEventListener('click', closeDocument);
+
+            modal.addEventListener('click', function (event) {
+                if (event.target === modal) {
+                    closeDocument();
+                }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+                    closeDocument();
+                }
+            });
+        })();
+    </script>
 </x-app-layout>

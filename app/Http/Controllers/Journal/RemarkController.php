@@ -42,6 +42,19 @@ class RemarkController extends Controller
             Gate::authorize('manageRemarks', Group::findOrFail($selectedGroupId));
         }
 
+        // Курсанты всех доступных групп: список в форме зависит от выбранной группы
+        $cadetsByGroup = User::query()
+            ->join('student_profiles', 'student_profiles.user_id', '=', 'users.id')
+            ->whereIn('student_profiles.group_id', $groupIds)
+            ->orderBy('users.name')
+            ->get(['users.id', 'users.name', 'student_profiles.group_id'])
+            ->groupBy('group_id')
+            ->map(fn ($cadets) => $cadets->map(fn (User $cadet) => [
+                'id' => $cadet->id,
+                'name' => $cadet->name,
+            ])->values())
+            ->toArray();
+
         $cadets = $selectedGroupId
             ? User::query()
                 ->whereIn('id', StudentProfile::query()
@@ -58,6 +71,7 @@ class RemarkController extends Controller
         return view('journal.remarks', [
             'groups' => $groups,
             'cadets' => $cadets,
+            'cadetsByGroup' => $cadetsByGroup,
             'remarks' => $remarks,
             'selectedGroupId' => $selectedGroupId,
             'selectedUserId' => $selectedUserId,

@@ -26,12 +26,14 @@ class RemarkService
 
     /**
      * Список замечаний с фильтрацией по группе и курсанту.
+     * Показываются только замечания групп из $groupIds.
      */
-    public function filtered(?int $groupId, ?int $userId, array $groupIds = []): Builder
+    public function filtered(?int $groupId, ?int $userId, array $groupIds): Builder
     {
         return Remark::query()
             ->with(['group', 'user', 'commander'])
-            ->when($groupIds !== [], fn (Builder $q) => $q->whereIn('group_id', $groupIds))
+            // Пустой список групп означает «нет доступа»: не показываем ничего
+            ->whereIn('group_id', $groupIds)
             ->when($groupId, fn (Builder $q) => $q->where('group_id', $groupId))
             ->when($userId, fn (Builder $q) => $q->where('user_id', $userId))
             ->orderByDesc('date')

@@ -12,7 +12,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class JournalDocumentController extends Controller
 {
@@ -59,6 +61,24 @@ class JournalDocumentController extends Controller
         );
 
         return back()->with('status', 'Документ загружен и отправлен на проверку.');
+    }
+
+    /** Открыть файл документа в окне просмотра или скачать его */
+    public function file(Request $request, Document $document): StreamedResponse
+    {
+        Gate::authorize('view', $document);
+
+        $disk = Storage::disk('public');
+
+        abort_unless($disk->exists($document->file_path), 404);
+
+        $fileName = 'document-' . $document->id . '.' . $document->fileExtension();
+
+        if ($request->boolean('download')) {
+            return $disk->download($document->file_path, $fileName);
+        }
+
+        return $disk->response($document->file_path, $fileName);
     }
 
     public function approve(Request $request, Document $document): RedirectResponse
