@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UI Макеты ИС Управления учебным расписанием</title>
+<style>
+  :root {
+    --bg-canvas: #E2E8F0;
+    --bg-app: #F8FAFC;
+    --surface: #FFFFFF;
+    --primary: #2563EB;
+    --primary-hover: #1D4ED8;
+    --primary-soft: #EFF6FF;
+    --text-main: #0F172A;
+    --text-muted: #64748B;
+    --border: #E2E8F0;
+    --success-bg: #ECFDF5;
+    --success-text: #065F46;
+    --success-border: #A7F3D0;
+    --warning-bg: #FFFBEB;
+    --warning-text: #92400E;
+    --warning-border: #FDE68A;
+    --danger-bg: #FEF2F2;
+    --danger-text: #991B1B;
+    --danger-border: #FECACA;
+    --radius-lg: 12px;
+    --radius-md: 8px;
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 56px;
+  }
+
+  .figma-frame-wrapper {
+    width: 1280px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .figma-frame-label {
+    font-size: 14px;
+    font-weight: 700;
+    color: #334155;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .screen {
+    width: 1280px;
+    background: var(--bg-app);
+    border-radius: 16px;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    border: 1px solid #CBD5E1;
+  }
+
+  /* Top App Bar */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-badge {
+    width: 36px;
+    height: 36px;
+    background: var(--primary);
+    color: #fff;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  .brand-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .role-pill {
+    background: var(--primary-soft);
+    color: var(--primary);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid #BFDBFE;
+  }
+
+  /* Main Container */
+  .container {
+    padding: 28px 32px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Controls Bar */
+  .controls-card {
+    background: var(--surface);
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .segmented-control {
+    display: inline-flex;
+    background: #F1F5F9;
+    padding: 4px;
+    border-radius: var(--radius-md);
+    gap: 4px;
+  }
+
+  .seg-btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+  }
+
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .filter-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .select-box {
+    padding: 8px 14px;
+    border: 1px solid #CBD5E1;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-main);
+    background: var(--surface);
+    min-width: 160px;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 9px 16px;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #FFFFFF;
+  }
+
+  .btn-outline {
+    background: var(--surface);
+    border-color: #CBD5E1;
+    color: var(--text-main);
+  }
+
+  .btn-sm {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .btn-danger-outline {
+    background: var(--surface);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+  }
+
+  /* Section Header */
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .section-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .date-badge {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--surface);
+    padding: 6px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+  }
+
+  /* Schedule Cards for Cadet Today */
+  .lesson-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .lesson-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .lesson-left {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .pair-num {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+  }
+
+  .pair-num span {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .lesson-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .lesson-subject {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+
+  .lesson-teacher {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .room-badge {
+    padding: 8px 16px;
+    border-radius: var(--radius-md);
+    font-size: 15px;
+    font-weight: 700;
+    background: #F1F5F9;
+    color: var(--text-main);
+    border: 1px solid #CBD5E1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .room-badge.assigned-new {
+    background: var(--success-bg);
+    color: var(--success-text);
+    border-color: var(--success-border);
+  }
+
+  .room-badge.unassigned {
+    background: var(--warning-bg);
+    color: var(--warning-text);
+    border-color: var(--warning-border);
+  }
+
+  .tag-mini {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.7);
+  }
+
+  /* Week Grid for Cadet Week */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .day-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .day-card.today {
+    border: 2px solid var(--primary);
+  }
+
+  .day-card-header {
+    padding: 12px 16px;
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  .day-card.today .day-card-header {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .day-rows {
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mini-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--border);
+    font-size: 13px;
+  }
+
+  .mini-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .mini-pair {
+    font-weight: 700;
+    color: var(--primary);
+    margin-right: 8px;
+  }
+
+  /* Tables for Curator & Staff */
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  th {
+    background: #F8FAFC;
+    padding: 14px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 14px 16px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  .group-chip {
+    display: inline-block;
+    padding: 4px 10px;
+    background: #F1F5F9;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  /* Upload Area & Alerts */
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 24px;
+  }
+
+  .dropzone {
+    background: var(--surface);
+    border: 2px dashed #94A3B8;
+    border-radius: var(--radius-lg);
+    padding: 40px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .dropzone-icon {
+    width: 52px;
+    height: 52px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  .alerts-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .alert-box {
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    border: 1px solid;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .alert-success {
+    background: var(--success-bg);
+    border-color: var(--success-border);
+    color: var(--success-text);
+  }
+
+  .alert-error {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+  }
+
+  .alert-title {
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .alert-desc {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .row-highlight-warn {
+    background-color: #FFFBEB;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== ЭКРАН 1.1: КУРСАНТ (НА СЕГОДНЯ) ==================== -->
+<div class="figma-frame-wrapper">
+  <div class="figma-frame-label">
+    <span>Экран 1.1 — Курсант: Расписание на текущий день</span>
+    <span>1280 px • Desktop UI</span>
+  </div>
+  <div class="screen">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">Р</div>
+        <div>
+          <div class="brand-title">Учебное расписание</div>
+          <div class="brand-sub">Информационная система расписания занятий</div>
+        </div>
+      </div>
+      <div class="role-pill">Режим: Курсант</div>
+    </div>
+
+    <div class="container">
+      <div class="controls-card">
+        <div class="segmented-control">
+          <button class="seg-btn active">На сегодня</button>
+          <button class="seg-btn">На всю неделю</button>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Учебная группа:</span>
+          <div class="select-box">Группа ИС-31 ▾</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Расписание на сегодня — Группа ИС-31</div>
+        <div class="date-badge">Четверг, 03.12.2026</div>
+      </div>
+
+      <div class="lesson-list">
+        <div class="lesson-card">
+          <div class="lesson-left">
+            <div class="pair-num"><span>Пара</span>1</div>
+            <div class="lesson-info">
+              <div class="lesson-subject">Разработка программных модулей</div>
+              <div class="lesson-teacher">Преподаватель: Смирнов А.В.</div>
+            </div>
+          </div>
+          <div class="room-badge">Каб. 304</div>
+        </div>
+
+        <div class="lesson-card">
+          <div class="lesson-left">
+            <div class="pair-num"><span>Пара</span>2</div>
+            <div class="lesson-info">
+              <div class="lesson-subject">Базы данных и СУБД</div>
+              <div class="lesson-teacher">Преподаватель: Иванова Е.П. (без постоянного кабинета)</div>
+            </div>
+          </div>
+          <div class="room-badge assigned-new">
+            Каб. 215 <span class="tag-mini">назначен на сегодня</span>
+          </div>
+        </div>
+
+        <div class="lesson-card">
+          <div class="lesson-left">
+            <div class="pair-num"><span>Пара</span>3</div>
+            <div class="lesson-info">
+              <div class="lesson-subject">Операционные системы и среды</div>
+              <div class="lesson-teacher">Преподаватель: Кузнецов Д.Н.</div>
+            </div>
+          </div>
+          <div class="room-badge">Каб. 410</div>
+        </div>
+
+        <div class="lesson-card">
+          <div class="lesson-left">
+            <div class="pair-num"><span>Пара</span>4</div>
+            <div class="lesson-info">
+              <div class="lesson-subject">Инженерная графика</div>
+              <div class="lesson-teacher">Преподаватель: Петрова О.С. (без постоянного кабинета)</div>
+            </div>
+          </div>
+          <div class="room-badge assigned-new">
+            Каб. 108 <span class="tag-mini">назначен на сегодня</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ЭКРАН 1.2: КУРСАНТ (НА ВСЮ НЕДЕЛЮ) ==================== -->
+<div class="figma-frame-wrapper">
+  <div class="figma-frame-label">
+    <span>Экран 1.2 — Курсант: Полное расписание на неделю</span>
+    <span>1280 px • Desktop UI</span>
+  </div>
+  <div class="screen">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">Р</div>
+        <div>
+          <div class="brand-title">Учебное расписание</div>
+          <div class="brand-sub">Информационная система расписания занятий</div>
+        </div>
+      </div>
+      <div class="role-pill">Режим: Курсант</div>
+    </div>
+
+    <div class="container">
+      <div class="controls-card">
+        <div class="segmented-control">
+          <button class="seg-btn">На сегодня</button>
+          <button class="seg-btn active">На всю неделю</button>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Учебная группа:</span>
+          <div class="select-box">Группа ИС-31 ▾</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Полное расписание на текущую неделю — Группа ИС-31</div>
+        <div class="date-badge">30.11.2026 — 05.12.2026</div>
+      </div>
+
+      <div class="week-grid">
+        <!-- ПН -->
+        <div class="day-card">
+          <div class="day-card-header"><span>Понедельник</span><span>30.11</span></div>
+          <div class="day-rows">
+            <div class="mini-row">
+              <div><span class="mini-pair">1.</span>Математика (Волков И.И.)</div>
+              <strong>Каб. 201</strong>
+            </div>
+            <div class="mini-row">
+              <div><span class="mini-pair">2.</span>История (Соколова М.А.)</div>
+              <strong>Каб. 112</strong>
+            </div>
+            <div class="mini-row">
+              <div><span class="mini-pair">3.</span>Иностранный язык (Белова Н.В.)</div>
+              <strong>Каб. 309</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- ВТ -->
+        <div class="day-card">
+          <div class="day-card-header"><span>Вторник</span><span>01.12</span></div>
+          <div class="day-rows">
+            <div class="mini-row">
+              <div><span class="mini-pair">1.</span>Базы данных (Иванова Е.П.)</div>
+              <strong>Каб. 214</strong>
+            </div>
+            <div class="mini-row">
+              <div><span class="mini-pair">2.</span>Разработка модулей (Смирнов А.В.)</div>
+              <strong>Каб. 304</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- СР -->
+        <div class="day-card">
+          <div class="day-card-header"><span>Среда</span><span>02.12</span></div>
+          <div class="day-rows">
+            <div class="mini-row">
+              <div><span class="mini-pair">1.</span>Операционные системы (Кузнецов Д.Н.)</div>
+              <strong>Каб. 410</strong>
+            </div>
+            <div class="mini-row">
+              <div><span class="mini-pair">2.</span>Физическая культура (Орлов П.П.)</div>
+              <strong>Спортзал</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- ЧТ (СЕГОДНЯ) -->
+        <div class="day-card today">
+          <div class="day-card-header"><span>Четверг (Сегодня)</span><span>03.12</span></div>
+          <div class="day-rows">
+            <div class="mini-row">
+              <div><span class="mini-pair">1.</span>Разработка модулей (Смирнов А.В.)</div>
+              <strong>Каб. 304</strong>
+            </div>
+            <div class="mini-row">
+              <div><span class="mini-pair">2.</span>Базы данных (Иванова Е.П.)</div>
+              <strong style="color: var(--success-text);">Каб. 215</strong>
+            </div>
+            <div class="mini-row">
+              <div><span class="mini-pair">3.</span>Операционные системы (Кузнецов Д.Н.)</div>
+              <strong>Каб. 410</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- ПТ -->
+        <div class="day-card">
+          <div class="day-card-header"><span>Пятница</span><span>04.12</span></div>
+          <div class="day-rows">
+            <div class="mini-row">
+              <div><span class="mini-pair">1.</span>Инженерная графика (Петрова О.С.)</div>
+              <span style="color: var(--warning-text); font-weight: 600;">Не назначен</span>
+            </div>
+            <div class="mini-row">
+              <div><span class="mini-pair">2.</span>Математика (Волков И.И.)</div>
+              <strong>Каб. 201</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- СБ -->
+        <div class="day-card">
+          <div class="day-card-header"><span>Суббота</span><span>05.12</span></div>
+          <div class="day-rows">
+            <div class="mini-row">
+              <div><span class="mini-pair">1.</span>Базы данных (Иванова Е.П.)</div>
+              <span style="color: var(--warning-text); font-weight: 600;">Не назначен</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ЭКРАН 2: КЛАССНЫЙ РУКОВОДИТЕЛЬ ==================== -->
+<div class="figma-frame-wrapper">
+  <div class="figma-frame-label">
+    <span>Экран 2 — Классный руководитель: Просмотр на 2 недели и по дням</span>
+    <span>1280 px • Desktop UI</span>
+  </div>
+  <div class="screen">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">Р</div>
+        <div>
+          <div class="brand-title">Учебное расписание</div>
+          <div class="brand-sub">Режим просмотра для классного руководителя</div>
+        </div>
+      </div>
+      <div class="role-pill">Роль: Классный руководитель (Только чтение)</div>
+    </div>
+
+    <div class="container">
+      <div class="controls-card">
+        <div class="segmented-control">
+          <button class="seg-btn active">1-я учебная неделя</button>
+          <button class="seg-btn">2-я учебная неделя</button>
+          <button class="seg-btn">Отдельный день</button>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Группа:</span>
+          <div class="select-box">Все группы ▾</div>
+          <span class="filter-label">Дата:</span>
+          <div class="select-box">03.12.2026 ▾</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Расписание на 2 учебные недели (30.11.2026 — 12.12.2026)</div>
+        <div class="date-badge">Актуально на 03.12.2026</div>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Группа</th>
+              <th>Пара</th>
+              <th>Дисциплина</th>
+              <th>Преподаватель</th>
+              <th>Кабинет</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>03.12.2026 (Чт)</td>
+              <td><span class="group-chip">ИС-31</span></td>
+              <td><strong>1 пара</strong></td>
+              <td>Разработка программных модулей</td>
+              <td>Смирнов А.В.</td>
+              <td><span class="room-badge" style="display:inline-flex; padding:4px 10px; font-size:13px;">Каб. 304</span></td>
+            </tr>
+            <tr>
+              <td>03.12.2026 (Чт)</td>
+              <td><span class="group-chip">ИС-31</span></td>
+              <td><strong>2 пара</strong></td>
+              <td>Базы данных и СУБД</td>
+              <td>Иванова Е.П.</td>
+              <td><span class="room-badge assigned-new" style="display:inline-flex; padding:4px 10px; font-size:13px;">Каб. 215</span></td>
+            </tr>
+            <tr>
+              <td>03.12.2026 (Чт)</td>
+              <td><span class="group-chip">ИС-32</span></td>
+              <td><strong>1 пара</strong></td>
+              <td>Математика</td>
+              <td>Волков И.И.</td>
+              <td><span class="room-badge" style="display:inline-flex; padding:4px 10px; font-size:13px;">Каб. 201</span></td>
+            </tr>
+            <tr>
+              <td>04.12.2026 (Пт)</td>
+              <td><span class="group-chip">ИС-31</span></td>
+              <td><strong>1 пара</strong></td>
+              <td>Инженерная графика</td>
+              <td>Петрова О.С.</td>
+              <td><span class="room-badge unassigned" style="display:inline-flex; padding:4px 10px; font-size:13px;">Не назначен</span></td>
+            </tr>
+            <tr>
+              <td>07.12.2026 (Пн, 2 нед.)</td>
+              <td><span class="group-chip">ИС-31</span></td>
+              <td><strong>1 пара</strong></td>
+              <td>Операционные системы и среды</td>
+              <td>Кузнецов Д.Н.</td>
+              <td><span class="room-badge" style="display:inline-flex; padding:4px 10px; font-size:13px;">Каб. 410</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ЭКРАН 3.1: СОТРУДНИК УЧ (ИМПОРТ EXCEL) ==================== -->
+<div class="figma-frame-wrapper">
+  <div class="figma-frame-label">
+    <span>Экран 3.1 — Сотрудник УЧ: Импорт расписания из Excel</span>
+    <span>1280 px • Desktop UI</span>
+  </div>
+  <div class="screen">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">Р</div>
+        <div>
+          <div class="brand-title">Панель управления расписанием</div>
+          <div class="brand-sub">Загрузка исходных файлов и оперативное распределение кабинетов</div>
+        </div>
+      </div>
+      <div class="role-pill">Роль: Сотрудник учебной части (УЧ)</div>
+    </div>
+
+    <div class="container">
+      <div class="controls-card">
+        <div class="segmented-control">
+          <button class="seg-btn active">1. Импорт расписания (Excel)</button>
+          <button class="seg-btn">2. Назначение кабинетов и редактор</button>
+        </div>
+        <div class="date-badge">Формат: .xlsx / .xls (на 2 недели)</div>
+      </div>
+
+      <div class="upload-grid">
+        <div class="dropzone">
+          <div class="dropzone-icon">XLS</div>
+          <div style="font-size: 16px; font-weight: 700;">Перетащите файл Excel с расписанием сюда</div>
+          <div style="font-size: 13px; color: var(--text-muted); max-width: 420px;">
+            Файл должен содержать 6 обязательных колонок: <strong>Дата, Номер пары, Предмет, Преподаватель, Кабинет, Группа</strong>. Поле «Кабинет» может быть пустым.
+          </div>
+          <div style="display: flex; gap: 12px; margin-top: 8px;">
+            <button class="btn btn-outline">Выбрать файл с компьютера</button>
+            <button class="btn btn-primary">Загрузить и импортировать</button>
+          </div>
+        </div>
+
+        <div class="alerts-stack">
+          <div class="alert-box alert-success">
+            <div class="alert-title">✓ Успешная загрузка данных</div>
+            <div class="alert-desc">
+              Файл <strong>raspisanie_2weeks.xlsx</strong> успешно импортирован. Загружено 148 занятий для 8 учебных групп. Назначено постоянных кабинетов: 132. Требуют ежедневного назначения: 16.
+            </div>
+          </div>
+
+          <div class="alert-box alert-error">
+            <div class="alert-title">✕ Ошибка при импорте файла</div>
+            <div class="alert-desc">
+              В файле <strong>raspisanie_new.xlsx</strong> обнаружена ошибка в строке <strong>№24</strong>: не заполнено обязательное поле «Группа» или неверный формат даты. Исправьте файл и повторите загрузку.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ЭКРАН 3.2: СОТРУДНИК УЧ (НАЗНАЧЕНИЕ КАБИНЕТОВ И РЕДАКТОР) ==================== -->
+<div class="figma-frame-wrapper">
+  <div class="figma-frame-label">
+    <span>Экран 3.2 — Сотрудник УЧ: Ежедневное назначение кабинетов и ручное редактирование</span>
+    <span>1280 px • Desktop UI</span>
+  </div>
+  <div class="screen">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">Р</div>
+        <div>
+          <div class="brand-title">Панель управления расписанием</div>
+          <div class="brand-sub">Ежедневное назначение кабинетов перед началом учебного дня</div>
+        </div>
+      </div>
+      <div class="role-pill">Роль: Сотрудник учебной части (УЧ)</div>
+    </div>
+
+    <div class="container">
+      <div class="controls-card">
+        <div class="segmented-control">
+          <button class="seg-btn">1. Импорт расписания (Excel)</button>
+          <button class="seg-btn active">2. Назначение кабинетов и редактор</button>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">Дата:</span>
+          <div class="select-box">03.12.2026 (Сегодня) ▾</div>
+          <span class="filter-label">Показать:</span>
+          <div class="select-box">Без кабинета (2) ▾</div>
+          <button class="btn btn-outline">+ Добавить пару вручную</button>
+          <button class="btn btn-primary">Сохранить изменения</button>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Оперативное назначение кабинетов и корректировка расписания</div>
+        <div class="date-badge" style="color: var(--warning-text); background: var(--warning-bg); border-color: var(--warning-border);">
+          Требуют назначения кабинета: 2 занятия
+        </div>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Группа</th>
+              <th>Пара</th>
+              <th>Дисциплина</th>
+              <th>Преподаватель</th>
+              <th>Назначение кабинета</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-highlight-warn">
+              <td>03.12.2026</td>
+              <td><span class="group-chip">ИС-31</span></td>
+              <td><strong>2 пара</strong></td>
+              <td>Базы данных и СУБД</td>
+              <td>Иванова Е.П. <em>(нет личного каб.)</em></td>
+              <td>
+                <div class="select-box" style="border-color: #F59E0B; background: #FFF;">Выбрать кабинет ▾</div>
+              </td>
+              <td>
+                <button class="btn btn-outline btn-sm">Изменить</button>
+                <button class="btn btn-danger-outline btn-sm">Удалить</button>
+              </td>
+            </tr>
+            <tr class="row-highlight-warn">
+              <td>03.12.2026</td>
+              <td><span class="group-chip">ИС-31</span></td>
+              <td><strong>4 пара</strong></td>
+              <td>Инженерная графика</td>
+              <td>Петрова О.С. <em>(нет личного каб.)</em></td>
+              <td>
+                <div class="select-box" style="border-color: #F59E0B; background: #FFF;">Выбрать кабинет ▾</div>
+              </td>
+              <td>
+                <button class="btn btn-outline btn-sm">Изменить</button>
+                <button class="btn btn-danger-outline btn-sm">Удалить</button>
+              </td>
+            </tr>
+            <tr>
+              <td>03.12.2026</td>
+              <td><span class="group-chip">ИС-31</span></td>
+              <td><strong>1 пара</strong></td>
+              <td>Разработка программных модулей</td>
+              <td>Смирнов А.В.</td>
+              <td>
+                <div class="select-box">Каб. 304 ▾</div>
+              </td>
+              <td>
+                <button class="btn btn-outline btn-sm">Изменить</button>
+                <button class="btn btn-danger-outline btn-sm">Удалить</button>
+              </td>
+            </tr>
+            <tr>
+              <td>03.12.2026</td>
+              <td><span class="group-chip">ИС-31</span></td>
+              <td><strong>3 пара</strong></td>
+              <td>Операционные системы и среды</td>
+              <td>Кузнецов Д.Н.</td>
+              <td>
+                <div class="select-box">Каб. 410 ▾</div>
+              </td>
+              <td>
+                <button class="btn btn-outline btn-sm">Изменить</button>
+                <button class="btn btn-danger-outline btn-sm">Удалить</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

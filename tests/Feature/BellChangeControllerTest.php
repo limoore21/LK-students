@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\BellScheduleTemplate;
+use App\Models\Bells\BellScheduleTemplate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -13,7 +13,8 @@ class BellChangeControllerTest extends TestCase
 
     public function test_can_create_bell_change()
     {
-        $user = User::factory()->create();
+        // Выдаем роль
+        $user = User::factory()->create(['role' => 'study_office']);
         $template = BellScheduleTemplate::factory()->create();
 
         $response = $this->actingAs($user)->post('/bells/changes', [
@@ -24,7 +25,6 @@ class BellChangeControllerTest extends TestCase
 
         $response->assertRedirect('/bells');
         
-        // Исправлено: проверяем дату без времени, как она лежит в SQLite
         $this->assertDatabaseHas('bell_changes', [
             'change_date' => '2026-12-25',
             'reason' => 'Праздничный день',

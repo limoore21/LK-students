@@ -19,7 +19,7 @@
                     @if(Auth::user()->role === 'user')
                         <x-nav-link :href="route('achievements.index')" :active="request()->routeIs('achievements.*')">
                             {{ __('Мои достижения') }}
-                            </x-nav-link>
+                        </x-nav-link>
                         <x-nav-link :href="route('student.requests.index')" :active="request()->routeIs('student.requests.*')">
                             {{ __('Мои справки') }}
                         </x-nav-link>
@@ -30,6 +30,10 @@
                             {{ __('Заявки на справки') }}
                         </x-nav-link>
                     @endif
+
+                    <x-nav-link :href="route('study-schedule.index')" :active="request()->routeIs('study-schedule.*')">
+                        {{ __('Расписание') }}
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -86,7 +90,7 @@
             @if(Auth::user()->role === 'user')
                 <x-responsive-nav-link :href="route('achievements.index')" :active="request()->routeIs('achievements.*')">
                     {{ __('Мои достижения') }}
-                    </x-responsive-nav-link>
+                </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('student.requests.index')" :active="request()->routeIs('student.requests.*')">
                     {{ __('Мои справки') }}
                 </x-responsive-nav-link>
@@ -97,6 +101,10 @@
                     {{ __('Заявки на справки') }}
                 </x-responsive-nav-link>
             @endif
+
+            <x-responsive-nav-link :href="route('study-schedule.index')" :active="request()->routeIs('study-schedule.*')">
+                {{ __('Расписание') }}
+            </x-responsive-nav-link>
         </div>
 
         <!-- Responsive Settings Options -->

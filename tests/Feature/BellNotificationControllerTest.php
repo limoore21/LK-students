@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\BellChange;
-use App\Models\BellNotification;
-use App\Models\BellScheduleTemplate;
+use App\Models\Bells\BellChange;         
+use App\Models\Bells\BellNotification;    
+use App\Models\Bells\BellScheduleTemplate; 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;

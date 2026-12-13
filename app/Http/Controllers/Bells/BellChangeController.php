@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Bells;
 
-use App\Models\BellChange;
-use App\Models\BellScheduleTemplate;
-use App\Models\BellNotification;
+use App\Http\Controllers\Controller;
+use App\Models\Bells\BellChange;
+use App\Models\Bells\BellScheduleTemplate;
+use App\Models\Bells\BellNotification;
 use App\Models\User;
-use App\Http\Requests\BellChangeRequest;
+use App\Http\Requests\Bells\BellChangeRequest;   
 
 class BellChangeController extends Controller
 {

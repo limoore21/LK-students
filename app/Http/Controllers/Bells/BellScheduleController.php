@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Bells;
 
-use App\Models\BellScheduleTemplate;
-use App\Models\BellScheduleSlot;
-use App\Http\Requests\BellScheduleTemplateRequest;
-use App\Http\Requests\BellScheduleSlotRequest;
+use App\Http\Controllers\Controller;
+use App\Models\Bells\BellScheduleTemplate;
+use App\Models\Bells\BellScheduleSlot;
+use App\Http\Requests\Bells\BellScheduleTemplateRequest; 
+use App\Http\Requests\Bells\BellScheduleSlotRequest;     
 use Illuminate\Http\Request;
 
 class BellScheduleController extends Controller

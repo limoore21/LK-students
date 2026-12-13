@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\BellScheduleTemplate;
+use App\Models\Bells\BellScheduleTemplate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -13,7 +13,8 @@ class BellScheduleControllerTest extends TestCase
 
     public function test_can_create_template_and_add_slot()
     {
-        $user = User::factory()->create();
+        // Выдаем пользователю роль, чтобы пройти middleware
+        $user = User::factory()->create(['role' => 'study_office']);
 
         // 1. Создаем шаблон
         $response = $this->actingAs($user)->post('/bells/templates', [
@@ -26,7 +27,7 @@ class BellScheduleControllerTest extends TestCase
         
         $template = BellScheduleTemplate::first();
 
-        // 2. Добавляем звонок в этот шаблон
+        // 2. Добавляем звонок
         $response = $this->actingAs($user)->post("/bells/templates/{$template->id}/slots", [
             'pair_number' => 1,
             'start_time' => '08:00',

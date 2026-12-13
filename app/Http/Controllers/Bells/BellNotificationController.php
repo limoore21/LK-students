@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Bells;
 
-use App\Models\BellNotification;
+use App\Models\Bells\BellNotification;
 use Illuminate\Http\Request;
 
 class BellNotificationController extends Controller
