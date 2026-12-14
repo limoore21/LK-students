@@ -1,3 +1,5 @@
+@use('App\Support\ScheduleDate')
+
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -32,7 +34,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <h3 class="text-lg font-semibold text-slate-900">Импорт расписания (Excel)</h3>
                         <span class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
-                            Формат: .xlsx / .xls / .csv (на 2 недели)
+                            Формат: .xlsx / .csv (на 2 недели)
                         </span>
                     </div>
 
@@ -53,7 +55,7 @@
                                 Дата, Номер пары, Предмет, Преподаватель, Кабинет, Группа.
                             </span>
                             <span class="mt-3 text-sm font-semibold text-blue-700" x-text="fileName ? 'Выбран файл: ' + fileName : 'Выбрать файл с компьютера'"></span>
-                            <input id="file" name="file" type="file" accept=".xlsx,.xls,.csv" class="sr-only"
+                            <input id="file" name="file" type="file" accept=".xlsx,.csv" class="sr-only"
                                    @change="fileName = $event.target.files[0]?.name ?? ''" required>
                         </label>
 
@@ -159,7 +161,7 @@
                 </div>
 
                 <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-                    Требуют назначения кабинета: <span class="font-bold">{{ $unassignedCount }}</span> занятий на {{ \App\Support\ScheduleDate::long($date) }}.
+                    Требуют назначения кабинета: <span class="font-bold">{{ $unassignedCount }}</span> занятий на {{ ScheduleDate::long($date) }}.
                 </div>
 
                 <form method="POST" action="{{ route('study-schedule.rooms.assign') }}">
@@ -190,11 +192,7 @@
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 bg-white">
                                     @forelse ($lessons as $lesson)
-                                        @php
-                                            $hasNoRoom = $lesson->room_id === null;
-                                            $teacherHasNoDefaultRoom = $lesson->teacher !== null && $lesson->teacher->default_room_id === null;
-                                        @endphp
-                                        <tr class="{{ $hasNoRoom ? 'bg-amber-50/60' : '' }}">
+                                        <tr class="{{ $lesson->hasRoom() ? '' : 'bg-amber-50/60' }}">
                                             <td class="whitespace-nowrap px-4 py-3 text-slate-700">{{ $lesson->date->format('d.m.Y') }}</td>
                                             <td class="whitespace-nowrap px-4 py-3 font-medium text-slate-900">{{ $lesson->group?->name }}</td>
                                             <td class="whitespace-nowrap px-4 py-3 text-slate-700">
@@ -206,14 +204,14 @@
                                             <td class="px-4 py-3 text-slate-900">{{ $lesson->subject?->name }}</td>
                                             <td class="px-4 py-3 text-slate-700">
                                                 {{ $lesson->teacher?->full_name ?? '—' }}
-                                                @if ($teacherHasNoDefaultRoom)
+                                                @if ($lesson->teacherHasNoDefaultRoom())
                                                     <span class="block text-xs text-slate-400">(нет личного каб.)</span>
                                                 @endif
                                             </td>
                                             <td class="px-4 py-3">
                                                 <div class="flex items-center gap-2">
                                                     <select name="rooms[{{ $lesson->id }}]"
-                                                            class="w-40 rounded-lg border-slate-300 text-sm focus:border-blue-500 focus:ring-blue-500 {{ $hasNoRoom ? 'border-amber-400 bg-amber-50' : '' }}">
+                                                            class="w-40 rounded-lg border-slate-300 text-sm focus:border-blue-500 focus:ring-blue-500 {{ $lesson->hasRoom() ? '' : 'border-amber-400 bg-amber-50' }}">
                                                         <option value="">Выбрать кабинет</option>
                                                         @foreach ($rooms as $room)
                                                             <option value="{{ $room->id }}" @selected((int) $lesson->room_id === $room->id)>
@@ -221,7 +219,7 @@
                                                             </option>
                                                         @endforeach
                                                     </select>
-                                                    @if ($lesson->room_id !== null && $lesson->teacher?->default_room_id == $lesson->room_id)
+                                                    @if ($lesson->isPermanentRoom())
                                                         <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-600">постоянный</span>
                                                     @endif
                                                 </div>

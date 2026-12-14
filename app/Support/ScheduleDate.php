@@ -78,11 +78,4 @@ class ScheduleDate
 
         return $carbon->isSameDay(now());
     }
-
-    public static function isWeekend(Carbon|string $date): bool
-    {
-        $carbon = $date instanceof Carbon ? $date : Carbon::parse($date);
-
-        return $carbon->dayOfWeekIso === 7;
-    }
 }
