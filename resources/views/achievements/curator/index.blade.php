@@ -131,7 +131,7 @@
                                             </td>
                                         @else
                                             <td class="px-4 py-4 whitespace-nowrap">
-                                                @include('curator.achievements.partials.status-badge', ['status' => $achievement->status])
+                                                @include('achievements.curator.partials.status-badge', ['status' => $achievement->status])
                                             </td>
                                             <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
                                                 {{ $achievement->reviewed_at?->format('d.m.Y H:i') }}

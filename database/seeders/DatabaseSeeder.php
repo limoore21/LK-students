@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Database\Seeders\Achievements\AchievementCategorySeeder;
+use Database\Seeders\Achievements\AchievementLevelSeeder;
 use Database\Seeders\SurveyAndSuggestions\AppealCategorySeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -21,6 +23,13 @@ class DatabaseSeeder extends Seeder
         // Опросы и предложения по улучшению,
         // базовые категории
         // $this->call(AppealCategorySeeder::class);
+
+        // Достижения курсанта: справочники категорий и уровней
+        // (без них списки в форме подачи заявки пустые)
+        $this->call([
+            AchievementCategorySeeder::class,
+            AchievementLevelSeeder::class,
+        ]);
 
         // User::factory()->create([
         //     'name' => 'Test User',

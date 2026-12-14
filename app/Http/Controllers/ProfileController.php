@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Models\AchievementLevel;
-use App\Models\StudentAchievement;
+use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\StudentAchievement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +23,7 @@ class ProfileController extends Controller
     if ($user->role === 'user') {
         $achievements = StudentAchievement::with(['category', 'level'])
             ->where('user_id', $user->id)
-            ->where('status', 'approved')
+            ->where('status', AchievementStatus::Approved)
             ->where('show_in_profile', true)
             ->orderByDesc(
                 AchievementLevel::select('rank')

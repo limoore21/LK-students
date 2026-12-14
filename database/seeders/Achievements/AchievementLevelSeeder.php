@@ -1,8 +1,8 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\Seeders\Achievements;
 
-use App\Models\AchievementLevel;
+use App\Models\Achievements\AchievementLevel;
 use Illuminate\Database\Seeder;
 
 class AchievementLevelSeeder extends Seeder

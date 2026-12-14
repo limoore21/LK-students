@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Curator;
+namespace App\Http\Requests\Achievements;
 
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;

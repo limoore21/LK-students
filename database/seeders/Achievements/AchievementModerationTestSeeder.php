@@ -1,12 +1,12 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\Seeders\Achievements;
 
-use App\Models\AchievementCategory;
-use App\Models\AchievementLevel;
-use App\Models\AchievementReviewHistory;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\AchievementReviewHistory;
+use App\Models\Achievements\StudentAchievement;
 use App\Models\Group;
-use App\Models\StudentAchievement;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 /**
  * Тестовые данные для проверки модерации достижений.
  *
- * Запуск:  php artisan db:seed --class=AchievementModerationTestSeeder
+ * Запуск:  php artisan db:seed --class="Database\Seeders\Achievements\AchievementModerationTestSeeder"
  *
  * Учётные записи (пароль у всех: password):
  *   curator1@lk.test — классный руководитель группы ИСП-31
@@ -254,16 +254,16 @@ class AchievementModerationTestSeeder extends Seeder
     private function makePdf(string $number, string $name): string
     {
         $stream = "BT /F1 32 Tf 170 700 Td (DIPLOMA) Tj ET\n"
-            . "BT /F1 16 Tf 72 640 Td (Awarded to: {$name}) Tj ET\n"
-            . "BT /F1 14 Tf 72 610 Td (Test document for achievement moderation) Tj ET\n"
-            . "BT /F1 12 Tf 72 580 Td (Request: {$number}) Tj ET\n"
-            . "BT /F1 10 Tf 72 100 Td (LK-students test seeder) Tj ET\n";
+            ."BT /F1 16 Tf 72 640 Td (Awarded to: {$name}) Tj ET\n"
+            ."BT /F1 14 Tf 72 610 Td (Test document for achievement moderation) Tj ET\n"
+            ."BT /F1 12 Tf 72 580 Td (Request: {$number}) Tj ET\n"
+            ."BT /F1 10 Tf 72 100 Td (LK-students test seeder) Tj ET\n";
 
         $objects = [
             '<< /Type /Catalog /Pages 2 0 R >>',
             '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
             '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-            '<< /Length ' . strlen($stream) . " >>\nstream\n{$stream}endstream",
+            '<< /Length '.strlen($stream)." >>\nstream\n{$stream}endstream",
             '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
         ];
 
@@ -271,15 +271,15 @@ class AchievementModerationTestSeeder extends Seeder
         $offsets = [];
         foreach ($objects as $index => $object) {
             $offsets[] = strlen($pdf);
-            $pdf .= ($index + 1) . " 0 obj\n{$object}\nendobj\n";
+            $pdf .= ($index + 1)." 0 obj\n{$object}\nendobj\n";
         }
 
         $xrefOffset = strlen($pdf);
-        $pdf .= "xref\n0 " . (count($objects) + 1) . "\n0000000000 65535 f \n";
+        $pdf .= "xref\n0 ".(count($objects) + 1)."\n0000000000 65535 f \n";
         foreach ($offsets as $offset) {
             $pdf .= sprintf("%010d 00000 n \n", $offset);
         }
-        $pdf .= "trailer\n<< /Size " . (count($objects) + 1) . " /Root 1 0 R >>\nstartxref\n{$xrefOffset}\n%%EOF\n";
+        $pdf .= "trailer\n<< /Size ".(count($objects) + 1)." /Root 1 0 R >>\nstartxref\n{$xrefOffset}\n%%EOF\n";
 
         return $pdf;
     }
@@ -307,13 +307,14 @@ class AchievementModerationTestSeeder extends Seeder
         imagerectangle($image, 40, 40, 759, 519, $border);
 
         imagestring($image, 5, 330, 120, 'CERTIFICATE', $text);
-        imagestring($image, 4, 120, 220, 'Awarded to: ' . $name, $text);
+        imagestring($image, 4, 120, 220, 'Awarded to: '.$name, $text);
         imagestring($image, 3, 120, 270, 'Test document for achievement moderation', $text);
-        imagestring($image, 3, 120, 300, 'Request: ' . $number, $text);
+        imagestring($image, 3, 120, 300, 'Request: '.$number, $text);
         imagestring($image, 2, 120, 470, 'LK-students test seeder', $text);
 
         ob_start();
         $type === 'png' ? imagepng($image) : imagejpeg($image, null, 90);
+
         return (string) ob_get_clean();
     }
 

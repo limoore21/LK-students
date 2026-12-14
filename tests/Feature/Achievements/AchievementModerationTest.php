@@ -1,15 +1,16 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Achievements;
 
-use App\Models\AchievementCategory;
-use App\Models\AchievementLevel;
+use App\Enums\Achievements\AchievementStatus;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\StudentAchievement;
 use App\Models\Group;
-use App\Models\StudentAchievement;
 use App\Models\StudentProfile;
 use App\Models\User;
-use Database\Seeders\AchievementCategorySeeder;
-use Database\Seeders\AchievementLevelSeeder;
+use Database\Seeders\Achievements\AchievementCategorySeeder;
+use Database\Seeders\Achievements\AchievementLevelSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -21,8 +22,11 @@ class AchievementModerationTest extends TestCase
     use RefreshDatabase;
 
     private User $curator;
+
     private User $otherCurator;
+
     private Group $group;
+
     private Group $otherGroup;
 
     protected function setUp(): void
@@ -138,7 +142,7 @@ class AchievementModerationTest extends TestCase
             ->post(route('curator.achievements.decide', $achievement), ['decision' => 'approved'])
             ->assertForbidden();
 
-        $this->assertSame('pending', $achievement->fresh()->status);
+        $this->assertSame(AchievementStatus::Pending, $achievement->fresh()->status);
     }
 
     /**
@@ -152,6 +156,42 @@ class AchievementModerationTest extends TestCase
         $this->actingAs($this->curator)
             ->get(route('curator.achievements.show', $draft))
             ->assertForbidden();
+    }
+
+    /**
+     * Куратор не может открыть документ черновика через маршрут курсанта.
+     */
+    public function test_curator_cannot_open_draft_document_via_cadet_route(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $draft = $this->createAchievement($cadet, ['status' => 'draft'], withDocument: true);
+
+        $this->actingAs($this->curator)
+            ->get(route('achievements.document', $draft))
+            ->assertForbidden();
+    }
+
+    /**
+     * Курсант может открыть свой документ с безопасным именем файла в заголовке.
+     */
+    public function test_owner_can_open_document_with_safe_filename_header(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $achievement = $this->createAchievement(
+            $cadet,
+            ['document_original_name' => 'Грамота "1".pdf'],
+            withDocument: true
+        );
+
+        $response = $this->actingAs($cadet)
+            ->get(route('achievements.document', $achievement));
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            "filename*=utf-8''",
+            $response->headers->get('Content-Disposition')
+        );
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
     }
 
     /**
@@ -172,7 +212,7 @@ class AchievementModerationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $achievement->refresh();
-        $this->assertSame('approved', $achievement->status);
+        $this->assertSame(AchievementStatus::Approved, $achievement->status);
         $this->assertSame($this->curator->id, (int) $achievement->reviewed_by);
         $this->assertNotNull($achievement->reviewed_at);
         $this->assertNull($achievement->rejection_reason);
@@ -210,7 +250,7 @@ class AchievementModerationTest extends TestCase
             ->assertRedirect(route('curator.achievements.show', $achievement))
             ->assertSessionHasErrors('rejection_reason');
 
-        $this->assertSame('pending', $achievement->fresh()->status);
+        $this->assertSame(AchievementStatus::Pending, $achievement->fresh()->status);
         $this->assertDatabaseMissing('achievement_review_history', ['achievement_id' => $achievement->id]);
         $this->assertDatabaseMissing('achievement_notifications', ['achievement_id' => $achievement->id]);
     }
@@ -232,7 +272,7 @@ class AchievementModerationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $achievement->refresh();
-        $this->assertSame('rejected', $achievement->status);
+        $this->assertSame(AchievementStatus::Rejected, $achievement->status);
         $this->assertSame('Документ не читается', $achievement->rejection_reason);
 
         $this->assertDatabaseHas('achievement_review_history', [
@@ -246,6 +286,27 @@ class AchievementModerationTest extends TestCase
         $this->assertSame('rejected', $notification->type);
         $this->assertStringContainsString($achievement->request_number, $notification->message);
         $this->assertStringContainsString('Документ не читается', $notification->message);
+    }
+
+    /**
+     * Длинная причина отклонения обрезается в уведомлении до размера колонки message (500 символов)
+     */
+    public function test_long_rejection_reason_is_truncated_in_notification(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $achievement = $this->createAchievement($cadet);
+        $reason = str_repeat('Документ не соответствует требованиям. ', 25);
+
+        $this->actingAs($this->curator)
+            ->post(route('curator.achievements.decide', $achievement), [
+                'decision' => 'rejected',
+                'rejection_reason' => $reason,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $notification = $achievement->notifications()->where('user_id', $cadet->id)->firstOrFail();
+        $this->assertLessThanOrEqual(500, mb_strlen($notification->message));
+        $this->assertStringEndsWith('…', $notification->message);
     }
 
     /**
@@ -267,8 +328,9 @@ class AchievementModerationTest extends TestCase
             ])
             ->assertForbidden();
 
-        $this->assertSame('approved', $achievement->fresh()->status);
+        $this->assertSame(AchievementStatus::Approved, $achievement->fresh()->status);
     }
+
     /**
      * Счётчик на карточке dashboard — только ожидающие заявки групп этого куратора
      */
@@ -377,7 +439,7 @@ class AchievementModerationTest extends TestCase
     {
         // Моделей для отделений и рот в проекте пока нет — создаём через query builder
         $departmentId = DB::table('departments')->insertGetId([
-            'name' => 'Отделение ' . $name,
+            'name' => 'Отделение '.$name,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -395,7 +457,7 @@ class AchievementModerationTest extends TestCase
         ]);
     }
 
-        private function createCadet(Group $group, string $lastName = 'Иванов'): User
+    private function createCadet(Group $group, string $lastName = 'Иванов'): User
     {
         $cadet = User::factory()->create(['role' => 'user']);
 
@@ -419,7 +481,7 @@ class AchievementModerationTest extends TestCase
         if ($withDocument) {
             $file = UploadedFile::fake()->create('diploma.pdf', 100, 'application/pdf');
             $document = [
-                'document_path' => $file->store('achievements/user_' . $cadet->id, 'local'),
+                'document_path' => $file->store('achievements/user_'.$cadet->id, 'local'),
                 'document_original_name' => 'Диплом.pdf',
                 'document_mime' => 'application/pdf',
                 'document_size' => $file->getSize(),
@@ -427,7 +489,7 @@ class AchievementModerationTest extends TestCase
         }
 
         return StudentAchievement::create(array_merge([
-            'request_number' => 'ACH-' . now()->format('Y') . '-' . strtoupper(fake()->unique()->bothify('??????')),
+            'request_number' => 'ACH-'.now()->format('Y').'-'.strtoupper(fake()->unique()->bothify('??????')),
             'user_id' => $cadet->id,
             'group_id' => $cadet->profile->group_id,
             'category_id' => AchievementCategory::first()->id,
