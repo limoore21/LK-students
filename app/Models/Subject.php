@@ -18,4 +18,9 @@ class Subject extends Model
     {
         return $this->hasMany(ScheduleLesson::class, 'subject_id');
     }
+
+    public function examSchedules(): HasMany
+    {
+        return $this->hasMany(\App\Models\ExamSchedule\ExamSchedule::class, 'subject_id');
+    }
 }

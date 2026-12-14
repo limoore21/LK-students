@@ -11,6 +11,8 @@ class Teacher extends Model
 {
     use HasFactory;
 
+    protected $table = 'teachers';
+
     protected $fillable = [
         'user_id',
         'full_name',
@@ -30,5 +32,11 @@ class Teacher extends Model
     public function lessons(): HasMany
     {
         return $this->hasMany(ScheduleLesson::class, 'teacher_id');
+    }
+
+    /** Экзамены и диф. зачёты, которые принимает преподаватель */
+    public function examSchedules(): HasMany
+    {
+        return $this->hasMany(\App\Models\ExamSchedule\ExamSchedule::class, 'teacher_id');
     }
 }

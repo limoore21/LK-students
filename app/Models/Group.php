@@ -25,6 +25,11 @@ class Group extends Model
         return $this->hasMany(ScheduleLesson::class, 'group_id');
     }
 
+    public function examSchedules(): HasMany
+    {
+        return $this->hasMany(\App\Models\ExamSchedule\ExamSchedule::class, 'group_id');
+    }
+
     public function curator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'curator_id');
