@@ -52,7 +52,7 @@ services:
 
             # MYSQL_DATABASE: lk_students
         volumes:
-            - mariadbdata:/var/lib/mysql
+            - mariadb_data:/var/lib/mysql
         healthcheck:
             test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
             interval: 5s
@@ -60,6 +60,6 @@ services:
             retries: 10
 
 volumes:
-    mariadbdata:
+    mariadb_data:
     public_assets:
     storage_data:
