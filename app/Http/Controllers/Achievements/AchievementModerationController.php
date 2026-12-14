@@ -1,14 +1,15 @@
 <?php
 
-namespace App\Http\Controllers\Curator;
+namespace App\Http\Controllers\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Curator\ModerateAchievementRequest;
-use App\Models\StudentAchievement;
+use App\Http\Requests\Achievements\FilterModerationQueueRequest;
+use App\Http\Requests\Achievements\ModerateAchievementRequest;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\StudentAchievement;
 use App\Services\Achievements\AchievementModerationService;
 use Illuminate\Http\RedirectResponse;
-use App\Http\Requests\Curator\FilterModerationQueueRequest;
-use App\Models\AchievementCategory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -26,10 +27,9 @@ class AchievementModerationController extends Controller
 
     public function __construct(
         private readonly AchievementModerationService $moderationService
-    ) {
-    }
+    ) {}
 
-       /**
+    /**
      * Вкладки «На проверке» (от ранних к поздним) и «История проверок»
      * с фильтром по категории и поиском по фамилии курсанта или номеру заявки.
      */
@@ -41,7 +41,7 @@ class AchievementModerationController extends Controller
 
         // Счётчик во вкладке — все ожидающие заявки, без учёта фильтров
         $pendingCount = StudentAchievement::forCurator($curator)
-            ->where('status', 'pending')
+            ->where('status', AchievementStatus::Pending)
             ->count();
 
         $query = StudentAchievement::forCurator($curator)
@@ -50,12 +50,12 @@ class AchievementModerationController extends Controller
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->search($search));
 
         if ($tab === 'pending') {
-            $query->where('status', 'pending')
+            $query->where('status', AchievementStatus::Pending)
                 ->orderBy('submitted_at')
                 ->orderBy('id');
         } else {
             $query->with('reviewer')
-                ->whereIn('status', ['approved', 'rejected'])
+                ->whereIn('status', [AchievementStatus::Approved, AchievementStatus::Rejected])
                 ->orderByDesc('reviewed_at')
                 ->orderByDesc('id');
         }
@@ -66,7 +66,7 @@ class AchievementModerationController extends Controller
             ->orderBy('sort_order')
             ->get(['id', 'name']);
 
-        return view('curator.achievements.index', compact('achievements', 'tab', 'pendingCount', 'categories', 'filters'));
+        return view('achievements.curator.index', compact('achievements', 'tab', 'pendingCount', 'categories', 'filters'));
     }
 
     /**
@@ -86,7 +86,7 @@ class AchievementModerationController extends Controller
             'history' => fn ($query) => $query->with('reviewer')->orderBy('created_at')->orderBy('id'),
         ]);
 
-        return view('curator.achievements.show', compact('achievement'));
+        return view('achievements.curator.show', compact('achievement'));
     }
 
     /**
@@ -129,7 +129,7 @@ class AchievementModerationController extends Controller
         $processed = $this->moderationService->decide(
             achievement: $achievement,
             reviewer: $request->user(),
-            decision: $data['decision'],
+            decision: AchievementStatus::from($data['decision']),
             rejectionReason: $data['rejection_reason'] ?? null,
             reviewerComment: $data['reviewer_comment'] ?? null,
         );
@@ -140,7 +140,7 @@ class AchievementModerationController extends Controller
                 ->with('error', 'Заявка уже была обработана ранее.');
         }
 
-        $message = $achievement->status === AchievementModerationService::DECISION_APPROVED
+        $message = $achievement->status === AchievementStatus::Approved
             ? "Заявка {$achievement->request_number} одобрена. Курсант получил уведомление."
             : "Заявка {$achievement->request_number} отклонена. Курсант увидит причину отклонения.";
 

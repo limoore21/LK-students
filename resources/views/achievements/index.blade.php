@@ -1,3 +1,4 @@
+@use('App\Enums\Achievements\AchievementStatus')
 <x-app-layout>
     <x-slot name="header">
         <style>[x-cloak] { display: none !important; }</style>
@@ -111,15 +112,7 @@
                             <div>
                                 <div class="flex flex-wrap items-center gap-2 mb-1">
                                     <span class="text-xs font-mono text-gray-500">{{ $achievement->request_number }}</span>
-                                    @if($achievement->status === 'draft')
-                                        <span class="px-2 py-0.5 text-xs rounded-full bg-gray-200 text-gray-800">Черновик</span>
-                                    @elseif($achievement->status === 'pending')
-                                        <span class="px-2 py-0.5 text-xs rounded-full bg-yellow-100 text-yellow-800">На проверке</span>
-                                    @elseif($achievement->status === 'approved')
-                                        <span class="px-2 py-0.5 text-xs rounded-full bg-green-100 text-green-800">Одобрено</span>
-                                    @elseif($achievement->status === 'rejected')
-                                        <span class="px-2 py-0.5 text-xs rounded-full bg-red-100 text-red-800">Отклонено</span>
-                                    @endif
+                                    <span class="px-2 py-0.5 text-xs rounded-full {{ $achievement->status->color() }}">{{ $achievement->status->label() }}</span>
                                 </div>
 
                                 <h3 class="text-lg font-semibold text-gray-900">
@@ -136,7 +129,7 @@
                                     <p class="text-sm text-gray-500 mt-2">{{ $achievement->student_comment }}</p>
                                 @endif
 
-                                @if($achievement->status === 'rejected' && $achievement->rejection_reason)
+                                @if($achievement->status === AchievementStatus::Rejected && $achievement->rejection_reason)
                                     <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
                                         <strong>Причина отказа:</strong> {{ $achievement->rejection_reason }}
                                     </div>
@@ -151,7 +144,7 @@
                                     </a>
                                 @endif
 
-                                @if($achievement->status === 'draft')
+                                @if($achievement->status === AchievementStatus::Draft)
                                     <a href="{{ route('achievements.edit', $achievement) }}"
                                     class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200">
                                         Редактировать
@@ -168,13 +161,13 @@
                                     </form>
                                 @endif
 
-                                @if($achievement->status === 'rejected')
+                                @if($achievement->status === AchievementStatus::Rejected)
                                     <a href="{{ route('achievements.create', ['resubmit' => $achievement->id]) }}"
                                        class="px-3 py-1.5 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700">
                                         Исправить и отправить повторно
                                     </a>
                                 @endif
-                                @if($achievement->status === 'approved')
+                                @if($achievement->status === AchievementStatus::Approved)
                                 <form method="POST"
                                     action="{{ route('achievements.visibility.update', $achievement) }}">
                                     @csrf

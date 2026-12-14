@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Achievements;
 
 use Illuminate\Database\Eloquent\Model;
 
-class AchievementCategory extends Model
+class AchievementLevel extends Model
 {
-    protected $fillable = ['code', 'name', 'is_active', 'sort_order'];
+    protected $fillable = ['code', 'name', 'rank', 'is_active'];
 
     protected function casts(): array
     {

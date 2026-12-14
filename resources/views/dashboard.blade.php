@@ -74,7 +74,7 @@
                     @endif
 
                     {{-- 5. Модерация достижений (классный руководитель, со счётчиком заявок) --}}
-                    <x-curator.achievement-moderation-card />
+                    <x-achievements.moderation-card />
 
                     {{-- 6. МОИ ЗАЯВКИ НА СПРАВКИ (Только для курсанта) --}}
                     @if(Auth::user()->role === 'user')

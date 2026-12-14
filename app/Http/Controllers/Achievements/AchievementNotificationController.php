@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Achievements;
 
-use App\Models\AchievementNotification;
+use App\Http\Controllers\Controller;
+use App\Models\Achievements\AchievementNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 

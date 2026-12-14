@@ -1,10 +1,11 @@
+@use('App\Enums\Achievements\AchievementStatus')
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center gap-3">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 Заявка {{ $achievement->request_number }}
             </h2>
-            @include('curator.achievements.partials.status-badge', ['status' => $achievement->status])
+            @include('achievements.curator.partials.status-badge', ['status' => $achievement->status])
         </div>
     </x-slot>
 
@@ -121,7 +122,7 @@
                     <div class="bg-white shadow-sm sm:rounded-lg p-6">
                         <h3 class="text-lg font-semibold text-gray-900 mb-4">Решение</h3>
 
-                        @if($achievement->status === 'pending')
+                        @if($achievement->status === AchievementStatus::Pending)
                             <form method="POST"
                                   action="{{ route('curator.achievements.decide', $achievement) }}"
                                     x-data="{ decision: @js(old('decision', '')), submitting: false }"
@@ -176,7 +177,7 @@
                             </form>
                         @else
                             <div class="space-y-2 text-sm">
-                                <div>@include('curator.achievements.partials.status-badge', ['status' => $achievement->status])</div>
+                                <div>@include('achievements.curator.partials.status-badge', ['status' => $achievement->status])</div>
                                 <p class="text-gray-600">
                                     {{ $achievement->reviewer?->name ?? '—' }},
                                     {{ $achievement->reviewed_at?->format('d.m.Y H:i') }}
