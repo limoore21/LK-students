@@ -27,9 +27,7 @@ class CadetCabinetController extends Controller
         // Кабинет открыт курсанту и старшине: старшина тоже курсант своей группы
         abort_unless(in_array($user->role, ['user', 'sergeant'], true), 403);
 
-        $weekStart = $request->filled('week')
-            ? Carbon::parse($request->string('week')->toString())->startOfWeek()
-            : now()->startOfWeek();
+        $weekStart = $this->journalService->weekStartFromRequest($request);
 
         $weekEnd = $weekStart->copy()->addDays(5); // Понедельник — Суббота
 

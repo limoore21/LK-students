@@ -28,9 +28,7 @@ class JournalController extends Controller
 
     public function index(Request $request): View
     {
-        $weekStart = $request->filled('week')
-            ? Carbon::parse($request->string('week')->toString())->startOfWeek()
-            : now()->startOfWeek();
+        $weekStart = $this->journalService->weekStartFromRequest($request);
 
         $weekEnd = $weekStart->copy()->addDays(5); // Понедельник — Суббота
 

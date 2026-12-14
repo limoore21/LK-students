@@ -38,9 +38,7 @@ class JournalExportController extends Controller
         $group = Group::findOrFail($request->integer('group_id'));
         Gate::authorize('viewJournal', $group);
 
-        $weekStart = $request->filled('week')
-            ? Carbon::parse($request->string('week')->toString())->startOfWeek()
-            : now()->startOfWeek();
+        $weekStart = $this->journalService->weekStartFromRequest($request);
 
         $weekEnd = $weekStart->copy()->addDays(5); // Понедельник — Суббота
 

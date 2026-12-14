@@ -8,9 +8,11 @@ use App\Models\Journal\JournalRecord;
 use App\Models\Journal\Status;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class JournalService
 {
@@ -183,5 +185,24 @@ class JournalService
             ->max('pair_number');
 
         return $max !== null ? max((int) $max, 1) : self::DEFAULT_LESSONS;
+    }
+
+    /**
+     * Понедельник недели из параметра ?week=.
+     * Если дата неверная или не передана — берётся текущая неделя.
+     */
+    public function weekStartFromRequest(Request $request): Carbon
+    {
+        $value = $request->query('week');
+
+        if (is_string($value) && $value !== '') {
+            try {
+                return Carbon::parse($value)->startOfWeek();
+            } catch (Throwable) {
+                // Неверная дата — показываем текущую неделю
+            }
+        }
+
+        return now()->startOfWeek();
     }
 }
