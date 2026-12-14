@@ -59,7 +59,6 @@ class ScheduleImportListParser
         $parsed = [];
         $seenKeys = [];
         $teacherSlots = [];
-        $roomSlots = [];
 
         foreach ($rows['data'] as $index => $rawRow) {
             $excelRow = $index + 2; // заголовок — строка 1
@@ -133,17 +132,6 @@ class ScheduleImportListParser
             }
 
             $teacherSlots[$teacherKey] = $excelRow;
-
-            if ($roomNumber !== '') {
-                $roomKey = mb_strtolower($roomNumber) . '|' . $dateString . '|' . $pair;
-
-                if (isset($roomSlots[$roomKey])) {
-                    $errors[] = "Строка №{$excelRow}: кабинет «{$roomNumber}» уже занят в эту дату и пару (строка №{$roomSlots[$roomKey]}).";
-                    continue;
-                }
-
-                $roomSlots[$roomKey] = $excelRow;
-            }
 
             $parsed[] = [
                 'excel_row' => $excelRow,

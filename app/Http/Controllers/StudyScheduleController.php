@@ -170,6 +170,7 @@ class StudyScheduleController extends Controller
             return redirect()
                 ->route('study-schedule.manage', ['tab' => 'import'])
                 ->with('import_success', $result['message'])
+                ->with('import_warnings', $result['warnings'] ?? [])
                 ->with('import_result', $result);
         }
 

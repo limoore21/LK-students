@@ -36,7 +36,7 @@ class ScheduleImportService
     /**
      * Импорт файла расписания на две недели.
      * Возвращает результат: success, created, updated, removed, permanent_rooms,
-     * need_assignment, groups_count, errors, message.
+     * need_assignment, groups_count, errors, warnings, message.
      *
      * @param  bool  $replace  Заменять расписание на даты из файла (удалять занятия,
      *                         которых в файле нет). Иначе только добавлять и обновлять.
@@ -213,15 +213,27 @@ class ScheduleImportService
             return $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
         }
 
-        // Проверка конфликтов с уже существующими занятиями (кроме обновляемых по ключу).
-        $conflictErrors = $this->writer->checkDbConflicts($items);
+        if ($dates === null) {
+            $dates = array_values(array_unique(array_map(fn ($i) => $i['date'], $items)));
+        }
 
-        if (! empty($conflictErrors)) {
-            $message = 'Обнаружены конфликты с текущим расписанием. '.implode(' ', $conflictErrors);
+        $groupIdsInFile = array_values(array_unique(array_map(fn ($i) => (int) $i['group_id'], $items)));
+
+        // Ошибки (занятость преподавателя) блокируют импорт, пересечения кабинетов — предупреждения.
+        $conflicts = $this->writer->checkDbConflicts($items, $groupIdsInFile, $dates, $replace);
+
+        if (! empty($conflicts['errors'])) {
+            $message = 'Обнаружены конфликты с текущим расписанием. '.implode(' ', $conflicts['errors']);
             $this->logImport($actor, $fileName, 'error', $message);
 
-            return $this->result(false, 0, 0, 0, 0, 0, $conflictErrors, $message);
+            return $this->result(false, 0, 0, 0, 0, 0, $conflicts['errors'], $message);
         }
+
+        // Предупреждения не блокируют импорт: пересечения кабинетов в базе и внутри файла.
+        $warnings = array_values(array_unique(array_merge(
+            $conflicts['warnings'],
+            $this->writer->roomOverlaps($items),
+        )));
 
         $stats = $this->writer->persist($actor, $items, $replace, $dates);
 
@@ -233,6 +245,10 @@ class ScheduleImportService
         }
 
         $message .= " Назначено постоянных кабинетов: {$stats['permanent_rooms']}. Требуют ежедневного назначения: {$stats['need_assignment']}.";
+
+        if ($warnings !== []) {
+            $message .= ' Предупреждений: '.count($warnings).'.';
+        }
 
         $this->logImport($actor, $fileName, 'success', $message);
 
@@ -246,6 +262,7 @@ class ScheduleImportService
             [],
             $message,
             $stats['removed'],
+            $warnings,
         );
     }
 
@@ -261,7 +278,7 @@ class ScheduleImportService
         ]);
     }
 
-    private function result(bool $success, int $created, int $updated, int $permanentRooms, int $needAssignment, int $groupsCount, array $errors, string $message, int $removed = 0): array
+    private function result(bool $success, int $created, int $updated, int $permanentRooms, int $needAssignment, int $groupsCount, array $errors, string $message, int $removed = 0, array $warnings = []): array
     {
         return [
             'success' => $success,
@@ -272,6 +289,7 @@ class ScheduleImportService
             'need_assignment' => $needAssignment,
             'groups_count' => $groupsCount,
             'errors' => $errors,
+            'warnings' => $warnings,
             'message' => $message,
         ];
     }

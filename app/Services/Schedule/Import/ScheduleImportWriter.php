@@ -7,6 +7,8 @@ use App\Models\ScheduleLesson;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,14 +17,26 @@ use Illuminate\Support\Facades\DB;
 class ScheduleImportWriter
 {
     /**
-     * Конфликты с уже существующими занятиями (кроме обновляемых по ключу).
+     * Конфликты с уже существующими занятиями.
+     *
+     * Преподаватель не может вести две пары одновременно — это ошибка, импорт не выполняется.
+     * Пересечение кабинетов — предупреждение: в реальных файлах учебной части
+     * две группы бывают поставлены в один кабинет, импорт это останавливать не должен.
+     *
+     * Занятия групп из файла на даты из файла при замене ($replace = true) будут
+     * обновлены или удалены — конфликтом они не считаются, иначе повторная загрузка
+     * того же файла конфликтовала бы сама с собой.
      *
      * @param  array<int, array<string, mixed>>  $items
-     * @return array<int, string>
+     * @param  array<int, int>  $groupIdsInFile
+     * @param  array<int, string>  $dates
+     * @return array{errors: array<int, string>, warnings: array<int, string>}
      */
-    public function checkDbConflicts(array $items): array
+    public function checkDbConflicts(array $items, array $groupIdsInFile = [], array $dates = [], bool $replace = true): array
     {
         $errors = [];
+        $warnings = [];
+
         $existingKeys = [];
 
         foreach (ScheduleLesson::query()->get(['id', 'group_id', 'date', 'pair_number', 'subgroup']) as $lesson) {
@@ -33,23 +47,24 @@ class ScheduleImportWriter
         $teachersByName = Teacher::query()->get()->keyBy(fn (Teacher $t) => mb_strtolower(trim($t->full_name)));
         $roomsByNumber = Room::query()->get()->keyBy(fn (Room $r) => mb_strtolower(trim($r->number)));
 
+        $replaceGroupsAndDates = $replace && $groupIdsInFile !== [] && $dates !== [];
+
         foreach ($items as $item) {
             $key = $item['group_id'] . '|' . $item['date'] . '|' . $item['pair_number'] . '|' . $item['subgroup'];
             $existing = $existingKeys[$key] ?? null;
 
-            // Если занятие с таким ключом уже есть — это обновление, конфликты проверяем без него.
             $teacher = $teachersByName->get(mb_strtolower($item['teacher_name']));
             $teacherId = $teacher?->id;
 
             if ($teacherId !== null) {
-                $busy = ScheduleLesson::query()
+                $query = ScheduleLesson::query()
                     ->where('teacher_id', $teacherId)
                     ->whereDate('date', $item['date'])
-                    ->where('pair_number', $item['pair_number'])
-                    ->when($existing !== null, fn ($q) => $q->where('id', '!=', $existing->id))
-                    ->exists();
+                    ->where('pair_number', $item['pair_number']);
 
-                if ($busy) {
+                $this->excludeUpdatedAndReplaced($query, $existing, $replaceGroupsAndDates, $groupIdsInFile, $dates);
+
+                if ($query->exists()) {
                     $errors[] = "Строка №{$item['excel_row']}: преподаватель «{$item['teacher_name']}» уже занят в эту дату и пару.";
                 }
             }
@@ -58,21 +73,100 @@ class ScheduleImportWriter
                 $room = $roomsByNumber->get(mb_strtolower($item['room_number']));
 
                 if ($room !== null) {
-                    $busy = ScheduleLesson::query()
+                    $query = ScheduleLesson::query()
                         ->where('room_id', $room->id)
                         ->whereDate('date', $item['date'])
-                        ->where('pair_number', $item['pair_number'])
-                        ->when($existing !== null, fn ($q) => $q->where('id', '!=', $existing->id))
-                        ->exists();
+                        ->where('pair_number', $item['pair_number']);
 
-                    if ($busy) {
-                        $errors[] = "Строка №{$item['excel_row']}: кабинет «{$item['room_number']}» уже занят в эту дату и пару.";
+                    $this->excludeUpdatedAndReplaced($query, $existing, $replaceGroupsAndDates, $groupIdsInFile, $dates);
+
+                    if ($query->exists()) {
+                        $warnings[] = "Строка №{$item['excel_row']}: кабинет «{$item['room_number']}» уже занят в эту дату и пару другим занятием.";
                     }
                 }
             }
         }
 
-        return $errors;
+        return [
+            'errors' => array_values(array_unique($errors)),
+            'warnings' => array_values(array_unique($warnings)),
+        ];
+    }
+
+    /**
+     * Не считать конфликтом занятие, обновляемое по ключу, и (при замене)
+     * занятия групп из файла на даты из файла — их импорт перезапишет или удалит.
+     *
+     * @param  array<int, int>  $groupIdsInFile
+     * @param  array<int, string>  $dates
+     */
+    private function excludeUpdatedAndReplaced(
+        Builder $query,
+        ?ScheduleLesson $existing,
+        bool $replaceGroupsAndDates,
+        array $groupIdsInFile,
+        array $dates,
+    ): void {
+        if ($existing === null && ! $replaceGroupsAndDates) {
+            return;
+        }
+
+        $query->where(function ($group) use ($existing, $replaceGroupsAndDates, $groupIdsInFile, $dates) {
+            if ($existing !== null) {
+                $group->where('id', '!=', $existing->id);
+            }
+
+            if ($replaceGroupsAndDates) {
+                $group->where(function ($q) use ($groupIdsInFile, $dates) {
+                    $q->whereNotIn('group_id', $groupIdsInFile)
+                        ->orWhere(function ($inner) use ($dates) {
+                            foreach ($dates as $day) {
+                                $inner->whereDate('date', '!=', $day);
+                            }
+                        });
+                });
+            }
+        });
+    }
+
+    /**
+     * Пересечения кабинетов внутри файла: несколько групп в одном кабинете
+     * на одну дату и пару. Не блокируют импорт — возвращаются как предупреждения.
+     *
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array<int, string>
+     */
+    public function roomOverlaps(array $items): array
+    {
+        $slots = [];
+
+        foreach ($items as $item) {
+            if ($item['room_number'] === null || $item['room_number'] === '') {
+                continue;
+            }
+
+            $room = (string) $item['room_number'];
+            $key = $item['date'] . '|' . $item['pair_number'] . '|' . mb_strtolower(trim($room));
+
+            $slots[$key]['date'] = $item['date'];
+            $slots[$key]['pair'] = $item['pair_number'];
+            $slots[$key]['room'] = $room;
+            $slots[$key]['groups'][(int) $item['group_id']] = $item['group_name'];
+        }
+
+        $warnings = [];
+
+        foreach ($slots as $slot) {
+            if (count($slot['groups']) < 2) {
+                continue;
+            }
+
+            $date = Carbon::parse($slot['date'])->format('d.m.Y');
+            $warnings[] = "{$date}, пара {$slot['pair']}, кабинет «{$slot['room']}»: "
+                .implode(', ', array_values($slot['groups']));
+        }
+
+        return $warnings;
     }
 
     /**
