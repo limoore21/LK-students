@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\SurveyAndSuggestions;
+namespace App\Http\Controllers\SurveyAndSuggestions\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateSurveyRequest;

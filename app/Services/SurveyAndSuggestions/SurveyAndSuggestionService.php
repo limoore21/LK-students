@@ -45,7 +45,7 @@ class SurveyAndSuggestionService
      */
     public function fetch_all_suggestions_by_filter(array $filter = [], ?int $userId = null, string $userRole = 'user')
     {
-        $query = AppealSuggestion::query()->with(['user'], ['category'])->visiableFor($userId, $userRole);
+        $query = AppealSuggestion::query()->with(['user', 'category'])->visiableFor($userId, $userRole);
 
         if (!empty($filter['category'])) {
             $query->where('appeal_category_id', $filter['category']);
@@ -133,7 +133,7 @@ class SurveyAndSuggestionService
         return $countSuggestions;
     }
 
-    public function fetch_all_appeals(array $filter = null, ?int $userId = null, string $userRole = 'user')
+    public function fetch_all_appeals(?array $filter = null, ?int $userId = null, string $userRole = 'user')
     {
         $suggestions = self::fetch_all_suggestions_by_filter($filter, $userId, $userRole);
         $surveys = self::fetch_all_surveys_by_filter($filter, $userId, $userRole);

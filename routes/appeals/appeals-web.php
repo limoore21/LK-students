@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\SurveyAndSuggestions\SuggestionController;
-use App\Http\Controllers\SurveyAndSuggestions\SurveyAndSuggestionController;
-use App\Http\Controllers\SurveyAndSuggestions\SurveyController;
+use App\Http\Controllers\SurveyAndSuggestions\Web\SuggestionController;
+use App\Http\Controllers\SurveyAndSuggestions\Web\SurveyAndSuggestionController;
+use App\Http\Controllers\SurveyAndSuggestions\Web\SurveyController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {

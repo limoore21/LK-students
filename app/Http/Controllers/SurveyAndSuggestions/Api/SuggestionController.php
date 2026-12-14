@@ -1,85 +1,105 @@
 <?php
 
-namespace App\Http\Controllers\SurveyAndSuggestions;
+namespace App\Http\Controllers\SurveyAndSuggestions\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateAppealCommentRequest;
 use App\Http\Requests\SurveyAndSuggestions\CreateSuggestionRequest;
-use App\Http\Requests\SurveyAndSuggestions\DeleteSuggestionRequest;
 use App\Http\Requests\SurveyAndSuggestions\ValidateRoleRequest;
+use App\Http\Resources\SurveyAndSuggestions\AppealCommentResource;
+use App\Http\Resources\SurveyAndSuggestions\AppealSuggestionResource;
 use App\Models\StudentProfile;
-use App\Models\SurveyAndSuggestions\AppealComment;
 use App\Models\SurveyAndSuggestions\AppealSuggestion;
 use App\Services\SurveyAndSuggestions\SuggestionService;
-use Auth;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class SuggestionController extends Controller
 {
-    protected SuggestionService $suggestionService;
+    private const MODERATOR_ROLES = ['curator', 'admin'];
 
-    public function __construct(SuggestionService $suggestionService)
-    {
-        $this->suggestionService = $suggestionService;
-    }
+    private const STUDENT_ROLES = ['user', 'sergeant'];
 
-    // Создание предложения
-    public function create(CreateSuggestionRequest $request)
+    public function __construct(
+        protected SuggestionService $suggestionService,
+    ) {}
+
+    /**
+     * Создание предложения.
+     */
+    public function create(CreateSuggestionRequest $request): JsonResponse
     {
         $payload = $request->validated();
-
-        $user = auth()->user();
+        $user = $request->user();
 
         $payload['user_id'] = $user->id;
 
-        $isStudent = in_array($user->value('role'), ['user', 'sergeant']);
-
-        if ($isStudent) {
-            $payload['group_id'] = StudentProfile::where('user_id', $user->value('id'))->value('group_id');
+        if (in_array($user->role, self::STUDENT_ROLES, true)) {
+            $payload['group_id'] = StudentProfile::where('user_id', $user->id)->value('group_id');
         }
 
-        AppealSuggestion::create($payload);
+        if (array_key_exists('status', $payload) && $payload['status'] === null) {
+            unset($payload['status']);
+        }
 
-        return redirect()->route('appeals.index')->with('success_message', 'Предложение создано');
+        $suggestion = AppealSuggestion::create($payload);
+        $suggestion->load(['user', 'category']);
+
+        return response()->json([
+            'message' => 'Предложение создано',
+            'suggestion' => new AppealSuggestionResource($suggestion),
+        ], 201);
     }
 
-    public function create_comment(CreateAppealCommentRequest $request)
+    /**
+     * Добавление комментария (ответа) к предложению.
+     */
+    public function create_comment(CreateAppealCommentRequest $request): JsonResponse
     {
         $payload = $request->validated();
 
-        $this->suggestionService->addComment(
-            $payload['suggestion_id'],
-            $payload['user_id'],
-            $payload['content'],
-            $payload['status'] ?? null
-        );
+        $suggestion = AppealSuggestion::findOrFail($payload['suggestion_id']);
 
-        return redirect()->route('appeals.suggestions.show', ['id' => $payload['suggestion_id']])
-            ->with('success', 'Комментарий добавлен');
+        $comment = $this->suggestionService->addComment(
+            $suggestion->id,
+            $request->user()->id,
+            $payload['content'],
+            $payload['status'] ?? null,
+        );
+        $comment->load('user');
+
+        return response()->json([
+            'message' => 'Комментарий добавлен',
+            'comment' => new AppealCommentResource($comment),
+        ], 201);
     }
 
-    public function show(Request $request, int $id)
+    /**
+     * Просмотр карточки предложения с комментариями.
+     */
+    public function show(Request $request, int $id): JsonResponse
     {
-        // $suggestionId = $request->validate(['id' => 'required|integer']);
-
         $data = $this->suggestionService->getShowData($id);
 
-        $canModerate = in_array(Auth::user()->role ?? '', ['curator', 'admin']);
+        $canModerate = in_array($request->user()->role ?? '', self::MODERATOR_ROLES, true);
 
-        return view('survey_and_suggestions.show', [
-            'appeal' => $data['suggestion'],
-            'isPoll' => false,
-            'statusLabel' => $data['statusLabel'],
-            'comments' => $data['comments'],
-            'canModerate' => $canModerate,
+        return response()->json([
+            'suggestion' => new AppealSuggestionResource($data['suggestion']),
+            'status_label' => $data['statusLabel'],
+            'comments' => AppealCommentResource::collection($data['comments']),
+            'can_moderate' => $canModerate,
         ]);
     }
 
-    public function delete(ValidateRoleRequest $request, int $id) {
-        $request->validated();
+    /**
+     * Удаление предложения (только admin/curator).
+     */
+    public function delete(ValidateRoleRequest $request, int $id): JsonResponse
+    {
+        AppealSuggestion::findOrFail($id)->delete();
 
-        AppealSuggestion::destroy($id);
-
-        return redirect()->route('appeals.index')->with('success_message', 'Предложение удаленo');
+        return response()->json([
+            'message' => 'Предложение удалено',
+        ]);
     }
 }
