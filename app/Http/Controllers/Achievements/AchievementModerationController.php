@@ -50,7 +50,7 @@ class AchievementModerationController extends Controller
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->search($search));
 
         if ($tab === 'pending') {
-            $query->where('status', 'pending')
+                $query->where('status', AchievementStatus::Pending)
                 ->orderBy('submitted_at')
                 ->orderBy('id');
         } else {

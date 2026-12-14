@@ -176,7 +176,7 @@ class AchievementModerationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $achievement->refresh();
-       $this->assertSame(AchievementStatus::Approved, $achievement->status);
+        $this->assertSame(AchievementStatus::Approved, $achievement->status);
         $this->assertSame($this->curator->id, (int) $achievement->reviewed_by);
         $this->assertNotNull($achievement->reviewed_at);
         $this->assertNull($achievement->rejection_reason);

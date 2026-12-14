@@ -537,7 +537,7 @@ class AchievementsTest extends TestCase
 
         $resubmission = StudentAchievement::where('parent_id', $rejected->id)->firstOrFail();
 
-                $this->assertSame(AchievementStatus::Pending, $resubmission->status);
+        $this->assertSame(AchievementStatus::Pending, $resubmission->status);
         $this->assertSame($documentPath, $resubmission->document_path);
 
         $this->actingAs($user)
