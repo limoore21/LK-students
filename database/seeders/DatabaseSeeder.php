@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
 
         // Опросы и предложения по улучшению,
         // базовые категории
-        $this->call(\Database\Seeders\Structure\TestEnvironmentSeeder::class);
+        // $this->call(AppealCategorySeeder::class);
 
         User::factory()->create([
             'name' => 'Test User',

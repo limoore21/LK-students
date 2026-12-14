@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Group;
 use App\Models\SurveyAndSuggestions\AppealCategory;
 use App\Models\User;
 use Database\Seeders\SurveyAndSuggestions\AppealCategorySeeder;
