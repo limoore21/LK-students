@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\DaySignature;
-use App\Models\Group;
+use App\Models\Structure\Group;
 use App\Models\User;
 use Database\Seeders\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -2,7 +2,7 @@
 
 namespace App\Services\Schedule;
 
-use App\Models\Group;
+use App\Models\Structure\Group;
 use App\Models\StudentProfile;
 use App\Models\Teacher;
 use App\Models\User;

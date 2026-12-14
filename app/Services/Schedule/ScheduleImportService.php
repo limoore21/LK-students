@@ -2,10 +2,10 @@
 
 namespace App\Services\Schedule;
 
-use App\Models\Group;
 use App\Models\Room;
 use App\Models\ScheduleImport;
 use App\Models\ScheduleLesson;
+use App\Models\Structure\Group;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;

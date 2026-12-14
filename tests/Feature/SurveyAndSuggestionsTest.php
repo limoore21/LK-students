@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Group;
+use App\Models\Structure\Group;
 use App\Models\StudentProfile;
 use App\Models\SurveyAndSuggestions\AppealCategory;
 use App\Models\SurveyAndSuggestions\AppealSuggestion;

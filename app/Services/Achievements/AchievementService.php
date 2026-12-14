@@ -4,7 +4,7 @@ namespace App\Services\Achievements;
 
 use App\Models\AchievementNotification;
 use App\Models\AchievementReviewHistory;
-use App\Models\Group;
+use App\Models\Structure\Group;
 use App\Models\StudentAchievement;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;

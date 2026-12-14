@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Group;
 use App\Models\ScheduleLesson;
+use App\Models\Structure\Group;
 use App\Models\Subject;
 use App\Models\Teacher;
 use Illuminate\Database\Eloquent\Factories\Factory;

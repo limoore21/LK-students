@@ -1,7 +1,9 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Structure;
 
+use App\Models\ScheduleLesson;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,5 +30,10 @@ class Group extends Model
     public function curator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'curator_id');
+    }
+
+    public function studentProfiles(): HasMany
+    {
+        return $this->hasMany(\App\Models\StudentProfile::class, 'group_id');
     }
 }
