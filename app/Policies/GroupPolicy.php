@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Models\Group;
+use App\Models\Structure\Group;
 use App\Models\User;
 use App\Services\Journal\AccessService;
 

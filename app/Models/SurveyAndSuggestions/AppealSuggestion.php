@@ -2,7 +2,7 @@
 
 namespace App\Models\SurveyAndSuggestions;
 
-use App\Models\Group;
+use App\Models\Structure\Group;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;

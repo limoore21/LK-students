@@ -1,21 +1,21 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\Seeders\Structure;
 
-use App\Models\Status;
-use App\Models\AppealCategory;
+use App\Models\SurveyAndSuggestions\AppealCategory;
+use App\Models\BellScheduleSlot;
+use App\Models\BellScheduleTemplate;
 use App\Models\DocumentType;
 use App\Models\Room;
-use App\Models\Subject;
-use App\Models\Department;
-use App\Models\Company;
-use App\Models\Group;
-use App\Models\User;
-use App\Models\Teacher;
-use App\Models\StudentProfile;
-use App\Models\BellScheduleTemplate;
-use App\Models\BellScheduleSlot;
 use App\Models\Schedule;
+use App\Models\Status;
+use App\Models\Structure\Company;
+use App\Models\Structure\Department;
+use App\Models\Structure\Group;
+use App\Models\StudentProfile;
+use App\Models\Subject;
+use App\Models\Teacher;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class TestEnvironmentSeeder extends Seeder

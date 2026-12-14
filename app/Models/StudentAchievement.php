@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Structure\Group;
 use App\Policies\AchievementPolicy;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Builder;

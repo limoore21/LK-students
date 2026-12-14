@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\Group;
 use App\Models\JournalLog;
 use App\Models\JournalRecord;
 use App\Models\Status;
+use App\Models\Structure\Group;
 use App\Models\User;
 use Database\Seeders\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

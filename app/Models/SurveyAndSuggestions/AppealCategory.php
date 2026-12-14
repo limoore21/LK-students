@@ -8,8 +8,9 @@ class AppealCategory extends Model
 {
     protected $table = 'appeal_categories';
 
+    public $timestamps = false;
+
     protected $fillable = [
-        'id',
         'name',
         'sort_order',
     ];

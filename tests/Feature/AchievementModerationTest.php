@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AchievementCategory;
 use App\Models\AchievementLevel;
-use App\Models\Group;
+use App\Models\Structure\Group;
 use App\Models\StudentAchievement;
 use App\Models\StudentProfile;
 use App\Models\User;

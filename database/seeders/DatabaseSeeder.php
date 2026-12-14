@@ -17,10 +17,10 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // User::factory(10)->create();
-        
+
         // Опросы и предложения по улучшению,
         // базовые категории
-        $this->call(AppealCategorySeeder::class);
+        $this->call(\Database\Seeders\Structure\TestEnvironmentSeeder::class);
 
         User::factory()->create([
             'name' => 'Test User',

@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Group;
 use App\Models\Room;
 use App\Models\ScheduleLesson;
+use App\Models\Structure\Group;
 use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\Teacher;

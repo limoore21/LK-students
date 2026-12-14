@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreRemarkRequest;
-use App\Models\Group;
+use App\Models\Structure\Group;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Services\Journal\AccessService;
