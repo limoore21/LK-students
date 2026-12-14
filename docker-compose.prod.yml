@@ -35,12 +35,12 @@ services:
     image: mariadb:11.4
     restart: unless-stopped
     ports:
-    - "3307:3306"
+    - "127.0.0.1:3306:3306"
     env_file:
       - .env
       - .env.database
     volumes:
-     - mariadb_data:/var/lib/mariadb
+     - mariadb_data:/var/lib/mysql
     healthcheck:
      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
      interval: 5s
