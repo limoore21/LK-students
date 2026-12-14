@@ -159,6 +159,42 @@ class AchievementModerationTest extends TestCase
     }
 
     /**
+     * Куратор не может открыть документ черновика через маршрут курсанта.
+     */
+    public function test_curator_cannot_open_draft_document_via_cadet_route(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $draft = $this->createAchievement($cadet, ['status' => 'draft'], withDocument: true);
+
+        $this->actingAs($this->curator)
+            ->get(route('achievements.document', $draft))
+            ->assertForbidden();
+    }
+
+    /**
+     * Курсант может открыть свой документ с безопасным именем файла в заголовке.
+     */
+    public function test_owner_can_open_document_with_safe_filename_header(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $achievement = $this->createAchievement(
+            $cadet,
+            ['document_original_name' => 'Грамота "1".pdf'],
+            withDocument: true
+        );
+
+        $response = $this->actingAs($cadet)
+            ->get(route('achievements.document', $achievement));
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            "filename*=utf-8''",
+            $response->headers->get('Content-Disposition')
+        );
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+    }
+
+    /**
      * Одобрение: статус, проверяющий, история и уведомление курсанту
      */
     public function test_curator_can_approve_achievement(): void

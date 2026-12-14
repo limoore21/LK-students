@@ -12,11 +12,13 @@ use App\Models\Achievements\AchievementNotification;
 use App\Models\Achievements\StudentAchievement;
 use App\Services\Achievements\AchievementService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class AchievementController extends Controller
 {
@@ -24,7 +26,7 @@ class AchievementController extends Controller
         private readonly AchievementService $achievementService
     ) {}
 
-        public function index(Request $request): View
+    public function index(Request $request): View
     {
         $user = $request->user();
         $status = AchievementStatus::tryFrom($request->string('status')->toString());
@@ -149,22 +151,32 @@ class AchievementController extends Controller
         return redirect()->route('achievements.index');
     }
 
-        public function downloadDocument(StudentAchievement $achievement): BinaryFileResponse
+    public function downloadDocument(StudentAchievement $achievement): BinaryFileResponse
     {
-        Gate::authorize('downloadDocument', $achievement);
+        Gate::authorize('viewDocument', $achievement);
+
+        $disk = Storage::disk('local');
 
         abort_if(
-            ! $achievement->document_path
-            || ! Storage::disk('local')->exists($achievement->document_path),
+            ! $achievement->document_path || ! $disk->exists($achievement->document_path),
             404
         );
 
-        return response()->file(
-            Storage::disk('local')->path($achievement->document_path),
-            [
-                'Content-Disposition' => 'inline; filename="'.$achievement->document_original_name.'"',
-            ]
+        $response = response()->file($disk->path($achievement->document_path), [
+            'Content-Type' => $achievement->document_mime ?: 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+
+        $originalName = $achievement->document_original_name ?: basename($achievement->document_path);
+        $fallbackName = preg_replace('/[^A-Za-z0-9._-]/', '_', Str::ascii($originalName)) ?: 'document';
+
+        $response->setContentDisposition(
+            HeaderUtils::DISPOSITION_INLINE,
+            $originalName,
+            $fallbackName
         );
+
+        return $response;
     }
 
     public function updateProfileVisibility(
