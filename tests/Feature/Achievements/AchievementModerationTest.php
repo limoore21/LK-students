@@ -253,6 +253,27 @@ class AchievementModerationTest extends TestCase
     }
 
     /**
+     * Длинная причина отклонения обрезается в уведомлении до размера колонки message (500 символов)
+     */
+    public function test_long_rejection_reason_is_truncated_in_notification(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $achievement = $this->createAchievement($cadet);
+        $reason = str_repeat('Документ не соответствует требованиям. ', 25);
+
+        $this->actingAs($this->curator)
+            ->post(route('curator.achievements.decide', $achievement), [
+                'decision' => 'rejected',
+                'rejection_reason' => $reason,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $notification = $achievement->notifications()->where('user_id', $cadet->id)->firstOrFail();
+        $this->assertLessThanOrEqual(500, mb_strlen($notification->message));
+        $this->assertStringEndsWith('…', $notification->message);
+    }
+
+    /**
      * Нельзя повторно принять решение по уже обработанной заявке
      */
     public function test_cannot_moderate_already_processed_achievement(): void

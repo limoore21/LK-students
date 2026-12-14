@@ -3,8 +3,6 @@
 namespace App\Services\Achievements;
 
 use App\Enums\Achievements\AchievementStatus;
-use App\Models\Achievements\AchievementNotification;
-use App\Models\Achievements\AchievementReviewHistory;
 use App\Models\Achievements\StudentAchievement;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +12,10 @@ use Illuminate\Support\Facades\DB;
  */
 class AchievementModerationService
 {
+    public function __construct(
+        private readonly AchievementActivityService $activity,
+    ) {}
+
     /**
      * Одобрить или отклонить заявку.
      *
@@ -49,27 +51,17 @@ class AchievementModerationService
                 'reviewer_comment' => $reviewerComment,
             ]);
 
-            AchievementReviewHistory::create([
-                'achievement_id' => $locked->id,
-                'reviewer_id' => $reviewer->id,
-                'action' => $decision->value,
-                'reason' => $rejectionReason,
-                'comment' => $reviewerComment,
-            ]);
+            $this->activity->log($locked, $reviewer, $decision->value, $rejectionReason, $reviewerComment);
 
-            AchievementNotification::create([
-                'user_id' => $locked->user_id,
-                'achievement_id' => $locked->id,
-                'type' => $decision->value,
-                'message' => $this->buildStudentMessage($locked, $rejectionReason),
-                'is_read' => false,
-            ]);
+            $this->activity->notify(
+                $locked,
+                $locked->user_id,
+                $decision->value,
+                $this->buildStudentMessage($locked, $rejectionReason),
+            );
 
             // Уведомления куратору о подаче этой заявки больше не актуальны
-            AchievementNotification::where('user_id', $reviewer->id)
-                ->where('achievement_id', $locked->id)
-                ->where('is_read', false)
-                ->update(['is_read' => true]);
+            $this->activity->markAsRead($locked, $reviewer);
 
             return true;
         });
@@ -81,11 +73,8 @@ class AchievementModerationService
 
     private function buildStudentMessage(StudentAchievement $achievement, ?string $rejectionReason): string
     {
-        $message = $achievement->status === AchievementStatus::Approved
+        return $achievement->status === AchievementStatus::Approved
             ? "Заявка {$achievement->request_number} «{$achievement->title}» одобрена."
             : "Заявка {$achievement->request_number} «{$achievement->title}» отклонена. Причина: {$rejectionReason}";
-
-        // Колонка message — varchar(500)
-        return mb_strimwidth($message, 0, 500, '…');
     }
 }

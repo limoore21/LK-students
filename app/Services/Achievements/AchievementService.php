@@ -3,8 +3,6 @@
 namespace App\Services\Achievements;
 
 use App\Enums\Achievements\AchievementStatus;
-use App\Models\Achievements\AchievementNotification;
-use App\Models\Achievements\AchievementReviewHistory;
 use App\Models\Achievements\StudentAchievement;
 use App\Models\Group;
 use App\Models\User;
@@ -16,6 +14,10 @@ use Illuminate\Validation\ValidationException;
 
 class AchievementService
 {
+    public function __construct(
+        private readonly AchievementActivityService $activity,
+    ) {}
+
     public function create(User $user, array $data, ?UploadedFile $document = null): StudentAchievement
     {
         $groupId = $user->profile?->group_id;
@@ -166,21 +168,15 @@ class AchievementService
 
     private function logAndNotify(StudentAchievement $achievement, User $user, ?Group $group, string $action, ?string $comment): void
     {
-        AchievementReviewHistory::create([
-            'achievement_id' => $achievement->id,
-            'reviewer_id' => $user->id,
-            'action' => $action,
-            'comment' => $comment,
-        ]);
+        $this->activity->log($achievement, $user, $action, comment: $comment);
 
         if ($group?->curator_id) {
-            AchievementNotification::create([
-                'user_id' => $group->curator_id,
-                'achievement_id' => $achievement->id,
-                'type' => 'submitted',
-                'message' => "Курсант {$user->name} подал заявку {$achievement->request_number}: «{$achievement->title}».",
-                'is_read' => false,
-            ]);
+            $this->activity->notify(
+                $achievement,
+                $group->curator_id,
+                'submitted',
+                "Курсант {$user->name} подал заявку {$achievement->request_number}: «{$achievement->title}».",
+            );
         }
     }
 }
