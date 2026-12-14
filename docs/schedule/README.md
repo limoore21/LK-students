@@ -2,18 +2,6 @@
 
 Реализация концепции ИС управления учебным расписанием от 02.12.2026.
 
-## Структура модуля
-
-| Слой | Файлы |
-|---|---|
-| Контроллеры | `StudyScheduleController` (просмотр, панель управления, импорт), `ScheduleLessonController` (ручное добавление/правка/удаление, назначение кабинетов) |
-| FormRequest | `app/Http/Requests/Schedule/*`: `ImportScheduleRequest`, `StoreScheduleLessonRequest`, `UpdateScheduleLessonRequest`, `AssignRoomsRequest` |
-| Сервисы | `ScheduleAccessService` (права и доступные режимы), `ScheduleService` (выборки, CRUD занятий, конфликты, кабинеты), `ScheduleImportService` (сценарий импорта) |
-| Импорт | `app/Services/Schedule/Import/`: `ScheduleImportReader` (чтение .xlsx/.csv), `ScheduleImportListParser` (разбор списка), `ScheduleGroupRegistrar` (группы и курс из названия), `ScheduleImportWriter` (конфликты и запись в базу) |
-| Модели | `ScheduleLesson`, `ScheduleImport`, `ScheduleChangeLog`, `Schedule` (экзамены, `exam_schedules`) |
-| Разбор файлов | `app/Support/ScheduleGridParser` (файл-«сетка»), `app/Support/XlsxReader` (.xlsx без внешних библиотек), `app/Support/ScheduleDate` (русские даты) |
-| Шаблоны | `resources/views/study-schedule/`: `index`, `manage`, `create`, `edit`, `partials/{alerts,form,room-badge}` |
-
 ## Что сделано
 
 | Требование концепции | Реализация |
@@ -30,11 +18,9 @@
 | Метод | URI | Имя | Доступ |
 |---|---|---|---|
 | GET | `/schedule` | `study-schedule.index` | все авторизованные |
-| GET | `/schedule/day/{date?}` | `study-schedule.day` | все авторизованные |
 | GET | `/schedule/manage` | `study-schedule.manage` | study_office, admin |
 | POST | `/schedule/import` | `study-schedule.import` | study_office, admin |
 | GET/POST | `/schedule/lessons/create`, `/schedule/lessons` | `study-schedule.lessons.*` | study_office, admin |
-| GET | `/schedule/lessons/{lesson}/edit` | `study-schedule.lessons.edit` | study_office, admin |
 | PUT/DELETE | `/schedule/lessons/{lesson}` | `study-schedule.lessons.update/destroy` | study_office, admin |
 | POST | `/schedule/rooms/assign` | `study-schedule.rooms.assign` | study_office, admin |
 
@@ -62,29 +48,22 @@ php artisan db:seed --class=ScheduleDemoSeeder
 
 ## Импорт файла
 
-Поддерживаются `.xlsx` (своим ридером `XlsxReader` — нужно только расширение PHP `zip`,
-PhpSpreadsheet не требуется) и `.csv`. Файлы старого формата `.xls` не читаются:
-их нужно пересохранить как `.xlsx` или `.csv` (вопрос к учебной части).
+Поддерживаются `.xlsx`, `.xls` (через `phpoffice/phpspreadsheet`) и `.csv`.
+
+Если пакет для Excel ещё не установлен:
+
+```bash
+composer require phpoffice/phpspreadsheet
+```
 
 CSV работает без дополнительных зависимостей — удобно для проверки.
 Заголовки распознаются по русским и английским названиям колонок,
 даты — `ДД.ММ.ГГГГ` или `ГГГГ-ММ-ДД` (в том числе Excel-сериалы).
 
-### Группы
-
-Группы учебной части постоянны: создаются один раз, дальше каждый год меняется
-только состав курсантов. Если в файле есть группа, которой нет в системе, импорт
-сообщает её название и отказывает. Галочка «Создать отсутствующие группы»
-создаёт их автоматически; курс берётся из названия («11 ММ» — 1, «31 ИСП» — 3).
-
-### Проверки при импорте
+## Проверки при импорте
 
 - обязательные колонки: Дата, Номер пары, Предмет, Преподаватель, Группа (Кабинет — опционально);
 - дата и номер пары (1–12), подгруппа 0/1/2;
-- существование группы (или явное согласие на создание отсутствующих);
-- дубли пар у группы и занятость преподавателя в один день и пару — ошибка, импорт отменяется целиком;
-- пересечение кабинетов (две группы в одном кабинете в одну дату и пару, в том числе
-  внутри файла) — предупреждение: импорт проходит, список пересечений показывается
-  в результате и вверху страницы;
-- при замене занятия групп из файла на даты из файла обновляются или удаляются,
-  поэтому повторная загрузка того же файла не конфликтует сама с собой.
+- существование группы (группы не создаются автоматически);
+- дубли пар у группы и занятость преподавателя/кабинета в один день и пару;
+- при любой ошибке импорт отменяется целиком и возвращает список проблемных строк.
