@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Models\Achievements\StudentAchievement;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,7 +16,7 @@ class UpdateAchievementVisibilityRequest extends FormRequest
         return $user !== null
             && $achievement instanceof StudentAchievement
             && (int) $achievement->user_id === (int) $user->id
-            && $achievement->status === 'approved';
+            && $achievement->status === AchievementStatus::Approved;
     }
 
     public function rules(): array

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Models\Achievements\AchievementCategory;
 use App\Models\Achievements\AchievementLevel;
 use App\Models\Achievements\AchievementNotification;
@@ -536,7 +537,7 @@ class AchievementsTest extends TestCase
 
         $resubmission = StudentAchievement::where('parent_id', $rejected->id)->firstOrFail();
 
-        $this->assertSame('pending', $resubmission->status);
+                $this->assertSame(AchievementStatus::Pending, $resubmission->status);
         $this->assertSame($documentPath, $resubmission->document_path);
 
         $this->actingAs($user)

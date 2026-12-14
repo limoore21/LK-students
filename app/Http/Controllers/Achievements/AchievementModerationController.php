@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Achievements\FilterModerationQueueRequest;
 use App\Http\Requests\Achievements\ModerateAchievementRequest;
@@ -40,7 +41,7 @@ class AchievementModerationController extends Controller
 
         // Счётчик во вкладке — все ожидающие заявки, без учёта фильтров
         $pendingCount = StudentAchievement::forCurator($curator)
-            ->where('status', 'pending')
+            ->where('status', AchievementStatus::Pending)
             ->count();
 
         $query = StudentAchievement::forCurator($curator)
@@ -54,7 +55,7 @@ class AchievementModerationController extends Controller
                 ->orderBy('id');
         } else {
             $query->with('reviewer')
-                ->whereIn('status', ['approved', 'rejected'])
+                ->whereIn('status', [AchievementStatus::Approved, AchievementStatus::Rejected])
                 ->orderByDesc('reviewed_at')
                 ->orderByDesc('id');
         }
@@ -128,7 +129,7 @@ class AchievementModerationController extends Controller
         $processed = $this->moderationService->decide(
             achievement: $achievement,
             reviewer: $request->user(),
-            decision: $data['decision'],
+            decision: AchievementStatus::from($data['decision']),
             rejectionReason: $data['rejection_reason'] ?? null,
             reviewerComment: $data['reviewer_comment'] ?? null,
         );
@@ -139,7 +140,7 @@ class AchievementModerationController extends Controller
                 ->with('error', 'Заявка уже была обработана ранее.');
         }
 
-        $message = $achievement->status === AchievementModerationService::DECISION_APPROVED
+        $message = $achievement->status === AchievementStatus::Approved
             ? "Заявка {$achievement->request_number} одобрена. Курсант получил уведомление."
             : "Заявка {$achievement->request_number} отклонена. Курсант увидит причину отклонения.";
 

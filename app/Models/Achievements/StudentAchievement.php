@@ -2,6 +2,7 @@
 
 namespace App\Models\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Models\Group;
 use App\Models\User;
 use App\Policies\Achievements\AchievementPolicy;
@@ -30,6 +31,7 @@ class StudentAchievement extends Model
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'show_in_profile' => 'boolean',
+            'status' => AchievementStatus::class,
         ];
     }
 

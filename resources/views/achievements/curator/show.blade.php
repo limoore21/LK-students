@@ -1,3 +1,4 @@
+@use('App\Enums\Achievements\AchievementStatus')
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center gap-3">
@@ -121,7 +122,7 @@
                     <div class="bg-white shadow-sm sm:rounded-lg p-6">
                         <h3 class="text-lg font-semibold text-gray-900 mb-4">Решение</h3>
 
-                        @if($achievement->status === 'pending')
+                        @if($achievement->status === AchievementStatus::Pending)
                             <form method="POST"
                                   action="{{ route('curator.achievements.decide', $achievement) }}"
                                     x-data="{ decision: @js(old('decision', '')), submitting: false }"

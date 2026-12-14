@@ -2,6 +2,7 @@
 
 namespace App\Services\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Models\Achievements\AchievementNotification;
 use App\Models\Achievements\AchievementReviewHistory;
 use App\Models\Achievements\StudentAchievement;
@@ -23,12 +24,12 @@ class AchievementService
         $parent = ! empty($data['parent_id'])
             ? StudentAchievement::where('id', $data['parent_id'])
                 ->where('user_id', $user->id)
-                ->where('status', 'rejected')
+                ->where('status', AchievementStatus::Rejected)
                 ->firstOrFail()
             : null;
 
         $fileMeta = $this->resolveFileMeta($user, $document, $parent);
-        $status = $data['action'];
+        $status = AchievementStatus::from($data['action']);
 
         return DB::transaction(function () use ($user, $group, $groupId, $data, $fileMeta, $status, $parent) {
             $lockedParent = null;
@@ -36,7 +37,7 @@ class AchievementService
             if ($parent) {
                 $lockedParent = StudentAchievement::whereKey($parent->id)
                     ->where('user_id', $user->id)
-                    ->where('status', 'rejected')
+                    ->where('status', AchievementStatus::Rejected)
                     ->lockForUpdate()
                     ->firstOrFail();
 
@@ -59,10 +60,10 @@ class AchievementService
                 'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
                 'status' => $status,
                 'parent_id' => $lockedParent?->id,
-                'submitted_at' => $status === 'pending' ? now() : null,
+                'submitted_at' => $status === AchievementStatus::Pending ? now() : null,
             ]);
 
-            if ($status === 'pending') {
+            if ($status === AchievementStatus::Pending) {
                 $this->logAndNotify(
                     $achievement,
                     $user,
@@ -93,7 +94,7 @@ class AchievementService
             $fileMeta = $this->storeFile($user, $document);
         }
 
-        $status = $data['action'];
+        $status = AchievementStatus::from($data['action']);
 
         return DB::transaction(function () use ($achievement, $user, $group, $groupId, $data, $fileMeta, $status) {
             $achievement->update([
@@ -106,10 +107,10 @@ class AchievementService
                 ...$fileMeta,
                 'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
                 'status' => $status,
-                'submitted_at' => $status === 'pending' ? now() : null,
+                'submitted_at' => $status === AchievementStatus::Pending ? now() : null,
             ]);
 
-            if ($status === 'pending') {
+            if ($status === AchievementStatus::Pending) {
                 $this->logAndNotify($achievement, $user, $group, 'submitted', $data['student_comment'] ?? null);
             }
 

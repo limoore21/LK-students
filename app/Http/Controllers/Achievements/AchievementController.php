@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Achievements\StoreAchievementRequest;
 use App\Http\Requests\Achievements\UpdateAchievementVisibilityRequest;
@@ -25,11 +26,11 @@ class AchievementController extends Controller
 
     public function index(Request $request): View
     {
-        $status = $request->string('status')->toString();
+        $status = AchievementStatus::tryFrom($request->string('status')->toString());
 
         $achievements = StudentAchievement::with(['category', 'level'])
             ->where('user_id', $request->user()->id)
-            ->when(in_array($status, ['draft', 'pending', 'approved', 'rejected']), fn ($q) => $q->where('status', $status))
+            ->when($status, fn ($q) => $q->where('status', $status))
             ->latest()
             ->paginate(10);
 
@@ -64,7 +65,7 @@ class AchievementController extends Controller
         $parentAchievement = $request->filled('resubmit')
             ? StudentAchievement::where('id', $request->integer('resubmit'))
                 ->where('user_id', $request->user()->id)
-                ->where('status', 'rejected')
+                ->where('status', AchievementStatus::Rejected)
                 ->first()
             : null;
 
@@ -95,7 +96,7 @@ class AchievementController extends Controller
     {
         abort_if(
             $achievement->user_id !== $request->user()->id
-            || $achievement->status !== 'draft',
+            || $achievement->status !== AchievementStatus::Draft,
             403
         );
 
@@ -124,7 +125,7 @@ class AchievementController extends Controller
     public function update(StoreAchievementRequest $request, StudentAchievement $achievement): RedirectResponse
     {
 
-        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
+        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== AchievementStatus::Draft, 403);
 
         $this->achievementService->updateDraft(
             achievement: $achievement,
@@ -139,7 +140,7 @@ class AchievementController extends Controller
     public function destroy(Request $request, StudentAchievement $achievement): RedirectResponse
     {
 
-        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== 'draft', 403);
+        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== AchievementStatus::Draft, 403);
 
         $this->achievementService->deleteDraft($achievement);
 

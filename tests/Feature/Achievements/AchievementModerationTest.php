@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Models\Achievements\AchievementCategory;
 use App\Models\Achievements\AchievementLevel;
 use App\Models\Achievements\StudentAchievement;
@@ -141,7 +142,7 @@ class AchievementModerationTest extends TestCase
             ->post(route('curator.achievements.decide', $achievement), ['decision' => 'approved'])
             ->assertForbidden();
 
-        $this->assertSame('pending', $achievement->fresh()->status);
+        $this->assertSame(AchievementStatus::Pending, $achievement->fresh()->status);
     }
 
     /**
@@ -175,7 +176,7 @@ class AchievementModerationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $achievement->refresh();
-        $this->assertSame('approved', $achievement->status);
+       $this->assertSame(AchievementStatus::Approved, $achievement->status);
         $this->assertSame($this->curator->id, (int) $achievement->reviewed_by);
         $this->assertNotNull($achievement->reviewed_at);
         $this->assertNull($achievement->rejection_reason);
@@ -213,7 +214,7 @@ class AchievementModerationTest extends TestCase
             ->assertRedirect(route('curator.achievements.show', $achievement))
             ->assertSessionHasErrors('rejection_reason');
 
-        $this->assertSame('pending', $achievement->fresh()->status);
+        $this->assertSame(AchievementStatus::Pending, $achievement->fresh()->status);
         $this->assertDatabaseMissing('achievement_review_history', ['achievement_id' => $achievement->id]);
         $this->assertDatabaseMissing('achievement_notifications', ['achievement_id' => $achievement->id]);
     }
@@ -235,7 +236,7 @@ class AchievementModerationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $achievement->refresh();
-        $this->assertSame('rejected', $achievement->status);
+        $this->assertSame(AchievementStatus::Rejected, $achievement->status);
         $this->assertSame('Документ не читается', $achievement->rejection_reason);
 
         $this->assertDatabaseHas('achievement_review_history', [
@@ -270,7 +271,7 @@ class AchievementModerationTest extends TestCase
             ])
             ->assertForbidden();
 
-        $this->assertSame('approved', $achievement->fresh()->status);
+        $this->assertSame(AchievementStatus::Approved, $achievement->fresh()->status);
     }
 
     /**

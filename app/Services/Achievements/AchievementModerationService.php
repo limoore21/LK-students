@@ -2,6 +2,7 @@
 
 namespace App\Services\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Models\Achievements\AchievementNotification;
 use App\Models\Achievements\AchievementReviewHistory;
 use App\Models\Achievements\StudentAchievement;
@@ -13,10 +14,6 @@ use Illuminate\Support\Facades\DB;
  */
 class AchievementModerationService
 {
-    public const DECISION_APPROVED = 'approved';
-
-    public const DECISION_REJECTED = 'rejected';
-
     /**
      * Одобрить или отклонить заявку.
      *
@@ -29,18 +26,18 @@ class AchievementModerationService
     public function decide(
         StudentAchievement $achievement,
         User $reviewer,
-        string $decision,
+        AchievementStatus $decision,
         ?string $rejectionReason = null,
         ?string $reviewerComment = null,
     ): bool {
-        $isRejected = $decision === self::DECISION_REJECTED;
+        $isRejected = $decision === AchievementStatus::Rejected;
         $rejectionReason = $isRejected ? $rejectionReason : null;
 
         $processed = DB::transaction(function () use ($achievement, $reviewer, $decision, $rejectionReason, $reviewerComment) {
             // Блокируем строку, чтобы двойное нажатие не создало два решения
             $locked = StudentAchievement::whereKey($achievement->id)->lockForUpdate()->first();
 
-            if ($locked === null || $locked->status !== 'pending') {
+            if ($locked === null || $locked->status !== AchievementStatus::Pending) {
                 return false;
             }
 
@@ -55,7 +52,7 @@ class AchievementModerationService
             AchievementReviewHistory::create([
                 'achievement_id' => $locked->id,
                 'reviewer_id' => $reviewer->id,
-                'action' => $decision,
+                'action' => $decision->value,
                 'reason' => $rejectionReason,
                 'comment' => $reviewerComment,
             ]);
@@ -63,7 +60,7 @@ class AchievementModerationService
             AchievementNotification::create([
                 'user_id' => $locked->user_id,
                 'achievement_id' => $locked->id,
-                'type' => $decision,
+                'type' => $decision->value,
                 'message' => $this->buildStudentMessage($locked, $rejectionReason),
                 'is_read' => false,
             ]);
@@ -84,7 +81,7 @@ class AchievementModerationService
 
     private function buildStudentMessage(StudentAchievement $achievement, ?string $rejectionReason): string
     {
-        $message = $achievement->status === self::DECISION_APPROVED
+        $message = $achievement->status === AchievementStatus::Approved
             ? "Заявка {$achievement->request_number} «{$achievement->title}» одобрена."
             : "Заявка {$achievement->request_number} «{$achievement->title}» отклонена. Причина: {$rejectionReason}";
 

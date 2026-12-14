@@ -2,6 +2,7 @@
 
 namespace App\View\Components\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Models\Achievements\StudentAchievement;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\Component;
@@ -23,7 +24,7 @@ class ModerationCard extends Component
 
         if ($user !== null && $user->role === 'curator') {
             $this->pendingCount = StudentAchievement::forCurator($user)
-                ->where('status', 'pending')
+                ->where('status', AchievementStatus::Pending)
                 ->count();
         }
     }
