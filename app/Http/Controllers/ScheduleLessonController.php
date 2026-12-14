@@ -8,6 +8,7 @@ use App\Http\Requests\Schedule\UpdateScheduleLessonRequest;
 use App\Models\ScheduleLesson;
 use App\Services\Schedule\ScheduleService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ScheduleLessonController extends Controller
@@ -17,11 +18,12 @@ class ScheduleLessonController extends Controller
     ) {
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $directory = $this->scheduleService->directory();
 
         return view('study-schedule.create', [
+            'date' => $request->string('date')->toString() ?: now()->toDateString(),
             'groups' => $directory['groups'],
             'subjects' => $directory['subjects'],
             'teachers' => $directory['teachers'],
@@ -44,6 +46,7 @@ class ScheduleLessonController extends Controller
 
         return view('study-schedule.edit', [
             'lesson' => $lesson->load(['group', 'subject', 'teacher', 'room']),
+            'date' => $lesson->date->toDateString(),
             'groups' => $directory['groups'],
             'subjects' => $directory['subjects'],
             'teachers' => $directory['teachers'],
@@ -60,10 +63,10 @@ class ScheduleLessonController extends Controller
             ->with('success', 'Занятие обновлено.');
     }
 
-    public function destroy(ScheduleLesson $lesson): RedirectResponse
+    public function destroy(Request $request, ScheduleLesson $lesson): RedirectResponse
     {
         $date = $lesson->date->toDateString();
-        $this->scheduleService->deleteLesson(request()->user(), $lesson);
+        $this->scheduleService->deleteLesson($request->user(), $lesson);
 
         return redirect()
             ->route('study-schedule.manage', ['tab' => 'editor', 'date' => $date])

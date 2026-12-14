@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Schedule\ImportScheduleRequest;
+use App\Models\User;
 use App\Services\Schedule\ScheduleAccessService;
 use App\Services\Schedule\ScheduleImportService;
 use App\Services\Schedule\ScheduleService;
@@ -88,14 +89,19 @@ class StudyScheduleController extends Controller
 
         $lessonsByDate = $lessons->groupBy(fn ($lesson) => $lesson->date->toDateString());
 
+        // Для экрана «неделя» — колонки по дням с уже отсортированными занятиями.
+        $dayColumns = $days->map(fn ($day) => [
+            'date' => $day,
+            'lessons' => $lessonsByDate->get($day->toDateString(), collect())->sortBy('pair_number')->values(),
+        ]);
+
         return view('study-schedule.index', [
             'view' => $view,
             'allowedViews' => $allowed,
             'groups' => $groups,
             'selectedGroupId' => $selectedGroupId,
             'lessons' => $lessons,
-            'lessonsByDate' => $lessonsByDate,
-            'days' => $days,
+            'dayColumns' => $dayColumns,
             'weekStart' => $weekStart,
             'weekEnd' => $weekStart->copy()->addDays(5),
             'twoWeeksEnd' => $weekStart->copy()->addDays(12),
@@ -125,8 +131,8 @@ class StudyScheduleController extends Controller
         $groupId = $request->filled('group_id') ? (int) $request->integer('group_id') : null;
 
         $directory = $this->scheduleService->directory();
-        $lessons = $this->scheduleService->lessonsOn($date, $groupId, $onlyUnassigned);
-        $unassignedCount = $this->scheduleService->unassignedOn($date, $groupId)->count();
+        $lessons = $this->scheduleService->lessonsOn($user, $date, $groupId, $onlyUnassigned);
+        $unassignedCount = $this->scheduleService->unassignedOn($user, $date, $groupId)->count();
 
         return view('study-schedule.manage', [
             'tab' => $tab,
@@ -164,6 +170,7 @@ class StudyScheduleController extends Controller
             return redirect()
                 ->route('study-schedule.manage', ['tab' => 'import'])
                 ->with('import_success', $result['message'])
+                ->with('import_warnings', $result['warnings'] ?? [])
                 ->with('import_result', $result);
         }
 
@@ -174,7 +181,7 @@ class StudyScheduleController extends Controller
             ->with('import_result', $result);
     }
 
-    private function defaultView($user): string
+    private function defaultView(User $user): string
     {
         if ($user->role === 'curator') {
             return 'two-weeks';

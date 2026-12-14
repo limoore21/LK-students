@@ -626,6 +626,126 @@ class StudyScheduleTest extends TestCase
     }
 
     /**
+     * Две группы в одном кабинете в одну пару — предупреждение, импорт проходит.
+     */
+    public function test_room_overlap_in_file_is_a_warning_not_an_error(): void
+    {
+        $this->makeGroup('11 ММ');
+        $this->makeGroup('13 СВ');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;11 ММ;13 СВ',
+            "Пн {$monday};1 пара;Математика Лекции №130 Долгая А. А.;История Лекции №130 Шеин А. Н.",
+        ]);
+
+        $response = $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($grid)]);
+
+        $response->assertSessionHas('import_success');
+        $response->assertSessionHas('import_warnings');
+        $this->assertCount(1, session('import_warnings'));
+        $this->assertStringContainsString('130', session('import_warnings')[0]);
+        $this->assertDatabaseCount('schedule_lessons', 2);
+    }
+
+    /**
+     * Повторная загрузка того же файла не конфликтует сама с собой.
+     */
+    public function test_reimport_of_same_file_does_not_conflict_with_itself(): void
+    {
+        $this->makeGroup('11 ММ');
+        $this->makeGroup('13 СВ');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;11 ММ;13 СВ',
+            "Пн {$monday};1 пара;Математика Лекции №130 Долгая А. А.;История Лекции №130 Шеин А. Н.",
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($grid)])
+            ->assertSessionHas('import_success');
+
+        // Вторая загрузка того же файла с заменой — должна пройти.
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($grid), 'replace' => '1'])
+            ->assertSessionHas('import_success');
+
+        $this->assertDatabaseCount('schedule_lessons', 2);
+    }
+
+    /**
+     * Занятость преподавателя в другой группе по-прежнему блокирует импорт.
+     */
+    public function test_teacher_conflict_with_existing_lesson_still_blocks_import(): void
+    {
+        $first = $this->makeGroup('11 ММ');
+        $this->makeGroup('13 СВ');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $teacher = Teacher::create(['full_name' => 'Долгая А. А.']);
+        $subject = Subject::create(['name' => 'Математика']);
+        $date = now()->startOfWeek();
+
+        ScheduleLesson::create([
+            'group_id' => $first->id,
+            'date' => $date->toDateString(),
+            'pair_number' => 1,
+            'subject_id' => $subject->id,
+            'teacher_id' => $teacher->id,
+            'source' => 'manual',
+        ]);
+
+        $monday = $date->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;13 СВ',
+            "Пн {$monday};1 пара;Математика Лекции №130 Долгая А. А.",
+        ]);
+
+        $response = $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($grid)]);
+
+        $response->assertSessionHas('import_error');
+
+        $errors = session('import_errors');
+        $this->assertNotEmpty($errors);
+        $this->assertStringContainsString('преподаватель', $errors[0]);
+        $this->assertDatabaseCount('schedule_lessons', 1);
+    }
+
+    /**
+     * Файл-список: одинаковый кабинет в двух строках — предупреждение, не ошибка.
+     */
+    public function test_flat_csv_room_duplicate_is_a_warning(): void
+    {
+        $this->makeGroup('11 ММ');
+        $this->makeGroup('13 СВ');
+        $office = User::factory()->create(['role' => 'study_office']);
+
+        $date = now()->toDateString();
+
+        $csv = implode("\n", [
+            'Дата,Номер пары,Предмет,Преподаватель,Кабинет,Группа',
+            "{$date},1,Математика,Долгая А. А.,130,11 ММ",
+            "{$date},1,История,Шеин А. Н.,130,13 СВ",
+        ]);
+
+        $response = $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($csv)]);
+
+        $response->assertSessionHas('import_success');
+        $response->assertSessionHas('import_warnings');
+        $this->assertNotEmpty(session('import_warnings'));
+        $this->assertDatabaseCount('schedule_lessons', 2);
+    }
+
+    /**
      * Импорт .xlsx: файл читается без PhpSpreadsheet (ZIP + XML).
      */
     public function test_xlsx_file_is_imported_without_external_library(): void

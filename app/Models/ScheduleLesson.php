@@ -56,10 +56,15 @@ class ScheduleLesson extends Model
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    public function hasRoom(): bool
+    {
+        return $this->room_id !== null;
+    }
+
     /**
-     * Кабинет назначен сегодня вручную (не совпадает с постоянным кабинетом преподавателя).
+     * Кабинет занятия совпадает с постоянным кабинетом преподавателя.
      */
-    public function isRoomAssignedToday(): bool
+    public function isPermanentRoom(): bool
     {
         if ($this->room_id === null) {
             return false;
@@ -67,11 +72,14 @@ class ScheduleLesson extends Model
 
         $defaultRoomId = $this->teacher?->default_room_id;
 
-        return $defaultRoomId === null || (int) $defaultRoomId !== (int) $this->room_id;
+        return $defaultRoomId !== null && (int) $defaultRoomId === (int) $this->room_id;
     }
 
-    public function hasRoom(): bool
+    /**
+     * У преподавателя занятия нет постоянного кабинета.
+     */
+    public function teacherHasNoDefaultRoom(): bool
     {
-        return $this->room_id !== null;
+        return $this->teacher !== null && $this->teacher->default_room_id === null;
     }
 }

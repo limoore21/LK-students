@@ -51,6 +51,14 @@
                         </a>
                     @endif
 
+                    {{-- 2.6. Мой журнал (только для курсанта) --}}
+                    @if(in_array(Auth::user()->role, ['user', 'sergeant'], true))
+                        <a href="{{ route('journal.cabinet') }}" class="block p-6 bg-emerald-50 rounded-lg hover:bg-emerald-100 transition border border-emerald-200">
+                            <h4 class="font-semibold text-lg mb-2">Мой журнал</h4>
+                            <p class="text-sm text-gray-600">Мои отметки за неделю, замечания и личная статистика</p>
+                        </a>
+                    @endif
+
                     {{-- Опросы и предложения (Добавили для всех) --}}
                     <a dusk="open-appeals-index-btn" href="{{ route('appeals.index') }}" class="block p-6 bg-blue-50 rounded-lg hover:bg-blue-100 transition">
                         <h4 class="font-semibold text-lg mb-2">Опросы и предложения</h4>
