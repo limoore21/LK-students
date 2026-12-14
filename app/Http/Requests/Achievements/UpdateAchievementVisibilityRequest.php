@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Achievements;
 
-use App\Models\StudentAchievement;
+use App\Models\Achievements\StudentAchievement;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateAchievementVisibilityRequest extends FormRequest

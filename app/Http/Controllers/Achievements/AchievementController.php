@@ -1,14 +1,15 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Achievements;
 
-use App\Http\Requests\StoreAchievementRequest;
-use App\Http\Requests\UpdateAchievementVisibilityRequest;
-use App\Models\AchievementCategory;
-use App\Models\AchievementLevel;
-use App\Models\AchievementNotification;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Achievements\StoreAchievementRequest;
+use App\Http\Requests\Achievements\UpdateAchievementVisibilityRequest;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\AchievementNotification;
+use App\Models\Achievements\StudentAchievement;
 use App\Models\Group;
-use App\Models\StudentAchievement;
 use App\Services\Achievements\AchievementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -1,11 +1,11 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Achievements;
 
-use App\Models\AchievementCategory;
-use App\Models\AchievementLevel;
-use Database\Seeders\AchievementCategorySeeder;
-use Database\Seeders\AchievementLevelSeeder;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\AchievementLevel;
+use Database\Seeders\Achievements\AchievementCategorySeeder;
+use Database\Seeders\Achievements\AchievementLevelSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

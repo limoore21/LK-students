@@ -3,6 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Database\Seeders\Achievements\AchievementCategorySeeder;
+use Database\Seeders\Achievements\AchievementLevelSeeder;
 use Database\Seeders\SurveyAndSuggestions\AppealCategorySeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;

@@ -1,8 +1,8 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\Seeders\Achievements;
 
-use App\Models\AchievementCategory;
+use App\Models\Achievements\AchievementCategory;
 use Illuminate\Database\Seeder;
 
 class AchievementCategorySeeder extends Seeder

@@ -1,8 +1,10 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Achievements;
 
-use App\Policies\AchievementPolicy;
+use App\Models\Group;
+use App\Models\User;
+use App\Policies\Achievements\AchievementPolicy;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;

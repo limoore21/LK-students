@@ -4,7 +4,7 @@
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 Заявка {{ $achievement->request_number }}
             </h2>
-            @include('curator.achievements.partials.status-badge', ['status' => $achievement->status])
+            @include('achievements.curator.partials.status-badge', ['status' => $achievement->status])
         </div>
     </x-slot>
 
@@ -176,7 +176,7 @@
                             </form>
                         @else
                             <div class="space-y-2 text-sm">
-                                <div>@include('curator.achievements.partials.status-badge', ['status' => $achievement->status])</div>
+                                <div>@include('achievements.curator.partials.status-badge', ['status' => $achievement->status])</div>
                                 <p class="text-gray-600">
                                     {{ $achievement->reviewer?->name ?? '—' }},
                                     {{ $achievement->reviewed_at?->format('d.m.Y H:i') }}

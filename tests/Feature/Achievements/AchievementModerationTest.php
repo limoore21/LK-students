@@ -1,15 +1,15 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Feature\Achievements;
 
-use App\Models\AchievementCategory;
-use App\Models\AchievementLevel;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\StudentAchievement;
 use App\Models\Group;
-use App\Models\StudentAchievement;
 use App\Models\StudentProfile;
 use App\Models\User;
-use Database\Seeders\AchievementCategorySeeder;
-use Database\Seeders\AchievementLevelSeeder;
+use Database\Seeders\Achievements\AchievementCategorySeeder;
+use Database\Seeders\Achievements\AchievementLevelSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;

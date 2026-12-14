@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\AchievementController;
-use App\Http\Controllers\AchievementNotificationController;
-use App\Http\Controllers\Curator\AchievementModerationController;
+use App\Http\Controllers\Achievements\AchievementController;
+use App\Http\Controllers\Achievements\AchievementModerationController;
+use App\Http\Controllers\Achievements\AchievementNotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['role:user'])->prefix('achievements')->name('achievements.')->group(function () {

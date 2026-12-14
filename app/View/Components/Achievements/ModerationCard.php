@@ -1,8 +1,8 @@
 <?php
 
-namespace App\View\Components\Curator;
+namespace App\View\Components\Achievements;
 
-use App\Models\StudentAchievement;
+use App\Models\Achievements\StudentAchievement;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\Component;
 use Illuminate\View\View;
@@ -11,9 +11,9 @@ use Illuminate\View\View;
  * Карточка «Модерация достижений» на главной странице куратора
  * со счётчиком заявок, ожидающих проверки, по его учебным группам.
  *
- * Использование в Blade: <x-curator.achievement-moderation-card />
+ * Использование в Blade: <x-achievements.moderation-card />
  */
-class AchievementModerationCard extends Component
+class ModerationCard extends Component
 {
     public int $pendingCount = 0;
 
@@ -38,6 +38,6 @@ class AchievementModerationCard extends Component
 
     public function render(): View
     {
-        return view('components.curator.achievement-moderation-card');
+        return view('components.achievements.moderation-card');
     }
 }

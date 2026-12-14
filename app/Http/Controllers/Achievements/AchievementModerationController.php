@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Controllers\Curator;
+namespace App\Http\Controllers\Achievements;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Curator\FilterModerationQueueRequest;
-use App\Http\Requests\Curator\ModerateAchievementRequest;
-use App\Models\AchievementCategory;
-use App\Models\StudentAchievement;
+use App\Http\Requests\Achievements\FilterModerationQueueRequest;
+use App\Http\Requests\Achievements\ModerateAchievementRequest;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\StudentAchievement;
 use App\Services\Achievements\AchievementModerationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -65,7 +65,7 @@ class AchievementModerationController extends Controller
             ->orderBy('sort_order')
             ->get(['id', 'name']);
 
-        return view('curator.achievements.index', compact('achievements', 'tab', 'pendingCount', 'categories', 'filters'));
+        return view('achievements.curator.index', compact('achievements', 'tab', 'pendingCount', 'categories', 'filters'));
     }
 
     /**
@@ -85,7 +85,7 @@ class AchievementModerationController extends Controller
             'history' => fn ($query) => $query->with('reviewer')->orderBy('created_at')->orderBy('id'),
         ]);
 
-        return view('curator.achievements.show', compact('achievement'));
+        return view('achievements.curator.show', compact('achievement'));
     }
 
     /**

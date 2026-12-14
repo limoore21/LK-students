@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Policies;
+namespace App\Policies\Achievements;
 
+use App\Models\Achievements\StudentAchievement;
 use App\Models\Group;
-use App\Models\StudentAchievement;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 

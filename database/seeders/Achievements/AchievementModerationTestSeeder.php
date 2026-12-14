@@ -1,12 +1,12 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\Seeders\Achievements;
 
-use App\Models\AchievementCategory;
-use App\Models\AchievementLevel;
-use App\Models\AchievementReviewHistory;
+use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\AchievementReviewHistory;
+use App\Models\Achievements\StudentAchievement;
 use App\Models\Group;
-use App\Models\StudentAchievement;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 /**
  * Тестовые данные для проверки модерации достижений.
  *
- * Запуск:  php artisan db:seed --class=AchievementModerationTestSeeder
+ * Запуск:  php artisan db:seed --class="Database\Seeders\Achievements\AchievementModerationTestSeeder"
  *
  * Учётные записи (пароль у всех: password):
  *   curator1@lk.test — классный руководитель группы ИСП-31

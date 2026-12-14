@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
-use App\Models\AchievementLevel;
-use App\Models\StudentAchievement;
+use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\StudentAchievement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
