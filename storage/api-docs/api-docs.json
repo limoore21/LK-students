@@ -1,0 +1,108 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "LK Students API",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/achievements": {
+            "post": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Создать достижение (Web)",
+                "operationId": "07311e9d83f212ac2c1c66936fc8ec32",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "category_id",
+                                    "level_id",
+                                    "document"
+                                ],
+                                "properties": {
+                                    "category_id": {
+                                        "type": "integer"
+                                    },
+                                    "level_id": {
+                                        "type": "integer"
+                                    },
+                                    "document": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "302": {
+                        "description": "Успешно создано"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_token": []
+                    }
+                ]
+            }
+        },
+        "/achievements/{achievement}/document": {
+            "get": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Скачать документ достижения",
+                "description": "Доступно только владельцу или куратору группы.",
+                "operationId": "975e37f4380c4cf85506de899561aed4",
+                "parameters": [
+                    {
+                        "name": "achievement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Файл документа",
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string",
+                                    "example": "inline; filename=\"diploma.pdf\""
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет прав доступа"
+                    },
+                    "404": {
+                        "description": "Документ не найден"
+                    }
+                },
+                "security": [
+                    {
+                        "bearer_token": []
+                    }
+                ]
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Достижения",
+            "description": "Достижения"
+        }
+    ]
+}

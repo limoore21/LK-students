@@ -14,8 +14,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use OpenApi\Attributes as OA;
 
-
+#[OA\Info(title: 'LK Students API', version: '1.0.0')]
 class AchievementController extends Controller
 {
     public function __construct(
@@ -80,6 +81,30 @@ class AchievementController extends Controller
     ));
 }
 
+    #[OA\Post(
+        path: '/achievements',
+        summary: 'Создать достижение (Web)',
+        security: [['bearer_token' => []]],
+        tags: ['Достижения'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'multipart/form-data',
+                schema: new OA\Schema(
+                    required: ['category_id', 'level_id', 'document'],
+                    properties: [
+                        new OA\Property(property: 'category_id', type: 'integer'),
+                        new OA\Property(property: 'level_id', type: 'integer'),
+                        new OA\Property(property: 'document', type: 'string', format: 'binary'),
+                    ]
+                )
+            )
+        ),
+        responses: [
+            new OA\Response(response: 302, description: 'Успешно создано'),
+            new OA\Response(response: 422, description: 'Ошибка валидации'),
+        ]
+    )]
     public function store(StoreAchievementRequest $request): RedirectResponse
     {
         $this->achievementService->create(
@@ -144,6 +169,35 @@ class AchievementController extends Controller
     return redirect()->route('achievements.index');
 }
 
+    #[OA\Get(
+        path: '/achievements/{achievement}/document',
+        summary: 'Скачать документ достижения',
+        description: 'Доступно только владельцу или куратору группы.',
+        security: [['bearer_token' => []]],
+        tags: ['Достижения'],
+        parameters: [
+            new OA\Parameter(
+                name: 'achievement',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer')
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Файл документа',
+                headers: [
+                    new OA\Header(
+                        header: 'Content-Disposition',
+                        schema: new OA\Schema(type: 'string', example: 'inline; filename="diploma.pdf"')
+                    ),
+                ]
+            ),
+            new OA\Response(response: 403, description: 'Нет прав доступа'),
+            new OA\Response(response: 404, description: 'Документ не найден'),
+        ]
+    )]
     public function downloadDocument(Request $request, StudentAchievement $achievement): BinaryFileResponse
     {
         $user = $request->user();
