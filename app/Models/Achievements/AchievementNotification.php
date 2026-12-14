@@ -5,6 +5,7 @@ namespace App\Models\Achievements;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Builder;
 
 class AchievementNotification extends Model
 {
@@ -18,6 +19,11 @@ class AchievementNotification extends Model
             'is_read' => 'boolean',
             'created_at' => 'datetime',
         ];
+    }
+
+    public function scopeForUser(Builder $query, User $user): Builder
+    {
+        return $query->where('user_id', $user->id);
     }
 
     public function user(): BelongsTo

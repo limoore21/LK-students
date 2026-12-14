@@ -49,6 +49,11 @@ class AchievementPolicy
         return $this->view($user, $achievement);
     }
 
+    public function downloadDocument(User $user, StudentAchievement $achievement): bool
+    {
+        return $this->isOwner($user, $achievement) || $this->isCuratorOf($user, $achievement);
+    }
+
     /**
      * Принятие решения (одобрить / отклонить).
      * Только куратор группы курсанта и только по заявке «На проверке».

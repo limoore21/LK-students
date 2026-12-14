@@ -10,9 +10,9 @@ use App\Models\Achievements\AchievementCategory;
 use App\Models\Achievements\AchievementLevel;
 use App\Models\Achievements\AchievementNotification;
 use App\Models\Achievements\StudentAchievement;
-use App\Models\Group;
 use App\Services\Achievements\AchievementService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -24,22 +24,26 @@ class AchievementController extends Controller
         private readonly AchievementService $achievementService
     ) {}
 
-    public function index(Request $request): View
+        public function index(Request $request): View
     {
+        $user = $request->user();
         $status = AchievementStatus::tryFrom($request->string('status')->toString());
 
         $achievements = StudentAchievement::with(['category', 'level'])
-            ->where('user_id', $request->user()->id)
-            ->when($status, fn ($q) => $q->where('status', $status))
+            ->where('user_id', $user->id)
+            ->when(
+                $status,
+                fn ($query) => $query->where('status', $status->value)
+            )
             ->latest()
             ->paginate(10);
 
-        $notifications = AchievementNotification::where('user_id', $request->user()->id)
+        $notifications = AchievementNotification::forUser($user)
             ->orderByDesc('created_at')
             ->limit(10)
             ->get();
 
-        $unreadNotificationsCount = AchievementNotification::where('user_id', $request->user()->id)
+        $unreadNotificationsCount = AchievementNotification::forUser($user)
             ->where('is_read', false)
             ->count();
 
@@ -48,8 +52,6 @@ class AchievementController extends Controller
             'notifications',
             'unreadNotificationsCount'
         ));
-
-        return view('achievements.index', compact('achievements', 'notifications'));
     }
 
     public function create(Request $request): View
@@ -147,19 +149,22 @@ class AchievementController extends Controller
         return redirect()->route('achievements.index');
     }
 
-    public function downloadDocument(Request $request, StudentAchievement $achievement): BinaryFileResponse
+        public function downloadDocument(StudentAchievement $achievement): BinaryFileResponse
     {
-        $user = $request->user();
-        $isOwner = $achievement->user_id === $user->id;
-        $isCurator = $user->role === 'curator'
-            && Group::where('id', $achievement->group_id)->where('curator_id', $user->id)->exists();
+        Gate::authorize('downloadDocument', $achievement);
 
-        abort_if(! $isOwner && ! $isCurator, 403);
-        abort_if(! $achievement->document_path || ! Storage::disk('local')->exists($achievement->document_path), 404);
+        abort_if(
+            ! $achievement->document_path
+            || ! Storage::disk('local')->exists($achievement->document_path),
+            404
+        );
 
-        return response()->file(Storage::disk('local')->path($achievement->document_path), [
-            'Content-Disposition' => 'inline; filename="'.$achievement->document_original_name.'"',
-        ]);
+        return response()->file(
+            Storage::disk('local')->path($achievement->document_path),
+            [
+                'Content-Disposition' => 'inline; filename="'.$achievement->document_original_name.'"',
+            ]
+        );
     }
 
     public function updateProfileVisibility(
