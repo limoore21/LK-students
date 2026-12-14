@@ -23,11 +23,22 @@
                 </div>
             @endif
 
-            @if ($errors->any())
-                <div class="p-3 bg-red-100 text-red-800 rounded-lg text-sm">
-                    {{ $errors->first() }}
+            @if ($groups->isEmpty())
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-lg font-medium text-gray-800 mb-2">Нет доступных групп</h3>
+                    <p class="text-sm text-gray-600">
+                        Журнал нельзя открыть, потому что за вами не закреплена ни одна группа.
+                        Командир роты видит группы своей роты. Если группа есть в системе, но вы её не видите,
+                        значит, она относится к другой роте или рота не закреплена за вами.
+                        Обратитесь к администратору.
+                    </p>
                 </div>
-            @endif
+            @else
+                @if ($errors->any())
+                    <div class="p-3 bg-red-100 text-red-800 rounded-lg text-sm">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
 
             <div class="bg-white p-4 rounded-lg shadow">
                 <form method="GET" action="{{ route('journal.index') }}" class="flex flex-wrap gap-4 items-end">
@@ -53,6 +64,7 @@
                         Показать
                     </button>
                 </form>
+                @if (in_array(auth()->user()->role, ['sergeant', 'commander', 'admin'], true))
                 <form method="POST" action="{{ route('journal.day-signatures.store') }}" class="flex flex-wrap gap-4 items-end mt-4 pt-4 border-t border-gray-200">
                     @csrf
                     <input type="hidden" name="group_id" value="{{ $selectedGroupId }}">
@@ -65,6 +77,7 @@
                     </button>
                     <span class="text-xs text-gray-500">Старшина подписывает день первым, затем командир роты.</span>
                 </form>
+                @endif
             </div>
 
             <div class="bg-white p-4 rounded-lg shadow">
@@ -272,6 +285,7 @@
                     </table>
                 @endif
             </div>
+        @endif
         </div>
     </div>
 </x-app-layout>

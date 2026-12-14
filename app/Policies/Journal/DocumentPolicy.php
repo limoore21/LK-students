@@ -45,4 +45,11 @@ class DocumentPolicy
     {
         return $this->approve($user, $document);
     }
+
+    /** Изменить документ (тип, период, файл): куратор своей группы и админ */
+    public function update(User $user, Document $document): bool
+    {
+        return in_array($user->role, ['curator', 'admin'], true)
+            && $this->view($user, $document);
+    }
 }

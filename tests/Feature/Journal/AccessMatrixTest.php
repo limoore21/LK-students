@@ -195,7 +195,7 @@ class AccessMatrixTest extends TestCase
         $this->assertDatabaseCount('journal_day_signatures', 1);
     }
 
-    public function test_curator_views_and_remarks_but_does_not_edit_or_sign(): void
+    public function test_curator_views_remarks_and_edits_but_does_not_sign(): void
     {
         $this->seed(StatusSeeder::class);
         $group = $this->createGroup('ИС-21');
@@ -208,11 +208,11 @@ class AccessMatrixTest extends TestCase
         $this->actingAs($curator)->get(route('journal.index', ['group_id' => $group->id]))->assertOk();
         $this->actingAs($curator)->post(route('journal.remarks.store'), $this->remarkPayload($group, $date))->assertRedirect();
 
-        $this->actingAs($curator)->post(route('journal.attendance.store'), $this->attendancePayload($group, $cadet, $date, $statusN->id))->assertForbidden();
+        $this->actingAs($curator)->post(route('journal.attendance.store'), $this->attendancePayload($group, $cadet, $date, $statusN->id))->assertRedirect();
         $this->actingAs($curator)->post(route('journal.day-signatures.store'), ['group_id' => $group->id, 'date' => $date])->assertForbidden();
         $this->actingAs($curator)->get(route('journal.index', ['group_id' => $otherGroup->id]))->assertForbidden();
 
-        $this->assertDatabaseCount('journal_records', 0);
+        $this->assertDatabaseCount('journal_records', 1);
         $this->assertDatabaseCount('remarks', 1);
         $this->assertDatabaseCount('journal_day_signatures', 0);
     }

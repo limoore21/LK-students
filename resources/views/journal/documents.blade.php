@@ -28,6 +28,7 @@
                 </div>
             @endif
 
+            @if ($canUpload ?? false)
             {{-- Форма загрузки документа --}}
             <div class="bg-white p-6 rounded-lg shadow">
                 <h3 class="text-lg font-medium mb-4">Загрузить справку или рапорт</h3>
@@ -64,6 +65,8 @@
                     </div>
                 </form>
             </div>
+
+            @endif
 
             {{-- Список документов --}}
             <div class="bg-white p-6 rounded-lg shadow overflow-x-auto">

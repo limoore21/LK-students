@@ -83,8 +83,8 @@ class DaySignatureTest extends TestCase
     {
         $group = $this->createGroup();
         $sergeant = $this->createSergeant($group);
-        // В тестовой SQLite-базе роль 'commander' недоступна (CHECK-ограничение),
-        // поэтому второй уровень подписи проверяем через 'admin'
+        // Второй уровень подписи проверяем через админа; подпись командира роты
+        // проверяется в AccessMatrixTest
         $commander = User::factory()->create(['role' => 'admin']);
         $date = now()->startOfWeek()->toDateString();
 

@@ -79,8 +79,6 @@ class CadetCabinetTest extends TestCase
     {
         $this->seed(StatusSeeder::class);
         [$group, $cadet] = $this->createGroupWithCadet();
-        $sergeant = $this->createSergeant($group);
-
         $statusN = Status::where('code', 'Н')->firstOrFail();
         $statusP = Status::where('code', 'П')->firstOrFail();
         $statusB = Status::where('code', 'Б')->firstOrFail();

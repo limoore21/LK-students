@@ -30,7 +30,6 @@ class JournalService
         string $subjectName,
         ?int $statusId,
         ?int $documentId = null,
-        ?string $reason = null,
     ): ?JournalRecord {
         return DB::transaction(function () use (
             $actor,

@@ -4,7 +4,6 @@ namespace Tests\Unit\Journal;
 
 use App\Models\Journal\Document;
 use App\Models\Journal\JournalLog;
-use App\Models\Journal\JournalRecord;
 use App\Models\Journal\Remark;
 use App\Models\Journal\Status;
 use PHPUnit\Framework\TestCase;

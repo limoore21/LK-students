@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Journal;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Journal\StoreDocumentRequest;
+use App\Http\Requests\Journal\UpdateDocumentRequest;
 use App\Models\Journal\Document;
 use App\Models\Journal\Status;
 use App\Services\Journal\AccessService;
@@ -18,6 +19,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class JournalDocumentController extends Controller
 {
+    /** Загружать справки и рапорты могут только курсанты (старшина — тоже курсант своей группы) */
+    private const UPLOAD_ROLES = ['user', 'sergeant'];
+
     public function __construct(
         private readonly DocumentService $documentService,
         private readonly AccessService $accessService,
@@ -45,11 +49,16 @@ class JournalDocumentController extends Controller
         return view('journal.documents', [
             'documents' => $query->get(),
             'statuses' => Status::whereIn('code', ['Б', 'Р', 'Н'])->orderBy('id')->get(),
+            // Форма загрузки показывается только курсантам
+            'canUpload' => in_array($user->role, self::UPLOAD_ROLES, true),
         ]);
     }
 
     public function store(StoreDocumentRequest $request): RedirectResponse
     {
+        // Сотрудники (куратор, командир, админ) документы не отправляют
+        abort_unless(in_array($request->user()->role, self::UPLOAD_ROLES, true), 403);
+
         $data = $request->validated();
 
         $this->documentService->upload(
@@ -63,6 +72,38 @@ class JournalDocumentController extends Controller
         return back()->with('status', 'Документ загружен и отправлен на проверку.');
     }
 
+    /** Страница изменения документа */
+    public function edit(Document $document): View
+    {
+        Gate::authorize('update', $document);
+
+        return view('journal.documents-edit', [
+            'document' => $document->load(['user', 'status']),
+            'statuses' => Status::whereIn('code', ['Б', 'Р', 'Н'])->orderBy('id')->get(),
+        ]);
+    }
+
+    /** Сохранить изменения документа */
+    public function update(UpdateDocumentRequest $request, Document $document): RedirectResponse
+    {
+        Gate::authorize('update', $document);
+
+        $data = $request->validated();
+
+        $this->documentService->update(
+            document: $document,
+            statusId: (int) $data['status_id'],
+            dateFrom: $data['date_from'],
+            dateTo: $data['date_to'],
+            actor: $request->user(),
+            file: $request->file('file'),
+        );
+
+        return redirect()
+            ->route('journal.documents.index')
+            ->with('status', 'Документ изменён.');
+    }
+
     /** Открыть файл документа в окне просмотра или скачать его */
     public function file(Request $request, Document $document): StreamedResponse
     {
@@ -72,7 +113,7 @@ class JournalDocumentController extends Controller
 
         abort_unless($disk->exists($document->file_path), 404);
 
-        $fileName = 'document-' . $document->id . '.' . $document->fileExtension();
+        $fileName = 'document-'.$document->id.'.'.$document->fileExtension();
 
         if ($request->boolean('download')) {
             return $disk->download($document->file_path, $fileName);
