@@ -83,34 +83,3 @@
         </div>
     </div>
 </x-app-layout>
-```
-
-### `resources/views/journal/no-groups.blade.php` — новый файл
-
-```blade
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Посещение и успеваемость курсантов за неделю
-        </h2>
-    </x-slot>
-
-    <div class="py-6">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="bg-white p-6 rounded-lg shadow">
-                <h3 class="text-lg font-medium text-gray-800 mb-2">Нет доступных групп</h3>
-                <p class="text-sm text-gray-600 mb-3">
-                    Журнал нельзя открыть, потому что за вами не закреплена ни одна группа.
-                </p>
-                <p class="text-sm text-gray-600 mb-4">
-                    Командир роты видит группы своей роты. Если группа есть в системе, но вы её не видите —
-                    значит, она относится к другой роте или рота не закреплена за вами.
-                    Обратитесь к администратору.
-                </p>
-                <a href="{{ route('dashboard') }}" class="inline-block px-4 py-2 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
-                    Вернуться на главную
-                </a>
-            </div>
-        </div>
-    </div>
-</x-app-layout>

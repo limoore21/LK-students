@@ -212,7 +212,6 @@ class JournalController extends Controller
             lessonNumber: (int) $data['lesson_number'],
             subjectName: $data['subject_name'],
             statusId: isset($data['status_id']) ? (int) $data['status_id'] : null,
-            reason: $data['reason'] ?? null,
         );
 
         return back()->with('status', 'Отметка сохранена.');

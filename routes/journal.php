@@ -4,12 +4,15 @@ use App\Http\Controllers\Journal\CadetCabinetController;
 use App\Http\Controllers\Journal\DaySignatureController;
 use App\Http\Controllers\Journal\JournalController;
 use App\Http\Controllers\Journal\JournalDocumentController;
+use App\Http\Controllers\Journal\JournalExportController;
 use App\Http\Controllers\Journal\RemarkController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('journal')->name('journal.')->group(function () {
     Route::get('/', [JournalController::class, 'index'])->name('index');
     Route::post('/attendance', [JournalController::class, 'store'])->name('attendance.store');
+
+    Route::get('/export', [JournalExportController::class, 'index'])->name('export');
 
     Route::get('/documents', [JournalDocumentController::class, 'index'])->name('documents.index');
     Route::post('/documents', [JournalDocumentController::class, 'store'])->name('documents.store');

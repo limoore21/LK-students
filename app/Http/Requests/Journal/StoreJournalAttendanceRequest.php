@@ -17,7 +17,8 @@ class StoreJournalAttendanceRequest extends FormRequest
             'user_id' => ['required', 'integer', 'exists:users,id'],
             'group_id' => ['required', 'integer', 'exists:study_groups,id'],
             'date' => ['required', 'date'],
-            'lesson_number' => ['required', 'integer', 'between:1,12'],            'subject_name' => ['required', 'string', 'max:255'],
+            'lesson_number' => ['required', 'integer', 'between:1,12'],
+            'subject_name' => ['required', 'string', 'max:255'],
             'status_id' => ['nullable', 'integer', 'exists:statuses,id'],
         ];
     }

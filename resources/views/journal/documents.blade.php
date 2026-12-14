@@ -120,6 +120,12 @@
                                                 Просмотр
                                             </button>
 
+                                            @can('update', $doc)
+                                                <a href="{{ route('journal.documents.edit', $doc) }}" class="px-2 py-1 bg-amber-600 text-white text-xs rounded hover:bg-amber-700">
+                                                    Изменить
+                                                </a>
+                                            @endcan
+
                                             @if ($doc->validation_status === 'pending')
                                                 @can('approve', $doc)
                                                     <form method="POST" action="{{ route('journal.documents.approve', $doc) }}">

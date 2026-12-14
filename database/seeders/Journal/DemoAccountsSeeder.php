@@ -21,6 +21,7 @@ class DemoAccountsSeeder extends Seeder
         $sergeant = $this->makeUser('Старшина Демо', 'sergeant@demo.ru', 'sergeant');
         $curator = $this->makeUser('Куратор Демо', 'curator@demo.ru', 'curator');
         $commander = $this->makeUser('Командир роты Демо', 'commander@demo.ru', 'commander');
+        $admin = $this->makeUser('Админ Демо', 'admin@demo.ru', 'admin');
 
         // Курсант и старшина состоят в группе
         $this->attachToGroup($cadet, $group->id);

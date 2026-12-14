@@ -11,6 +11,11 @@
                 <a href="{{ route('journal.documents.index') }}" class="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
                     Справки и рапорты
                 </a>
+                @if ($selectedGroupId !== null)
+                    <a href="{{ route('journal.export', ['group_id' => $selectedGroupId, 'week' => $weekStart->toDateString()]) }}" class="px-3 py-1.5 bg-emerald-600 text-white text-sm rounded-md hover:bg-emerald-700">
+                        Скачать Excel
+                    </a>
+                @endif
             </div>
         </div>
     </x-slot>
