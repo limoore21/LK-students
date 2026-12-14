@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Policies;
+namespace App\Policies\Achievements;
 
-use App\Models\Structure\Group;
-use App\Models\StudentAchievement;
+use App\Enums\Achievements\AchievementStatus;
+use App\Models\Achievements\StudentAchievement;
+use App\Models\Group;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
@@ -36,7 +37,7 @@ class AchievementPolicy
             return true;
         }
 
-        return $achievement->status !== 'draft'
+        return $achievement->status !== AchievementStatus::Draft
             && $this->isCuratorOf($user, $achievement);
     }
 
@@ -58,7 +59,7 @@ class AchievementPolicy
             return Response::deny('Вы не можете проверять заявки курсантов не из ваших групп.');
         }
 
-        if ($achievement->status !== 'pending') {
+        if ($achievement->status !== AchievementStatus::Pending) {
             return Response::deny('Решение можно принять только по заявке в статусе «На проверке».');
         }
 
