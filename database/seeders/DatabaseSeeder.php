@@ -20,12 +20,12 @@ class DatabaseSeeder extends Seeder
         
         // Опросы и предложения по улучшению,
         // базовые категории
-        $this->call(AppealCategorySeeder::class);
+        // $this->call(AppealCategorySeeder::class);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // User::factory()->create([
+        //     'name' => 'Test User',
+        //     'email' => 'test@example.com',
+        // ]);
 
         // Справочники и демо-расписание на две недели.
         // Временно отключено для чистой установки — включите при необходимости:
