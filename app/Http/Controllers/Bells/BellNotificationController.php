@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bells;
 
+use App\Http\Controllers\Controller;
 use App\Models\Bells\BellNotification;
 use Illuminate\Http\Request;
 
