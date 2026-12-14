@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 
 class BellApiController extends Controller
 {
+    // GET /api/bells/templates
     public function templates(): JsonResponse
     {
         return response()->json(
@@ -17,6 +18,7 @@ class BellApiController extends Controller
         );
     }
 
+    // GET /api/bells/changes
     public function changes(): JsonResponse
     {
         return response()->json(
@@ -26,6 +28,7 @@ class BellApiController extends Controller
         );
     }
 
+    // GET /api/bells/notifications
     public function notifications(): JsonResponse
     {
         return response()->json(
