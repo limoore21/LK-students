@@ -18,7 +18,7 @@ class SurveyAndSuggestionController extends Controller
 
     private const TYPE_POLL = 'poll';
 
-    private const SURVEY_CREATOR_ROLES = ['sergeant', 'curator', 'admin'];
+    private const SURVEY_CREATOR_ROLES = ['sergeant', 'curator', 'admin', 'study_office'];
 
     public function __construct(
         protected SurveyAndSuggestionService $service,

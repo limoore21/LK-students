@@ -38,7 +38,7 @@ Route::middleware('auth')->name('api')->group(function () {
         ->whereNumber('id')
         ->name('appeals.suggestions.show');
 
-    // Удаление предложения (admin/curator)
+    // Удаление предложения (admin/curator/study_office)
     Route::delete('appeals/suggestions/{id}', [SuggestionController::class, 'delete'])
         ->whereNumber('id')
         ->name('appeals.suggestions.delete');
@@ -53,7 +53,7 @@ Route::middleware('auth')->name('api')->group(function () {
         ->whereNumber('id')
         ->name('appeals.surveys.show');
 
-    // Удаление опроса (admin/curator)
+    // Удаление опроса (admin/curator/study_office)
     Route::delete('appeals/surveys/{id}', [SurveyController::class, 'delete'])
         ->whereNumber('id')
         ->name('appeals.surveys.delete');

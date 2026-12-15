@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 class SuggestionController extends Controller
 {
-    private const MODERATOR_ROLES = ['curator', 'admin'];
+    private const MODERATOR_ROLES = ['curator', 'admin', 'study_office'];
 
     private const STUDENT_ROLES = ['user', 'sergeant'];
 
@@ -92,7 +92,7 @@ class SuggestionController extends Controller
     }
 
     /**
-     * Удаление предложения (только admin/curator).
+     * Удаление предложения (admin, curator или study_office).
      */
     public function delete(ValidateRoleRequest $request, int $id): JsonResponse
     {

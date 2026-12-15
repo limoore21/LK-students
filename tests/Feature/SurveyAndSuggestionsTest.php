@@ -112,7 +112,7 @@ class SurveyAndSuggestionsTest extends TestCase
     public function test_survey_creation_and_form_are_restricted_by_role(): void
     {
         $roles = ['admin' => true, 'curator' => true, 'sergeant' => true, 'user' => false, 'teacher' => false,
-            'study_office' => false, 'dispatcher' => false, 'commander' => false];
+            'study_office' => true, 'dispatcher' => false, 'commander' => false];
         foreach ($roles as $role => $allowed) {
             $user = $this->user($role);
             $form = $this->actingAs($user)->get(route('appeals.create'))->assertOk();
@@ -127,6 +127,61 @@ class SurveyAndSuggestionsTest extends TestCase
                 $this->assertDatabaseMissing('appeal_surveys', ['user_id' => $user->id]);
             }
         }
+    }
+
+    /** Проверяет, что учебное отделение может модерировать предложения и опросы как куратор. */
+    public function test_study_office_can_moderate_suggestions_and_surveys(): void
+    {
+        $office = $this->user('study_office');
+        $suggestion = $this->suggestion();
+        $survey = $this->survey();
+
+        $this->actingAs($office)
+            ->get('/appeals/suggestions/'.$suggestion->id.'/show')
+            ->assertOk()
+            ->assertViewHas('canModerate', true);
+        $this->get('/appeals/surveys/'.$survey->id.'/show')
+            ->assertOk()
+            ->assertViewHas('canModerate', true);
+        $this->getJson('/api/appeals/create')
+            ->assertOk()
+            ->assertJsonPath('can_create_survey', true);
+        $this->getJson('/api/appeals/suggestions/'.$suggestion->id)
+            ->assertOk()
+            ->assertJsonPath('can_moderate', true);
+        $this->getJson('/api/appeals/surveys/'.$survey->id)
+            ->assertOk()
+            ->assertJsonPath('can_moderate', true);
+
+        $this->post(route('appeals.suggestions.create-comment', ['suggestion_id' => $suggestion->id]), [
+            'user_id' => $office->id,
+            'content' => 'Комментарий учебного отделения.',
+            'status' => 'in_progress',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('appeal_comments', [
+            'appeal_suggestion_id' => $suggestion->id,
+            'user_id' => $office->id,
+            'content' => 'Комментарий учебного отделения.',
+        ]);
+        $this->assertDatabaseHas('appeal_suggestions', [
+            'id' => $suggestion->id,
+            'status' => 'in_progress',
+        ]);
+
+        $apiSuggestion = $this->suggestion();
+        $apiSurvey = $this->survey();
+        $this->postJson('/api/appeals/suggestions/'.$apiSuggestion->id.'/comments', [
+            'content' => 'Комментарий отделения через API.',
+            'status' => 'in_progress',
+        ])->assertCreated();
+        $this->deleteJson('/api/appeals/suggestions/'.$apiSuggestion->id)->assertOk();
+        $this->deleteJson('/api/appeals/surveys/'.$apiSurvey->id)->assertOk();
+
+        $this->get(route('appelas.suggestions.delete', $suggestion->id))->assertRedirect();
+        $this->get(route('appelas.surveys.delete', $survey->id))->assertRedirect();
+        $this->assertDatabaseMissing('appeal_suggestions', ['id' => $suggestion->id]);
+        $this->assertDatabaseMissing('appeal_surveys', ['id' => $survey->id]);
     }
 
     /** Проверяет ошибки валидации и отсутствие записей после отклонённого создания. */
@@ -196,13 +251,18 @@ class SurveyAndSuggestionsTest extends TestCase
         $curator = $this->user('curator');
         $own = $this->group('Своя группа', $curator);
         $other = $this->group('Чужая группа', User::factory()->create(['role' => 'curator']));
+        $office = $this->user('study_office');
+        $officeGroup = $this->group('Группа учебного отделения', $office);
         $public = $this->suggestion();
         $ownAnonymous = $this->suggestion(['is_anonymously' => true, 'group_id' => $own->id]);
+        $officeAnonymous = $this->suggestion(['is_anonymously' => true, 'group_id' => $officeGroup->id]);
         $otherAnonymous = $this->suggestion(['is_anonymously' => true, 'group_id' => $other->id]);
         $ungrouped = $this->suggestion(['is_anonymously' => true]);
         $survey = $this->survey(['is_anonymously' => true]);
-        $expected = ['admin' => [$public->id, $ownAnonymous->id, $otherAnonymous->id, $ungrouped->id],
-            'curator' => [$public->id, $ownAnonymous->id], 'user' => [$public->id]];
+        $expected = ['admin' => [$public->id, $ownAnonymous->id, $officeAnonymous->id, $otherAnonymous->id, $ungrouped->id],
+            'curator' => [$public->id, $ownAnonymous->id],
+            'study_office' => [$public->id, $officeAnonymous->id],
+            'user' => [$public->id]];
         foreach ($expected as $role => $ids) {
             $this->actingAs($this->user($role));
             $this->assertEqualsCanonicalizing($ids, $this->indexIds());
