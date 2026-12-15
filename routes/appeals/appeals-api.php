@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::prefix('v1')->middleware('auth')->name('api.')->group(function () {
+Route::middleware('auth')->group(function () {
     // Список обращений (предложения / опросы) с фильтрами
     Route::get('appeals', [SurveyAndSuggestionController::class, 'index'])
         ->name('appeals.index');
