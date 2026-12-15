@@ -35,7 +35,7 @@
                         {{ __('Расписание') }}
                     </x-nav-link>
 
-                    {{-- НАШ МОДУЛЬ: Оценки и Посещаемость (только куратор и админ) --}}
+                    {{-- Оценки и Посещаемость (только куратор и админ) --}}
                     @if(in_array(Auth::user()->role, ['curator', 'admin']))
                         <x-nav-link :href="route('journal-grades.grades.index')" :active="request()->is('journal-grades/grades*')">
                             Оценки
