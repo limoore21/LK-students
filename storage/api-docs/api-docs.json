@@ -1544,226 +1544,1364 @@
                 }
             }
         },
-        "/appeals/create-suggestion": {
+        "/v1/appeals/suggestions": {
             "post": {
                 "tags": [
                     "Опросы и предложения"
                 ],
                 "summary": "Создание нового предложения по улучшению",
-                "operationId": "149c99e1dc7956751edc82634bdcc435",
+                "description": "Доступно любому авторизованному пользователю. Автором становится текущий пользователь.",
+                "operationId": "b62c005f69c1743d43d038c7b8c5e7ee",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AppealSuggestionCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
-                    "302": {
-                        "description": "Предложение создано"
+                    "201": {
+                        "description": "Предложение создано",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Предложение создано"
+                                        },
+                                        "suggestion": {
+                                            "$ref": "#/components/schemas/AppealSuggestion"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 }
             }
         },
-        "/appeals/suggestions/{suggestion_id}/create-comment": {
+        "/v1/appeals/suggestions/{suggestion_id}/comments": {
             "post": {
                 "tags": [
                     "Опросы и предложения"
                 ],
                 "summary": "Добавление комментария к предложению",
-                "operationId": "5f5305a236c40fbdd171683e33585526",
+                "description": "Доступно ролям sergeant, curator, admin. Вместе с комментарием можно изменить статус предложения.",
+                "operationId": "480c2b1bf75bea800d8afc91a9614a6d",
                 "parameters": [
                     {
                         "name": "suggestion_id",
                         "in": "path",
+                        "description": "Идентификатор предложения",
                         "required": true,
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "minimum": 1
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AppealCommentCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
-                    "302": {
-                        "description": "Комментарий добавлен"
+                    "201": {
+                        "description": "Комментарий добавлен",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Комментарий добавлен"
+                                        },
+                                        "comment": {
+                                            "$ref": "#/components/schemas/AppealComment"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 }
             }
         },
-        "/appeals/suggestions/{id}/show": {
+        "/v1/appeals/suggestions/{id}": {
             "get": {
                 "tags": [
                     "Опросы и предложения"
                 ],
                 "summary": "Просмотр карточки предложения",
-                "operationId": "78d0196cfba5c4e32033ff56d0a3fa9f",
+                "description": "Возвращает предложение и комментарии к нему (сначала новые). Требуется авторизация (сессия).",
+                "operationId": "4ef45a25b9b3b0849b1bf74f405a2bb8",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
+                        "description": "Идентификатор предложения",
                         "required": true,
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "minimum": 1
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Карточка предложения",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "suggestion": {
+                                            "$ref": "#/components/schemas/AppealSuggestion"
+                                        },
+                                        "status_label": {
+                                            "type": "string",
+                                            "description": "Название статуса для отображения",
+                                            "example": "Новое / Активно"
+                                        },
+                                        "comments": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AppealComment"
+                                            }
+                                        },
+                                        "can_moderate": {
+                                            "type": "boolean",
+                                            "description": "Пользователь может удалить предложение (curator, admin)",
+                                            "example": false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     }
                 }
-            }
-        },
-        "/appeals/suggestions/{id}/delete": {
-            "get": {
+            },
+            "delete": {
                 "tags": [
                     "Опросы и предложения"
                 ],
                 "summary": "Удаление предложения",
-                "operationId": "8cfc17564cbcf01271bcd4128fa56364",
+                "description": "Доступно ролям curator и admin.",
+                "operationId": "acbce4ed465b405c088025deed622234",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
+                        "description": "Идентификатор предложения",
                         "required": true,
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "minimum": 1
                         }
                     }
                 ],
                 "responses": {
-                    "302": {
-                        "description": "Удалено"
+                    "200": {
+                        "description": "Предложение удалено",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiMessage"
+                                },
+                                "example": {
+                                    "message": "Предложение удалено"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     }
                 }
             }
         },
-        "/appeals": {
+        "/v1/appeals": {
             "get": {
                 "tags": [
                     "Опросы и предложения"
                 ],
-                "summary": "Лента опросов и предложений по улучшению",
-                "operationId": "87352a8f4b41c1f207c4796236ed6aa1",
+                "summary": "Список обращений: предложения или опросы",
+                "description": "Возвращает одну страницу предложений (type=suggestion) или опросов (type=poll) с учётом фильтров, а также категории и счётчики. Анонимные предложения видны только администратору и куратору группы автора. Требуется авторизация (сессия).",
+                "operationId": "f8f1328629c1f73966fd17a96bea41dd",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Тип обращений",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "suggestion",
+                                "poll"
+                            ],
+                            "default": "suggestion"
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "description": "Идентификатор категории",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Статус предложения (только для type=suggestion)",
+                        "required": false,
+                        "schema": {
+                            "$ref": "#/components/schemas/AppealSuggestionStatus"
+                        }
+                    },
+                    {
+                        "name": "expired_at",
+                        "in": "query",
+                        "description": "Только опросы, которые завершаются не раньше указанной даты; бессрочные в выборку не попадают (только для type=poll)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2027-01-31"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Номер страницы",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "default": 1
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Список обращений",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "active_type": {
+                                            "type": "string",
+                                            "description": "Тип обращений в ответе",
+                                            "enum": [
+                                                "suggestion",
+                                                "poll"
+                                            ],
+                                            "example": "suggestion"
+                                        },
+                                        "is_poll": {
+                                            "type": "boolean",
+                                            "description": "В ответе опросы",
+                                            "example": false
+                                        },
+                                        "user_id": {
+                                            "type": "integer",
+                                            "description": "Идентификатор текущего пользователя",
+                                            "example": 42
+                                        },
+                                        "user_role": {
+                                            "type": "string",
+                                            "description": "Роль текущего пользователя",
+                                            "example": "user"
+                                        },
+                                        "categories": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AppealCategory"
+                                            }
+                                        },
+                                        "suggestions": {
+                                            "oneOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/AppealSuggestionPage"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "nullable": true,
+                                                    "enum": [
+                                                        null
+                                                    ]
+                                                }
+                                            ],
+                                            "description": "Страница предложений; null при type=poll"
+                                        },
+                                        "surveys": {
+                                            "oneOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/AppealSurveyPage"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "nullable": true,
+                                                    "enum": [
+                                                        null
+                                                    ]
+                                                }
+                                            ],
+                                            "description": "Страница опросов; null при type=suggestion"
+                                        },
+                                        "total_appeals": {
+                                            "type": "integer",
+                                            "description": "Всего доступных пользователю обращений (предложения и опросы)",
+                                            "example": 27
+                                        },
+                                        "total_reviewed_suggestions": {
+                                            "type": "integer",
+                                            "description": "Количество рассмотренных предложений (принятых и отклонённых)",
+                                            "example": 9
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 }
             }
         },
-        "/appeals/create": {
+        "/v1/appeals/create": {
             "get": {
                 "tags": [
                     "Опросы и предложения"
                 ],
-                "summary": "Форма создания опроса или предложения",
-                "operationId": "32002b74a2321550bbcf130e1df94149",
+                "summary": "Данные формы создания обращения",
+                "description": "Возвращает категории и признак того, может ли пользователь создавать опросы. Требуется авторизация (сессия).",
+                "operationId": "c2cfc560d18b76420041c7a4e38a2a0d",
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Данные формы",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "categories": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AppealCategory"
+                                            }
+                                        },
+                                        "can_create_survey": {
+                                            "type": "boolean",
+                                            "description": "Пользователь может создавать опросы (sergeant, curator, admin)",
+                                            "example": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
                     }
                 }
             }
         },
-        "/appeals/create-survey": {
+        "/v1/appeals/surveys": {
             "post": {
                 "tags": [
                     "Опросы и предложения"
                 ],
                 "summary": "Создание нового опроса",
-                "operationId": "bf3f0d7f0d9f8770f3c08579e8985650",
+                "description": "Доступно ролям sergeant, curator, admin. Опрос создаётся вместе с вариантами ответа.",
+                "operationId": "76a11e0d5dc4c643f4c461736e65d538",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AppealSurveyCreateRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
-                    "302": {
-                        "description": "Опрос создан"
+                    "201": {
+                        "description": "Опрос создан",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Опрос создан"
+                                        },
+                                        "survey": {
+                                            "$ref": "#/components/schemas/AppealSurvey"
+                                        },
+                                        "variations": {
+                                            "type": "array",
+                                            "description": "Созданные варианты ответа",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer",
+                                                        "example": 21
+                                                    },
+                                                    "content": {
+                                                        "type": "string",
+                                                        "example": "Очно"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 }
             }
         },
-        "/appeals/surveys/{id}/show": {
+        "/v1/appeals/surveys/{id}": {
             "get": {
                 "tags": [
                     "Опросы и предложения"
                 ],
                 "summary": "Просмотр карточки опроса и результатов",
-                "operationId": "a5bdb309a45ab89fb650d8f0c754430e",
+                "description": "Результаты голосования раскрываются после того, как пользователь проголосовал или опрос завершился. Требуется авторизация (сессия).",
+                "operationId": "52892a244cf2e9e970d671cd8a3ece5c",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
+                        "description": "Идентификатор опроса",
                         "required": true,
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "minimum": 1
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Карточка опроса",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AppealSurveyDetails"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Удаление опроса",
+                "description": "Доступно ролям curator и admin.",
+                "operationId": "62089d6932dd050c40f0526ce8c6474b",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Идентификатор опроса",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Опрос удалён",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiMessage"
+                                },
+                                "example": {
+                                    "message": "Опрос удалён"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     }
                 }
             }
         },
-        "/appeals/surveys/{id}/vote": {
+        "/v1/appeals/surveys/{id}/vote": {
             "post": {
                 "tags": [
                     "Опросы и предложения"
                 ],
                 "summary": "Голосование в опросе",
-                "operationId": "f1516c2a8bbcd0db1eb997a33b67312c",
+                "description": "Каждый пользователь может проголосовать в опросе один раз, пока опрос не завершён. В ответе возвращается карточка опроса с результатами.",
+                "operationId": "f96d82c91620d2f90e1b4462b42c1bff",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
+                        "description": "Идентификатор опроса",
                         "required": true,
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "minimum": 1
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AppealSurveyVoteRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
-                    "302": {
-                        "description": "Голос учтён"
+                    "200": {
+                        "description": "Голос учтён",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "example": "Ваш голос учтён."
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/AppealSurveyDetails"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "description": "Голосование невозможно: опрос завершён или пользователь уже голосовал",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiMessage"
+                                },
+                                "example": {
+                                    "message": "Вы уже голосовали в этом опросе."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 }
             }
         },
-        "/appeals/surveys/{id}/export-pdf": {
+        "/v1/appeals/surveys/{id}/export-pdf": {
             "get": {
                 "tags": [
                     "Опросы и предложения"
                 ],
                 "summary": "Экспорт результатов опроса в PDF",
-                "operationId": "c042e0f0f96a61396d966e3fb1e90af1",
+                "description": "Возвращает файл survey_and_suggestions.pdf для скачивания. Требуется авторизация (сессия).",
+                "operationId": "e59e448fa708908ad761a3fc794c2d8d",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
+                        "description": "Идентификатор опроса",
                         "required": true,
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "minimum": 1
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "PDF файл"
+                        "description": "PDF-файл с результатами опроса",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     }
                 }
             }
-        },
-        "/appeals/surveys/{id}/delete": {
-            "get": {
-                "tags": [
-                    "Опросы и предложения"
-                ],
-                "summary": "Удаление опроса",
-                "operationId": "82da6756a5d5d88155752bd8f1f92f33",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
+        }
+    },
+    "components": {
+        "schemas": {
+            "ApiMessage": {
+                "type": "object",
+                "description": "Ответ с текстовым сообщением",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "message"
+                ]
+            },
+            "ApiValidationError": {
+                "type": "object",
+                "description": "Ошибка валидации запроса",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Поле «Заголовок» обязательно для заполнения."
+                    },
+                    "errors": {
+                        "type": "object",
+                        "description": "Сообщения об ошибках, сгруппированные по полям",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "example": {
+                            "title": [
+                                "Поле «Заголовок» обязательно для заполнения."
+                            ]
                         }
                     }
+                },
+                "required": [
+                    "message",
+                    "errors"
+                ]
+            },
+            "AppealCategory": {
+                "type": "object",
+                "description": "Категория обращения",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Учебный процесс"
+                    },
+                    "sort_order": {
+                        "type": "integer",
+                        "description": "Порядок сортировки",
+                        "example": 10
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "sort_order"
+                ]
+            },
+            "AppealCategoryShort": {
+                "type": "object",
+                "description": "Краткие данные категории обращения",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Учебный процесс"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "AppealPaginationMeta": {
+                "type": "object",
+                "description": "Служебные поля постраничного ответа (по 10 записей на страницу)",
+                "properties": {
+                    "current_page": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "first_page_url": {
+                        "type": "string",
+                        "example": "http://localhost/api/v1/appeals?page=1"
+                    },
+                    "from": {
+                        "type": "integer",
+                        "description": "Номер первой записи на странице",
+                        "nullable": true,
+                        "example": 1
+                    },
+                    "last_page": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "last_page_url": {
+                        "type": "string",
+                        "example": "http://localhost/api/v1/appeals?page=3"
+                    },
+                    "links": {
+                        "type": "array",
+                        "description": "Ссылки для построения пагинации",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "url": {
+                                    "type": "string",
+                                    "nullable": true
+                                },
+                                "label": {
+                                    "type": "string"
+                                },
+                                "page": {
+                                    "type": "integer",
+                                    "nullable": true
+                                },
+                                "active": {
+                                    "type": "boolean"
+                                }
+                            }
+                        }
+                    },
+                    "next_page_url": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "http://localhost/api/v1/appeals?page=2"
+                    },
+                    "path": {
+                        "type": "string",
+                        "example": "http://localhost/api/v1/appeals"
+                    },
+                    "per_page": {
+                        "type": "integer",
+                        "example": 10
+                    },
+                    "prev_page_url": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "to": {
+                        "type": "integer",
+                        "description": "Номер последней записи на странице",
+                        "nullable": true,
+                        "example": 10
+                    },
+                    "total": {
+                        "type": "integer",
+                        "description": "Всего записей",
+                        "example": 27
+                    }
+                }
+            },
+            "AppealSuggestionStatus": {
+                "type": "string",
+                "description": "Статус предложения: open — новое, in_progress — на рассмотрении, apply — принято, reject — отклонено",
+                "enum": [
+                    "open",
+                    "in_progress",
+                    "apply",
+                    "reject"
                 ],
-                "responses": {
-                    "302": {
-                        "description": "Удалено"
+                "example": "open"
+            },
+            "AppealSuggestion": {
+                "type": "object",
+                "description": "Предложение по улучшению",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 15
+                    },
+                    "type": {
+                        "type": "string",
+                        "description": "Тип обращения",
+                        "enum": [
+                            "suggestion"
+                        ]
+                    },
+                    "title": {
+                        "type": "string",
+                        "example": "Продлить работу библиотеки"
+                    },
+                    "content": {
+                        "type": "string",
+                        "example": "Предлагаю продлить работу библиотеки до 21:00 в период сессии."
+                    },
+                    "status": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/AppealSuggestionStatus"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ],
+                        "description": "Статус рассмотрения; в ответе на создание предложения может быть null (тогда действует статус open)"
+                    },
+                    "status_label": {
+                        "type": "string",
+                        "description": "Название статуса для отображения",
+                        "example": "Новое / Активно"
+                    },
+                    "status_color": {
+                        "type": "string",
+                        "description": "CSS-классы (Tailwind) для бейджа статуса",
+                        "example": "bg-yellow-100 text-yellow-800"
+                    },
+                    "is_anonymously": {
+                        "type": "boolean",
+                        "description": "Анонимное обращение",
+                        "example": false
+                    },
+                    "appeal_category_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "category": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/AppealCategoryShort"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ]
+                    },
+                    "author_name": {
+                        "type": "string",
+                        "description": "Имя автора; для анонимных обращений — «Аноним»",
+                        "example": "Иванов Иван"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "AppealSuggestionPage": {
+                "description": "Страница списка предложений",
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/AppealPaginationMeta"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "data": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/AppealSuggestion"
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+            "AppealComment": {
+                "type": "object",
+                "description": "Комментарий (ответ) к предложению",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 4
+                    },
+                    "appeal_suggestion_id": {
+                        "type": "integer",
+                        "example": 15
+                    },
+                    "content": {
+                        "type": "string",
+                        "example": "Предложение принято, график будет изменён."
+                    },
+                    "author_name": {
+                        "type": "string",
+                        "example": "Петров Пётр"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "AppealSuggestionCreateRequest": {
+                "type": "object",
+                "description": "Данные для создания предложения",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 100,
+                        "example": "Продлить работу библиотеки"
+                    },
+                    "content": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 2000,
+                        "example": "Предлагаю продлить работу библиотеки до 21:00 в период сессии."
+                    },
+                    "appeal_category_id": {
+                        "type": "integer",
+                        "description": "Идентификатор категории обращения",
+                        "example": 1
+                    },
+                    "is_anonymously": {
+                        "type": "boolean",
+                        "description": "Отправить анонимно",
+                        "nullable": true,
+                        "example": false
+                    },
+                    "group_id": {
+                        "type": "integer",
+                        "description": "Идентификатор учебной группы. Для ролей user и sergeant игнорируется — подставляется группа из профиля",
+                        "nullable": true,
+                        "example": null
+                    }
+                },
+                "required": [
+                    "title",
+                    "content",
+                    "appeal_category_id"
+                ]
+            },
+            "AppealCommentCreateRequest": {
+                "type": "object",
+                "description": "Данные комментария к предложению",
+                "properties": {
+                    "content": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 2000,
+                        "example": "Предложение принято, график будет изменён."
+                    },
+                    "status": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/AppealSuggestionStatus"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ],
+                        "description": "Новый статус предложения; если не передан — статус не меняется",
+                        "example": "apply"
+                    }
+                },
+                "required": [
+                    "content"
+                ]
+            },
+            "AppealSurvey": {
+                "type": "object",
+                "description": "Опрос",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 7
+                    },
+                    "type": {
+                        "type": "string",
+                        "description": "Тип обращения",
+                        "enum": [
+                            "poll"
+                        ]
+                    },
+                    "title": {
+                        "type": "string",
+                        "example": "Формат дня открытых дверей"
+                    },
+                    "content": {
+                        "type": "string",
+                        "example": "Выберите удобный формат проведения мероприятия."
+                    },
+                    "is_anonymously": {
+                        "type": "boolean",
+                        "description": "Анонимный опрос",
+                        "example": false
+                    },
+                    "expired_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Дата окончания; null — бессрочный опрос",
+                        "nullable": true
+                    },
+                    "is_expired": {
+                        "type": "boolean",
+                        "description": "Опрос завершён",
+                        "example": false
+                    },
+                    "appeal_category_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "category": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/AppealCategoryShort"
+                            },
+                            {
+                                "type": "object",
+                                "nullable": true,
+                                "enum": [
+                                    null
+                                ]
+                            }
+                        ]
+                    },
+                    "author_name": {
+                        "type": "string",
+                        "description": "Имя автора; для анонимных опросов — «Аноним»",
+                        "example": "Петров Пётр"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "AppealSurveyPage": {
+                "description": "Страница списка опросов",
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/AppealPaginationMeta"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "data": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/AppealSurvey"
+                                }
+                            }
+                        }
+                    }
+                ]
+            },
+            "AppealSurveyVariation": {
+                "type": "object",
+                "description": "Вариант ответа. Поля votes_count, percent и is_my_choice приходят только когда результаты раскрыты (show_results = true)",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 21
+                    },
+                    "content": {
+                        "type": "string",
+                        "example": "Очно"
+                    },
+                    "votes_count": {
+                        "type": "integer",
+                        "description": "Количество голосов",
+                        "example": 12
+                    },
+                    "percent": {
+                        "type": "number",
+                        "description": "Доля голосов в процентах (округлена до целого)",
+                        "example": 67
+                    },
+                    "is_my_choice": {
+                        "type": "boolean",
+                        "description": "Вариант выбран текущим пользователем",
+                        "example": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "content"
+                ]
+            },
+            "AppealSurveyDetails": {
+                "type": "object",
+                "description": "Карточка опроса. Пока пользователь не проголосовал и опрос не завершён, результаты голосования не раскрываются",
+                "properties": {
+                    "survey": {
+                        "$ref": "#/components/schemas/AppealSurvey"
+                    },
+                    "variations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AppealSurveyVariation"
+                        }
+                    },
+                    "total_votes": {
+                        "type": "integer",
+                        "description": "Всего голосов; null, пока результаты скрыты",
+                        "nullable": true,
+                        "example": 18
+                    },
+                    "show_results": {
+                        "type": "boolean",
+                        "description": "Результаты раскрыты (пользователь проголосовал или опрос завершён)",
+                        "example": true
+                    },
+                    "user_voted_id": {
+                        "type": "integer",
+                        "description": "Идентификатор варианта, выбранного пользователем",
+                        "nullable": true,
+                        "example": 21
+                    },
+                    "can_vote": {
+                        "type": "boolean",
+                        "description": "Пользователь может проголосовать",
+                        "example": false
+                    },
+                    "can_moderate": {
+                        "type": "boolean",
+                        "description": "Пользователь может удалить опрос (curator, admin)",
+                        "example": false
+                    }
+                }
+            },
+            "AppealSurveyCreateRequest": {
+                "type": "object",
+                "description": "Данные для создания опроса",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 100,
+                        "example": "Формат дня открытых дверей"
+                    },
+                    "content": {
+                        "type": "string",
+                        "minLength": 2,
+                        "example": "Выберите удобный формат проведения мероприятия."
+                    },
+                    "appeal_category_id": {
+                        "type": "integer",
+                        "description": "Идентификатор категории обращения",
+                        "example": 1
+                    },
+                    "is_anonymously": {
+                        "type": "boolean",
+                        "description": "Анонимный опрос",
+                        "nullable": true,
+                        "example": false
+                    },
+                    "group_id": {
+                        "type": "integer",
+                        "description": "Идентификатор учебной группы",
+                        "nullable": true,
+                        "example": null
+                    },
+                    "expired_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Дата окончания (позже текущего момента); если не передана — опрос бессрочный",
+                        "nullable": true,
+                        "example": "2027-01-31 18:00:00"
+                    },
+                    "variations": {
+                        "type": "array",
+                        "description": "Варианты ответа: от 2 до 6 неповторяющихся строк",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                        },
+                        "minItems": 2,
+                        "maxItems": 6,
+                        "uniqueItems": true,
+                        "example": [
+                            "Очно",
+                            "Онлайн",
+                            "Смешанный формат"
+                        ]
+                    }
+                },
+                "required": [
+                    "title",
+                    "content",
+                    "appeal_category_id",
+                    "variations"
+                ]
+            },
+            "AppealSurveyVoteRequest": {
+                "type": "object",
+                "description": "Голос в опросе",
+                "properties": {
+                    "answer_variant_id": {
+                        "type": "integer",
+                        "description": "Идентификатор варианта ответа этого опроса",
+                        "example": 21
+                    }
+                },
+                "required": [
+                    "answer_variant_id"
+                ]
+            }
+        },
+        "responses": {
+            "Unauthenticated": {
+                "description": "Пользователь не авторизован (нет активной сессии)",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ApiMessage"
+                        },
+                        "example": {
+                            "message": "Unauthenticated."
+                        }
+                    }
+                }
+            },
+            "Forbidden": {
+                "description": "Недостаточно прав для выполнения действия",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ApiMessage"
+                        },
+                        "example": {
+                            "message": "This action is unauthorized."
+                        }
+                    }
+                }
+            },
+            "NotFound": {
+                "description": "Запись не найдена",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ApiMessage"
+                        },
+                        "example": {
+                            "message": "No query results for model [App\\Models\\SurveyAndSuggestions\\AppealSuggestion]."
+                        }
+                    }
+                }
+            },
+            "ValidationError": {
+                "description": "Ошибка валидации",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ApiValidationError"
+                        }
                     }
                 }
             }
