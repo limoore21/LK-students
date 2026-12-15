@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Factories\Structure;
+namespace Database\Factories;
 
 use App\Models\Group;
 use Illuminate\Database\Eloquent\Factories\Factory;

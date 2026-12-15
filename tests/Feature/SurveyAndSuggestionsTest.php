@@ -323,7 +323,7 @@ class SurveyAndSuggestionsTest extends TestCase
     }
 
     /** Создаёт группу с обязательными отделением и ротой для проверки видимости. */
-    private function group(string $name, ?User $curator = null): Group
+    private function group(string $name, ?User $curator = null)
     {
         $department = DB::table('departments')->insertGetId(['name' => 'Отделение '.$name]);
         $company = DB::table('companies')->insertGetId(['department_id' => $department]);
