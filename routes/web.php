@@ -74,6 +74,8 @@ Route::middleware(['auth'])->group(function () {
 
     // Модуль достижений и регалий курсанта
     require __DIR__.'/achievements.php';
+        // Модуль оценок и посещаемости
+    require __DIR__.'/journal-grades.php';
 });
 
 Route::middleware(['web'])->group(function () {
@@ -98,3 +100,4 @@ Route::middleware(['web'])->group(function () {
         return redirect()->route('bells.templates.index');
     })->name('bells.index');
 });
+Route::resource('debts', App\Http\Controllers\Debts\DebtController::class)->middleware('auth');
