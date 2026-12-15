@@ -8,6 +8,23 @@
             </div>
         </div>
     </div>
+
+    @if (! empty(session('import_warnings')))
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <div class="flex items-start gap-3">
+                <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">!</span>
+                <div>
+                    <p class="font-semibold">Предупреждения импорта: {{ count(session('import_warnings')) }}</p>
+                    <p class="mt-1">Занятия загружены. Проверьте пересечения и при необходимости поправьте кабинеты в редакторе.</p>
+                    <ul class="mt-2 max-h-64 list-disc space-y-1 overflow-y-auto pl-5">
+                        @foreach (session('import_warnings') as $warning)
+                            <li>{{ $warning }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        </div>
+    @endif
 @endif
 
 @if (session('import_error'))

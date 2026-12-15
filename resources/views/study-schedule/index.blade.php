@@ -1,3 +1,5 @@
+@use('App\Support\ScheduleDate')
+
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -17,7 +19,7 @@
 
             <div class="flex flex-wrap items-center gap-2">
                 <span class="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                    {{ \App\Support\ScheduleDate::range($weekStart, $twoWeeksEnd) }}
+                    {{ ScheduleDate::range($weekStart, $twoWeeksEnd) }}
                 </span>
 
                 @if ($canManage)
@@ -101,7 +103,7 @@
                             <h3 class="text-lg font-semibold text-slate-900">
                                 Расписание на сегодня{{ $selectedGroupId ? ' — ' . ($groups->firstWhere('id', $selectedGroupId)?->name ?? '') : '' }}
                             </h3>
-                            <p class="mt-1 text-sm text-slate-500">{{ \App\Support\ScheduleDate::long(now()) }}</p>
+                            <p class="mt-1 text-sm text-slate-500">{{ ScheduleDate::long(now()) }}</p>
                         </div>
                         <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
                             Занятий: {{ $lessons->count() }}
@@ -154,25 +156,24 @@
                     <h3 class="text-lg font-semibold text-slate-900">
                         Полное расписание на текущую неделю{{ $selectedGroupId ? ' — ' . ($groups->firstWhere('id', $selectedGroupId)?->name ?? '') : '' }}
                     </h3>
-                    <p class="mt-1 text-sm text-slate-500">{{ \App\Support\ScheduleDate::range($weekStart, $weekEnd) }}</p>
+                    <p class="mt-1 text-sm text-slate-500">{{ ScheduleDate::range($weekStart, $weekEnd) }}</p>
                 </div>
 
                 <div class="grid gap-4 lg:grid-cols-3 xl:grid-cols-6">
-                    @foreach ($days as $day)
-                        @php $dayLessons = $lessonsByDate->get($day->toDateString(), collect()); @endphp
-                        <div class="flex flex-col rounded-xl border {{ \App\Support\ScheduleDate::isToday($day) ? 'border-blue-400 ring-1 ring-blue-200' : 'border-slate-200' }} bg-white shadow-sm">
+                    @foreach ($dayColumns as $column)
+                        <div class="flex flex-col rounded-xl border {{ ScheduleDate::isToday($column['date']) ? 'border-blue-400 ring-1 ring-blue-200' : 'border-slate-200' }} bg-white shadow-sm">
                             <div class="border-b border-slate-100 px-3 py-2">
-                                <p class="text-sm font-semibold {{ \App\Support\ScheduleDate::isToday($day) ? 'text-blue-700' : 'text-slate-800' }}">
-                                    {{ \App\Support\ScheduleDate::dayName($day) }}
-                                    @if (\App\Support\ScheduleDate::isToday($day))
+                                <p class="text-sm font-semibold {{ ScheduleDate::isToday($column['date']) ? 'text-blue-700' : 'text-slate-800' }}">
+                                    {{ ScheduleDate::dayName($column['date']) }}
+                                    @if (ScheduleDate::isToday($column['date']))
                                         <span class="ml-1 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-blue-700">Сегодня</span>
                                     @endif
                                 </p>
-                                <p class="text-xs text-slate-500">{{ $day->format('d.m') }}</p>
+                                <p class="text-xs text-slate-500">{{ $column['date']->format('d.m') }}</p>
                             </div>
 
                             <div class="flex-1 space-y-2 p-2">
-                                @forelse ($dayLessons->sortBy('pair_number') as $lesson)
+                                @forelse ($column['lessons'] as $lesson)
                                     <div class="rounded-lg border border-slate-100 bg-slate-50 p-2">
                                         <p class="text-xs font-semibold text-slate-500">
                                             {{ $lesson->pair_number }}.
@@ -202,9 +203,9 @@
                         <div>
                             <h3 class="text-lg font-semibold text-slate-900">
                                 @if ($view === 'two-weeks')
-                                    Расписание на 2 учебные недели ({{ \App\Support\ScheduleDate::range($weekStart, $twoWeeksEnd) }})
+                                    Расписание на 2 учебные недели ({{ ScheduleDate::range($weekStart, $twoWeeksEnd) }})
                                 @else
-                                    Расписание на {{ \App\Support\ScheduleDate::long($date) }}
+                                    Расписание на {{ ScheduleDate::long($date) }}
                                 @endif
                             </h3>
                             <p class="mt-1 text-sm text-slate-500">Актуально на {{ now()->format('d.m.Y') }}</p>
@@ -230,10 +231,10 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 @forelse ($lessons as $lesson)
-                                    <tr class="{{ \App\Support\ScheduleDate::isToday($lesson->date) ? 'bg-blue-50/50' : '' }}">
+                                    <tr class="{{ ScheduleDate::isToday($lesson->date) ? 'bg-blue-50/50' : '' }}">
                                         <td class="whitespace-nowrap px-4 py-3 text-slate-700">
-                                            {{ \App\Support\ScheduleDate::withShortDay($lesson->date) }}
-                                            @if (\App\Support\ScheduleDate::isToday($lesson->date))
+                                            {{ ScheduleDate::withShortDay($lesson->date) }}
+                                            @if (ScheduleDate::isToday($lesson->date))
                                                 <span class="ml-1 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-blue-700">Сегодня</span>
                                             @endif
                                         </td>

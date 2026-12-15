@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="TechLead">
 <diagram id="db-schema-v3-full" name="ЛК Курсанта — Полная схема БД v3">
-<mxGraphModel dx="1871" dy="1372" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1600" math="0" shadow="0">
+<mxGraphModel dx="1871" dy="1372" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2800" pageHeight="1600" math="0" shadow="0">
 <root>
 <mxCell id="0"/>
 <mxCell id="1" parent="0"/>
@@ -434,8 +434,183 @@
 </Array>
 </mxGeometry>
 </mxCell>
-<mxCell id="legend" parent="1" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=12;fontColor=#666666;" value="🔑 PK | 🔒 Unique | 🔗 FK | Синие/зелёные — пользователи и профили | Жёлтые — структура (отделения/роты/группы) | Фиолетовые — справочники | Оранжевые — расписание | Красные — журнал и документы | Серые — системные" vertex="1">
+<mxCell id="legend" parent="1" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=12;fontColor=#666666;" value="🔑 PK | 🔒 Unique | 🔗 FK | Синие/зелёные — пользователи и профили | Жёлтые — структура (отделения/роты/группы) | Фиолетовые — справочники | Оранжевые — расписание | Красные — журнал и документы | Серые — системные  | Голубые - достижение курсанта "  vertex="1">
 <mxGeometry height="20" width="1400" x="20" y="1790" as="geometry"/>
+</mxCell>
+<!-- ===== Модуль «Достижения курсанта» (5 таблиц) ===== -->
+<mxCell id="ach_categories" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#b1ddf0;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#10739e;strokeWidth=1;fontSize=14;align=center;" value="achievement_categories (категории достижений)" vertex="1">
+<mxGeometry height="186" width="440" x="1700" y="40" as="geometry"/>
+</mxCell>
+<mxCell id="acat_id" parent="ach_categories" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+<mxGeometry height="26" width="440" y="30" as="geometry"/>
+</mxCell>
+<mxCell id="acat_code" parent="ach_categories" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔒 code : string(64)" vertex="1">
+<mxGeometry height="26" width="440" y="56" as="geometry"/>
+</mxCell>
+<mxCell id="acat_name" parent="ach_categories" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="name : string" vertex="1">
+<mxGeometry height="26" width="440" y="82" as="geometry"/>
+</mxCell>
+<mxCell id="acat_active" parent="ach_categories" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="is_active : boolean = true, sort_order : integer = 0" vertex="1">
+<mxGeometry height="26" width="440" y="108" as="geometry"/>
+</mxCell>
+<mxCell id="acat_ts" parent="ach_categories" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+<mxGeometry height="26" width="440" y="134" as="geometry"/>
+</mxCell>
+<mxCell id="acat_idx" parent="ach_categories" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="индекс: (is_active, sort_order)" vertex="1">
+<mxGeometry height="26" width="440" y="160" as="geometry"/>
+</mxCell>
+<mxCell id="ach_levels" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#b1ddf0;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#10739e;strokeWidth=1;fontSize=14;align=center;" value="achievement_levels (уровни достижений)" vertex="1">
+<mxGeometry height="186" width="440" x="2180" y="40" as="geometry"/>
+</mxCell>
+<mxCell id="alvl_id" parent="ach_levels" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+<mxGeometry height="26" width="440" y="30" as="geometry"/>
+</mxCell>
+<mxCell id="alvl_code" parent="ach_levels" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔒 code : string(64)" vertex="1">
+<mxGeometry height="26" width="440" y="56" as="geometry"/>
+</mxCell>
+<mxCell id="alvl_name" parent="ach_levels" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="name : string" vertex="1">
+<mxGeometry height="26" width="440" y="82" as="geometry"/>
+</mxCell>
+<mxCell id="alvl_rank" parent="ach_levels" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="rank : tinyint = 0 (вес для сортировки), is_active : boolean" vertex="1">
+<mxGeometry height="26" width="440" y="108" as="geometry"/>
+</mxCell>
+<mxCell id="alvl_ts" parent="ach_levels" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+<mxGeometry height="26" width="440" y="134" as="geometry"/>
+</mxCell>
+<mxCell id="alvl_idx" parent="ach_levels" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="индекс: (is_active, rank)" vertex="1">
+<mxGeometry height="26" width="440" y="160" as="geometry"/>
+</mxCell>
+<mxCell id="ach_student" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#b1ddf0;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#10739e;strokeWidth=1;fontSize=14;align=center;" value="student_achievements (заявки на достижения)" vertex="1">
+<mxGeometry height="472" width="520" x="1700" y="300" as="geometry"/>
+</mxCell>
+<mxCell id="sa_id" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+<mxGeometry height="26" width="520" y="30" as="geometry"/>
+</mxCell>
+<mxCell id="sa_number" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔒 request_number : string(32)" vertex="1">
+<mxGeometry height="26" width="520" y="56" as="geometry"/>
+</mxCell>
+<mxCell id="sa_user" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 user_id : bigint (FK → users, cascade)" vertex="1">
+<mxGeometry height="26" width="520" y="82" as="geometry"/>
+</mxCell>
+<mxCell id="sa_group" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 group_id : bigint ? (FK → study_groups, set null)" vertex="1">
+<mxGeometry height="26" width="520" y="108" as="geometry"/>
+</mxCell>
+<mxCell id="sa_category" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 category_id : bigint (FK → achievement_categories, restrict)" vertex="1">
+<mxGeometry height="26" width="520" y="134" as="geometry"/>
+</mxCell>
+<mxCell id="sa_level" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 level_id : bigint (FK → achievement_levels, restrict)" vertex="1">
+<mxGeometry height="26" width="520" y="160" as="geometry"/>
+</mxCell>
+<mxCell id="sa_title" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="title : string, achieved_at : date" vertex="1">
+<mxGeometry height="26" width="520" y="186" as="geometry"/>
+</mxCell>
+<mxCell id="sa_comment" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="student_comment : string(500) ?" vertex="1">
+<mxGeometry height="26" width="520" y="212" as="geometry"/>
+</mxCell>
+<mxCell id="sa_doc" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="document_path, document_original_name, document_mime, document_size ?" vertex="1">
+<mxGeometry height="26" width="520" y="238" as="geometry"/>
+</mxCell>
+<mxCell id="sa_show" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="show_in_profile : boolean = false" vertex="1">
+<mxGeometry height="26" width="520" y="264" as="geometry"/>
+</mxCell>
+<mxCell id="sa_status" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="status : enum(draft,pending,approved,rejected) = draft" vertex="1">
+<mxGeometry height="26" width="520" y="290" as="geometry"/>
+</mxCell>
+<mxCell id="sa_reviewer" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 reviewed_by : bigint ? (FK → users, set null)" vertex="1">
+<mxGeometry height="26" width="520" y="316" as="geometry"/>
+</mxCell>
+<mxCell id="sa_review" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="reviewed_at ?, rejection_reason : text ?, reviewer_comment : text ?" vertex="1">
+<mxGeometry height="26" width="520" y="342" as="geometry"/>
+</mxCell>
+<mxCell id="sa_parent" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 parent_id : bigint ? (FK → student_achievements, set null)" vertex="1">
+<mxGeometry height="26" width="520" y="368" as="geometry"/>
+</mxCell>
+<mxCell id="sa_submitted" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="submitted_at : timestamp ?" vertex="1">
+<mxGeometry height="26" width="520" y="394" as="geometry"/>
+</mxCell>
+<mxCell id="sa_ts" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+<mxGeometry height="26" width="520" y="420" as="geometry"/>
+</mxCell>
+<mxCell id="sa_idx" parent="ach_student" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="индексы: (user_id, status), (group_id, status), (status, submitted_at)" vertex="1">
+<mxGeometry height="26" width="520" y="446" as="geometry"/>
+</mxCell>
+<mxCell id="ach_history" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#b1ddf0;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#10739e;strokeWidth=1;fontSize=14;align=center;" value="achievement_review_history (история проверки)" vertex="1">
+<mxGeometry height="212" width="480" x="2280" y="300" as="geometry"/>
+</mxCell>
+<mxCell id="arh_id" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+<mxGeometry height="26" width="480" y="30" as="geometry"/>
+</mxCell>
+<mxCell id="arh_ach" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 achievement_id : bigint (FK → student_achievements, cascade)" vertex="1">
+<mxGeometry height="26" width="480" y="56" as="geometry"/>
+</mxCell>
+<mxCell id="arh_reviewer" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 reviewer_id : bigint (FK → users, cascade)" vertex="1">
+<mxGeometry height="26" width="480" y="82" as="geometry"/>
+</mxCell>
+<mxCell id="arh_action" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="action : enum(submitted,approved,rejected,reopened)" vertex="1">
+<mxGeometry height="26" width="480" y="108" as="geometry"/>
+</mxCell>
+<mxCell id="arh_text" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="reason : text ?, comment : text ?" vertex="1">
+<mxGeometry height="26" width="480" y="134" as="geometry"/>
+</mxCell>
+<mxCell id="arh_ts" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at : timestamp" vertex="1">
+<mxGeometry height="26" width="480" y="160" as="geometry"/>
+</mxCell>
+<mxCell id="arh_idx" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="индекс: (achievement_id, created_at)" vertex="1">
+<mxGeometry height="26" width="480" y="186" as="geometry"/>
+</mxCell>
+<mxCell id="ach_notifications" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#b1ddf0;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#10739e;strokeWidth=1;fontSize=14;align=center;" value="achievement_notifications (уведомления)" vertex="1">
+<mxGeometry height="212" width="480" x="2280" y="560" as="geometry"/>
+</mxCell>
+<mxCell id="an_id" parent="ach_notifications" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+<mxGeometry height="26" width="480" y="30" as="geometry"/>
+</mxCell>
+<mxCell id="an_user" parent="ach_notifications" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 user_id : bigint (FK → users, cascade)" vertex="1">
+<mxGeometry height="26" width="480" y="56" as="geometry"/>
+</mxCell>
+<mxCell id="an_ach" parent="ach_notifications" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 achievement_id : bigint (FK → student_achievements, cascade)" vertex="1">
+<mxGeometry height="26" width="480" y="82" as="geometry"/>
+</mxCell>
+<mxCell id="an_type" parent="ach_notifications" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="type : enum(submitted,approved,rejected)" vertex="1">
+<mxGeometry height="26" width="480" y="108" as="geometry"/>
+</mxCell>
+<mxCell id="an_msg" parent="ach_notifications" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="message : string(500), is_read : boolean = false" vertex="1">
+<mxGeometry height="26" width="480" y="134" as="geometry"/>
+</mxCell>
+<mxCell id="an_ts" parent="ach_notifications" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at : timestamp" vertex="1">
+<mxGeometry height="26" width="480" y="160" as="geometry"/>
+</mxCell>
+<mxCell id="an_idx" parent="ach_notifications" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="индекс: (user_id, is_read)" vertex="1">
+<mxGeometry height="26" width="480" y="186" as="geometry"/>
+</mxCell>
+<mxCell id="rel_u_sa" edge="1" parent="1" source="u_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERmandOne;endArrow=ERzeroToMany;strokeColor=#10739e;" target="sa_user">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel_u_sa_rev" edge="1" parent="1" source="u_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#10739e;dashed=1;" target="sa_reviewer">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel_g_sa" edge="1" parent="1" source="g_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#10739e;dashed=1;" target="sa_group">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel_acat_sa" edge="1" parent="1" source="acat_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERmandOne;endArrow=ERzeroToMany;strokeColor=#10739e;" target="sa_category">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel_alvl_sa" edge="1" parent="1" source="alvl_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERmandOne;endArrow=ERzeroToMany;strokeColor=#10739e;" target="sa_level">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel_sa_parent" edge="1" parent="1" source="sa_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToOne;endArrow=ERzeroToMany;strokeColor=#10739e;dashed=1;" target="sa_parent">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel_sa_arh" edge="1" parent="1" source="sa_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERmandOne;endArrow=ERzeroToMany;strokeColor=#10739e;" target="arh_ach">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel_u_arh" edge="1" parent="1" source="u_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERmandOne;endArrow=ERzeroToMany;strokeColor=#10739e;" target="arh_reviewer">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel_sa_an" edge="1" parent="1" source="sa_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERmandOne;endArrow=ERzeroToMany;strokeColor=#10739e;" target="an_ach">
+<mxGeometry relative="1" as="geometry"/>
+</mxCell>
+<mxCell id="rel_u_an" edge="1" parent="1" source="u_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERmandOne;endArrow=ERzeroToMany;strokeColor=#10739e;" target="an_user">
+<mxGeometry relative="1" as="geometry"/>
 </mxCell>
 </root>
 </mxGraphModel>

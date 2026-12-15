@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Schedule\ImportScheduleRequest;
+use App\Models\User;
 use App\Services\Schedule\ScheduleAccessService;
 use App\Services\Schedule\ScheduleImportService;
 use App\Services\Schedule\ScheduleService;
@@ -10,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class StudyScheduleController extends Controller
 {
@@ -19,7 +21,21 @@ class StudyScheduleController extends Controller
         private readonly ScheduleImportService $importService,
     ) {
     }
-
+    #[OA\Get(
+        path: '/schedule',
+        summary: 'Просмотр учебного расписания (на сегодня, неделю или две недели)',
+        tags: ['Учебное расписание'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
+    #[OA\Get(
+        path: '/schedule/day/{date}',
+        summary: 'Просмотр учебного расписания на конкретную дату',
+        tags: ['Учебное расписание'],
+        parameters: [
+            new OA\Parameter(name: 'date', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'date'))
+        ],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     /**
      * Просмотр расписания: сегодня / неделя / две недели / отдельный день.
      */
@@ -88,14 +104,19 @@ class StudyScheduleController extends Controller
 
         $lessonsByDate = $lessons->groupBy(fn ($lesson) => $lesson->date->toDateString());
 
+        // Для экрана «неделя» — колонки по дням с уже отсортированными занятиями.
+        $dayColumns = $days->map(fn ($day) => [
+            'date' => $day,
+            'lessons' => $lessonsByDate->get($day->toDateString(), collect())->sortBy('pair_number')->values(),
+        ]);
+
         return view('study-schedule.index', [
             'view' => $view,
             'allowedViews' => $allowed,
             'groups' => $groups,
             'selectedGroupId' => $selectedGroupId,
             'lessons' => $lessons,
-            'lessonsByDate' => $lessonsByDate,
-            'days' => $days,
+            'dayColumns' => $dayColumns,
             'weekStart' => $weekStart,
             'weekEnd' => $weekStart->copy()->addDays(5),
             'twoWeeksEnd' => $weekStart->copy()->addDays(12),
@@ -103,7 +124,12 @@ class StudyScheduleController extends Controller
             'canManage' => $this->accessService->canManage($user),
         ]);
     }
-
+    #[OA\Get(
+        path: '/schedule/manage',
+        summary: 'Панель управления расписанием (учебная часть / админ)',
+        tags: ['Учебное расписание'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     /**
      * Панель учебной части: импорт Excel + редактор с назначением кабинетов.
      */
@@ -125,8 +151,8 @@ class StudyScheduleController extends Controller
         $groupId = $request->filled('group_id') ? (int) $request->integer('group_id') : null;
 
         $directory = $this->scheduleService->directory();
-        $lessons = $this->scheduleService->lessonsOn($date, $groupId, $onlyUnassigned);
-        $unassignedCount = $this->scheduleService->unassignedOn($date, $groupId)->count();
+        $lessons = $this->scheduleService->lessonsOn($user, $date, $groupId, $onlyUnassigned);
+        $unassignedCount = $this->scheduleService->unassignedOn($user, $date, $groupId)->count();
 
         return view('study-schedule.manage', [
             'tab' => $tab,
@@ -139,6 +165,15 @@ class StudyScheduleController extends Controller
             'unassignedCount' => $unassignedCount,
         ]);
     }
+    #[OA\Post(
+        path: '/schedule/import',
+        summary: 'Импорт расписания из CSV / XLSX файла',
+        tags: ['Учебное расписание'],
+        responses: [
+            new OA\Response(response: 302, description: 'Импорт завершён'),
+            new OA\Response(response: 422, description: 'Ошибка формата файла'),
+        ]
+    )]
 
     /**
      * Импорт расписания из Excel/CSV.
@@ -164,6 +199,7 @@ class StudyScheduleController extends Controller
             return redirect()
                 ->route('study-schedule.manage', ['tab' => 'import'])
                 ->with('import_success', $result['message'])
+                ->with('import_warnings', $result['warnings'] ?? [])
                 ->with('import_result', $result);
         }
 
@@ -174,7 +210,7 @@ class StudyScheduleController extends Controller
             ->with('import_result', $result);
     }
 
-    private function defaultView($user): string
+    private function defaultView(User $user): string
     {
         if ($user->role === 'curator') {
             return 'two-weeks';

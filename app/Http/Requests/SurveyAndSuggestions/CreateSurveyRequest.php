@@ -36,7 +36,7 @@ class CreateSurveyRequest extends FormRequest
             'expired_at' => 'nullable|date|after:now',
 
             'variations' => 'required|array|min:2|max:6',
-            'variations.*' => 'required|string|distinct|min:1|max:255'
+            'variations.*' => 'required|string|distinct|min:1|max:100',
         ];
     }
 
@@ -70,6 +70,17 @@ class CreateSurveyRequest extends FormRequest
             // expired_at
             'expired_at.date' => 'Поле «Дата окончания» должно быть корректной датой.',
             'expired_at.after' => 'Дата окончания опроса должна быть позже текущего времени.',
+
+            // variations
+            'variations.required' => 'Необходимо добавить варианты ответа.',
+            'variations.array' => 'Варианты ответа должны быть списком.',
+            'variations.min' => 'Добавьте минимум :min варианта ответа.',
+            'variations.max' => 'Добавьте не более :max вариантов ответа.',
+            'variations.*.required' => 'Вариант ответа не может быть пустым.',
+            'variations.*.string' => 'Вариант ответа должен быть строкой.',
+            'variations.*.distinct' => 'Варианты ответа не должны повторяться.',
+            'variations.*.min' => 'Вариант ответа не может быть пустым.',
+            'variations.*.max' => 'Вариант ответа не должен превышать :max символов.',
         ];
     }
 }

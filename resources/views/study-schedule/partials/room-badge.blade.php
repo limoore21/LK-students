@@ -1,17 +1,8 @@
-@php
-    /** @var \App\Models\ScheduleLesson $lesson */
-    $hasRoom = $lesson->hasRoom();
-    $defaultRoomId = $lesson->teacher?->default_room_id;
-    $isPermanent = $hasRoom && $defaultRoomId !== null && (int) $defaultRoomId === (int) $lesson->room_id;
-    // Совпадает с ScheduleLesson::isRoomAssignedToday()
-    $isAssignedToday = $hasRoom && ! $isPermanent;
-@endphp
-
-@if (! $hasRoom)
+@if (! $lesson->hasRoom())
     <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
         Не назначен
     </span>
-@elseif ($isPermanent)
+@elseif ($lesson->isPermanentRoom())
     <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700">
         Каб. {{ $lesson->room?->number }}
     </span>
