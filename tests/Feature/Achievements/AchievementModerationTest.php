@@ -5,6 +5,7 @@ namespace Tests\Feature\Achievements;
 use App\Enums\Achievements\AchievementStatus;
 use App\Models\Achievements\AchievementCategory;
 use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\AchievementNotification;
 use App\Models\Achievements\StudentAchievement;
 use App\Models\Group;
 use App\Models\StudentProfile;
@@ -501,6 +502,66 @@ class AchievementModerationTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Личный кабинет курсанта');
+    }
+
+    /**
+     * Куратор видит уведомление о новой заявке в колокольчике на странице модерации
+     */
+    public function test_curator_sees_submitted_notification_in_bell(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $achievement = $this->createAchievement($cadet);
+
+        AchievementNotification::create([
+            'user_id' => $this->curator->id,
+            'achievement_id' => $achievement->id,
+            'type' => 'submitted',
+            'message' => 'Курсант подал заявку на проверку',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index'))
+            ->assertOk()
+            ->assertSee('Уведомления')
+            ->assertSee('Курсант подал заявку на проверку')
+            ->assertSee('Непрочитано: 1');
+    }
+
+    /**
+     * Куратор отмечает своё уведомление прочитанным, чужое — нельзя
+     */
+    public function test_curator_can_mark_only_own_notification_as_read(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $achievement = $this->createAchievement($cadet);
+
+        $own = AchievementNotification::create([
+            'user_id' => $this->curator->id,
+            'achievement_id' => $achievement->id,
+            'type' => 'submitted',
+            'message' => 'Своё уведомление',
+            'is_read' => false,
+        ]);
+
+        $foreign = AchievementNotification::create([
+            'user_id' => $cadet->id,
+            'achievement_id' => $achievement->id,
+            'type' => 'approved',
+            'message' => 'Чужое уведомление',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($this->curator)
+            ->post(route('achievements.notifications.read', $own))
+            ->assertRedirect();
+
+        $this->actingAs($this->curator)
+            ->post(route('achievements.notifications.read', $foreign))
+            ->assertForbidden();
+
+        $this->assertTrue($own->fresh()->is_read);
+        $this->assertFalse($foreign->fresh()->is_read);
     }
 
     /**

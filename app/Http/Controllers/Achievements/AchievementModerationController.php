@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Achievements\FilterModerationQueueRequest;
 use App\Http\Requests\Achievements\ModerateAchievementRequest;
 use App\Models\Achievements\AchievementCategory;
+use App\Models\Achievements\AchievementNotification;
 use App\Models\Achievements\StudentAchievement;
 use App\Services\Achievements\AchievementModerationService;
 use Illuminate\Http\RedirectResponse;
@@ -74,7 +75,25 @@ class AchievementModerationController extends Controller
             ->orderBy('sort_order')
             ->get(['id', 'name']);
 
-        return view('achievements.curator.index', compact('achievements', 'tab', 'pendingCount', 'categories', 'filters'));
+               // Уведомления о новых заявках для колокольчика
+        $notifications = AchievementNotification::forUser($curator)
+            ->orderByDesc('created_at')
+            ->limit(10)
+            ->get();
+
+        $unreadNotificationsCount = AchievementNotification::forUser($curator)
+            ->where('is_read', false)
+            ->count();
+
+        return view('achievements.curator.index', compact(
+            'achievements',
+            'tab',
+            'pendingCount',
+            'categories',
+            'filters',
+            'notifications',
+            'unreadNotificationsCount'
+        ));
     }
     #[OA\Get(
         path: '/curator/achievements/{achievement}',

@@ -12,12 +12,15 @@ Route::middleware(['role:user'])->prefix('achievements')->name('achievements.')-
     Route::get('/{achievement}/edit', [AchievementController::class, 'edit'])->name('edit');
     Route::put('/{achievement}', [AchievementController::class, 'update'])->name('update')->middleware('throttle:20,1');
     Route::delete('/{achievement}', [AchievementController::class, 'destroy'])->name('destroy');
-    Route::post('/notifications/{notification}/read', [AchievementNotificationController::class, 'markRead'])->name('notifications.read');
     Route::patch('/{achievement}/profile-visibility', [AchievementController::class, 'updateProfileVisibility'])->name('visibility.update');
 });
 
 Route::get('/achievements/{achievement}/document', [AchievementController::class, 'downloadDocument'])
     ->name('achievements.document');
+    
+// Уведомления модуля нужны и курсанту, и куратору; владельца проверяет контроллер
+Route::post('/achievements/notifications/{notification}/read', [AchievementNotificationController::class, 'markRead'])
+    ->name('achievements.notifications.read');
 
 // Модерация достижений классным руководителем
 Route::middleware(['role:curator'])->prefix('curator/achievements')->name('curator.achievements.')->group(function () {
