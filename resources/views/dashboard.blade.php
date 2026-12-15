@@ -1,7 +1,22 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ Auth::user()->role === 'study_office' ? 'Панель учебного отделения' : 'Личный кабинет курсанта' }}
+                        @switch(Auth::user()->role)
+                @case('study_office')
+                    Панель учебного отделения
+                    @break
+                @case('curator')
+                    Кабинет куратора
+                    @break
+                @case('teacher')
+                    Кабинет преподавателя
+                    @break
+                @case('admin')
+                    Панель администратора
+                    @break
+                @default
+                    Личный кабинет курсанта
+            @endswitch
         </h2>
     </x-slot>
 

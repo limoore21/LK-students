@@ -485,7 +485,24 @@ class AchievementModerationTest extends TestCase
             Model::preventLazyLoading(false);
         }
     }
-    
+
+    /**
+     * Заголовок главной страницы зависит от роли: куратор не видит «Личный кабинет курсанта»
+     */
+    public function test_dashboard_title_depends_on_role(): void
+    {
+        $this->actingAs($this->curator)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Кабинет куратора')
+            ->assertDontSee('Личный кабинет курсанта');
+
+        $this->actingAs($this->createCadet($this->group))
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Личный кабинет курсанта');
+    }
+
     /**
      * Неверная категория в URL — редирект на очередь без параметров с ошибкой
      */
