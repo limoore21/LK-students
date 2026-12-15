@@ -12,6 +12,11 @@
 
     <div class="py-6">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @php
+                // Курсанты для формы: берём группу из прошлой отправки, иначе из фильтра
+                $formGroupId = (int) old('group_id', $selectedGroupId);
+                $formCadets = $cadetsByGroup[$formGroupId] ?? [];
+            @endphp
 
             @if (session('status'))
                 <div class="p-3 bg-green-100 text-green-800 rounded-lg text-sm">
@@ -35,7 +40,7 @@
                 <form method="GET" action="{{ route('journal.remarks.index') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Группа</label>
-                        <select name="group_id" class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                        <select name="group_id" data-cadets-target="filter-user-id" class="mt-1 w-full rounded-md border-gray-300 text-sm">
                             <option value="">Все группы</option>
                             @foreach ($groups as $group)
                                 <option value="{{ $group->id }}" @selected($selectedGroupId === $group->id)>
@@ -46,7 +51,7 @@
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Курсант</label>
-                        <select name="user_id" class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                        <select name="user_id" id="filter-user-id" data-placeholder="Все курсанты" class="mt-1 w-full rounded-md border-gray-300 text-sm">
                             <option value="">Все курсанты</option>
                             @foreach ($cadets as $cadet)
                                 <option value="{{ $cadet->id }}" @selected($selectedUserId === $cadet->id)>
@@ -69,45 +74,49 @@
             {{-- Форма добавления --}}
             <div class="bg-white p-6 rounded-lg shadow">
                 <h3 class="text-lg font-medium mb-4">Добавить замечание</h3>
-                <form method="POST" action="{{ route('journal.remarks.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    @csrf
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Группа</label>
-                        <select name="group_id" required class="mt-1 w-full rounded-md border-gray-300 text-sm">
-                            <option value="">Выберите группу</option>
-                            @foreach ($groups as $group)
-                                <option value="{{ $group->id }}" @selected(old('group_id', $selectedGroupId) == $group->id)>
-                                    {{ $group->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Курсант (необязательно)</label>
-                        <select name="user_id" class="mt-1 w-full rounded-md border-gray-300 text-sm">
-                            <option value="">Вся группа</option>
-                            @foreach ($cadets as $cadet)
-                                <option value="{{ $cadet->id }}" @selected(old('user_id') == $cadet->id)>
-                                    {{ $cadet->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <p class="mt-1 text-xs text-gray-500">Список курсантов берётся из группы, выбранной в фильтре.</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Дата</label>
-                        <input type="date" name="date" value="{{ old('date', now()->toDateString()) }}" required class="mt-1 w-full rounded-md border-gray-300 text-sm">
-                    </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-sm font-medium text-gray-700">Текст замечания</label>
-                        <textarea name="text" rows="3" required class="mt-1 w-full rounded-md border-gray-300 text-sm">{{ old('text') }}</textarea>
-                    </div>
-                    <div class="sm:col-span-2">
-                        <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
-                            Добавить замечание
-                        </button>
-                    </div>
-                </form>
+                @if ($groups->isEmpty())
+                    <p class="text-sm text-red-600">Нет доступных групп. Добавить замечание нельзя — обратитесь к администратору.</p>
+                @else
+                    <form method="POST" action="{{ route('journal.remarks.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        @csrf
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Группа</label>
+                            <select name="group_id" data-cadets-target="form-user-id" required class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                                <option value="">Выберите группу</option>
+                                @foreach ($groups as $group)
+                                    <option value="{{ $group->id }}" @selected(old('group_id', $selectedGroupId) == $group->id)>
+                                        {{ $group->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Курсант (необязательно)</label>
+                            <select name="user_id" id="form-user-id" data-placeholder="Вся группа" class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                                <option value="">Вся группа</option>
+                                @foreach ($formCadets as $cadet)
+                                    <option value="{{ $cadet['id'] }}" @selected((string) old('user_id') === (string) $cadet['id'])>
+                                        {{ $cadet['name'] }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500">Выберите группу — и появится список её курсантов.</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Дата</label>
+                            <input type="date" name="date" value="{{ old('date', now()->toDateString()) }}" required class="mt-1 w-full rounded-md border-gray-300 text-sm">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700">Текст замечания</label>
+                            <textarea name="text" rows="3" required class="mt-1 w-full rounded-md border-gray-300 text-sm">{{ old('text') }}</textarea>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
+                                Добавить замечание
+                            </button>
+                        </div>
+                    </form>
+                @endif
             </div>
 
             {{-- Список замечаний --}}
@@ -143,4 +152,40 @@
 
         </div>
     </div>
+    <script>
+        (function () {
+            var cadetsByGroup = @json($cadetsByGroup);
+
+            function fillCadets(groupSelect) {
+                var cadetSelect = document.getElementById(groupSelect.getAttribute('data-cadets-target'));
+                var previous = cadetSelect.value;
+                var cadets = cadetsByGroup[groupSelect.value] || [];
+
+                cadetSelect.innerHTML = '';
+
+                var emptyOption = document.createElement('option');
+                emptyOption.value = '';
+                emptyOption.textContent = cadetSelect.getAttribute('data-placeholder');
+                cadetSelect.appendChild(emptyOption);
+
+                cadets.forEach(function (cadet) {
+                    var option = document.createElement('option');
+                    option.value = cadet.id;
+                    option.textContent = cadet.name;
+
+                    if (String(cadet.id) === previous) {
+                        option.selected = true;
+                    }
+
+                    cadetSelect.appendChild(option);
+                });
+            }
+
+            document.querySelectorAll('[data-cadets-target]').forEach(function (groupSelect) {
+                groupSelect.addEventListener('change', function () {
+                    fillCadets(groupSelect);
+                });
+            });
+        })();
+    </script>
 </x-app-layout>

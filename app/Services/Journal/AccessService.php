@@ -45,10 +45,10 @@ class AccessService
             && in_array($groupId, $this->accessibleGroupIds($user), true);
     }
 
-    /** Может ли пользователь менять отметки в группе (только старшина и админ) */
+    /** Может ли пользователь менять отметки в группе (старшина, куратор и админ) */
     public function canEditGroup(User $user, int $groupId): bool
     {
-        return in_array($user->role, ['sergeant', 'admin'], true)
+        return in_array($user->role, ['sergeant', 'curator', 'admin'], true)
             && $this->canViewGroup($user, $groupId);
     }
 }

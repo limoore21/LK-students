@@ -31,11 +31,11 @@ class SuggestionService
     }
 
     /**
-     * Добавить комментарий к предложению и optionally обновить статус.
+     * Добавить комментарий к предложению и, при необходимости, обновить статус.
      */
-    public function addComment(int $suggestionId, int $userId, string $content, ?string $status = null): void
+    public function addComment(int $suggestionId, int $userId, string $content, ?string $status = null): AppealComment
     {
-        AppealComment::create([
+        $comment = AppealComment::create([
             'appeal_suggestion_id' => $suggestionId,
             'user_id' => $userId,
             'content' => $content,
@@ -47,6 +47,8 @@ class SuggestionService
                 $suggestion->update(['status' => $status]);
             }
         }
+
+        return $comment;
     }
 
     /**

@@ -5,57 +5,112 @@ namespace App\Http\Controllers\Bells;
 use App\Http\Controllers\Controller;
 use App\Models\Bells\BellScheduleTemplate;
 use App\Models\Bells\BellScheduleSlot;
-use App\Http\Requests\Bells\BellScheduleTemplateRequest; 
-use App\Http\Requests\Bells\BellScheduleSlotRequest;     
+use App\Http\Requests\Bells\BellScheduleTemplateRequest;
+use App\Http\Requests\Bells\BellScheduleSlotRequest;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
 
 class BellScheduleController extends Controller
 {
-    // Показать список всех шаблонов
+    #[OA\Get(
+        path: '/bells/templates',
+        summary: 'Шаблоны расписания звонков',
+        tags: ['Расписание и звонки'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     public function index()
     {
         $templates = BellScheduleTemplate::with('slots')->get();
-        return view('bells.templates.index', compact('templates')); 
+        return view('bells.templates.index', compact('templates'));
     }
 
-    // Форма создания шаблона
+    #[OA\Get(
+        path: '/bells/templates/create',
+        summary: 'Форма создания шаблона звонков',
+        tags: ['Расписание и звонки'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     public function create()
     {
         return view('bells.templates.create');
     }
 
-    // Сохранить новый шаблон
+    #[OA\Post(
+        path: '/bells/templates',
+        summary: 'Создание шаблона звонков',
+        tags: ['Расписание и звонки'],
+        responses: [new OA\Response(response: 302, description: 'Создано')]
+    )]
     public function store(BellScheduleTemplateRequest $request)
     {
         BellScheduleTemplate::create($request->validated());
         return redirect()->route('bells.templates.index')->with('success', 'Шаблон создан.');
     }
 
-    // Форма редактирования шаблона
+    #[OA\Get(
+        path: '/bells/templates/{template}/edit',
+        summary: 'Редактирование шаблона звонков',
+        tags: ['Расписание и звонки'],
+        parameters: [new OA\Parameter(
+            name: 'template',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     public function edit(BellScheduleTemplate $template)
     {
         $template->load('slots');
         return view('bells.templates.edit', compact('template'));
     }
 
-    // Обновить шаблон
+    #[OA\Put(
+        path: '/bells/templates/{template}',
+        summary: 'Обновление шаблона звонков',
+        tags: ['Расписание и звонки'],
+        parameters: [new OA\Parameter(
+            name: 'template',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Обновлено')]
+    )]
     public function update(BellScheduleTemplateRequest $request, BellScheduleTemplate $template)
     {
         $template->update($request->validated());
         return redirect()->route('bells.templates.index')->with('success', 'Шаблон обновлен.');
     }
 
-    // Удалить шаблон
+    #[OA\Delete(
+        path: '/bells/templates/{template}',
+        summary: 'Удаление шаблона звонков',
+        tags: ['Расписание и звонки'],
+        parameters: [new OA\Parameter(
+            name: 'template',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Удалено')]
+    )]
     public function destroy(BellScheduleTemplate $template)
     {
         $template->delete();
         return redirect()->route('bells.templates.index')->with('success', 'Шаблон удален.');
     }
 
-    // Добавить слот (звонок) в шаблон
+    #[OA\Post(
+        path: '/bells/templates/{template}/slots',
+        summary: 'Добавить пару в шаблон звонков',
+        tags: ['Расписание и звонки'],
+        parameters: [new OA\Parameter(
+            name: 'template',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Добавлено')]
+    )]
     public function addSlot(BellScheduleSlotRequest $request, BellScheduleTemplate $template)
     {
-        // Явное создание для надежности
         BellScheduleSlot::create([
             'template_id' => $template->id,
             'pair_number' => $request->pair_number,
@@ -63,17 +118,34 @@ class BellScheduleController extends Controller
             'end_time' => $request->end_time,
             'break_minutes' => $request->break_minutes ?? 0,
         ]);
-        
+
         return back()->with('success', 'Звонок успешно добавлен!');
     }
 
-    // Удалить слот
+    #[OA\Delete(
+        path: '/bells/slots/{slot}',
+        summary: 'Удалить пару из шаблона',
+        tags: ['Расписание и звонки'],
+        parameters: [new OA\Parameter(
+            name: 'slot',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Удалено')]
+    )]
     public function destroySlot(BellScheduleSlot $slot)
     {
         $slot->delete();
         return back()->with('success', 'Звонок удален.');
     }
-        public function print()
+
+    #[OA\Get(
+        path: '/bells/print',
+        summary: 'Печать расписания звонков',
+        tags: ['Расписание и звонки'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
+    public function print()
     {
         $templates = BellScheduleTemplate::with('slots')->get();
         return view('bells.print', compact('templates'));

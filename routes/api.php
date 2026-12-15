@@ -14,3 +14,5 @@ Route::middleware('auth')->group(function () {
     Route::get('bells/notifications', [BellApiController::class, 'notifications'])
         ->middleware('role:curator');
 });
+
+require __DIR__.'/appeals/appeals-api.php';

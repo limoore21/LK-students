@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use OpenApi\Attributes as OA;
 
 class AvatarModerationController extends Controller
 {
@@ -16,7 +17,12 @@ class AvatarModerationController extends Controller
             abort(403, 'Доступ запрещен. Эта страница только для старшины или администратора.');
         }
     }
-
+    #[OA\Get(
+        path: '/sergeant/avatars',
+        summary: 'Очередь модерации аватарок (старшина)',
+        tags: ['Панель старшины'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     public function index()
     {
         $this->checkRole();
@@ -25,7 +31,17 @@ class AvatarModerationController extends Controller
         $pendingUsers = User::where('avatar_status', 'pending')->with('profile')->get();
         return view('sergeant.avatars.index', compact('pendingUsers'));
     }
-
+    #[OA\Post(
+        path: '/sergeant/avatars/{user}/approve',
+        summary: 'Одобрить аватарку курсанта',
+        tags: ['Панель старшины'],
+        parameters: [new OA\Parameter(
+            name: 'user',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Одобрено')]
+    )]
     public function approve(User $user)
     {
         $this->checkRole();
@@ -33,7 +49,17 @@ class AvatarModerationController extends Controller
         $user->update(['avatar_status' => 'approved']);
         return back()->with('success', 'Аватарка пользователя одобрена.');
     }
-
+    #[OA\Post(
+        path: '/sergeant/avatars/{user}/reject',
+        summary: 'Отклонить аватарку курсанта',
+        tags: ['Панель старшины'],
+        parameters: [new OA\Parameter(
+            name: 'user',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Отклонено')]
+    )]
     public function reject(User $user)
     {
         $this->checkRole();
