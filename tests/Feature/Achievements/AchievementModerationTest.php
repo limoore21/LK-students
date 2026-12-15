@@ -424,6 +424,27 @@ class AchievementModerationTest extends TestCase
     }
 
     /**
+     * При удалении куратора история проверок остаётся, проверяющий становится NULL
+     */
+    public function test_review_history_is_kept_when_curator_is_deleted(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $achievement = $this->createAchievement($cadet);
+
+        $this->actingAs($this->curator)
+            ->post(route('curator.achievements.decide', $achievement), ['decision' => 'approved'])
+            ->assertSessionHasNoErrors();
+
+        $this->curator->delete();
+
+        $this->assertDatabaseHas('achievement_review_history', [
+            'achievement_id' => $achievement->id,
+            'action' => 'approved',
+            'reviewer_id' => null,
+        ]);
+    }
+    
+    /**
      * Неверная категория в URL — редирект на очередь без параметров с ошибкой
      */
     public function test_invalid_category_filter_redirects_to_clean_queue(): void
