@@ -106,6 +106,12 @@
                         <p class="mt-2 text-gray-600">Управление шаблонами звонков и изменениями на дату</p>
                     </a>
 
+                    {{--9. ЗАДОЛЖЕННОСТИ --}}
+                    <a href="{{ route('debts.index') }}" class="block p-6 bg-yellow-50 rounded-lg hover:bg-yellow-100 transition border border-yellow-200">
+                        <h4 class="font-semibold text-lg mb-2">Задолженности</h4>
+                        <p class="text-sm text-gray-600">Список задолженностей и управление ими</p>
+                    </a>
+
                 </div>
             </div>
         </div>
