@@ -63,7 +63,7 @@
                     <div class="lg:col-span-4">
                         <x-input-label for="filter-category" :value="__('Категория')" class="mb-1" />
                         <select name="category" id="filter-category"
-                                class="block w-full py-2 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"
+                                class="block w-full py-2 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                             <option value="">Все категории</option>
                             @foreach(($categories ?? []) as $cat)
                                 <option value="{{ $cat->id }}" @selected((string) request('category') === (string) $cat->id)>
@@ -78,7 +78,7 @@
                         <div class="lg:col-span-4">
                             <x-input-label for="filter-status" :value="__('Статус')" class="mb-1" />
                             <select name="status" id="filter-status"
-                                    class="block w-full py-2 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"
+                                    class="block w-full py-2 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                                 <option value="">Все статусы</option>
                                 <option value="open" @selected(request('status') === 'open')>Новое / Активно</option>
                                 <option value="in_progress" @selected(request('status') === 'in_progress')>На рассмотрении</option>
