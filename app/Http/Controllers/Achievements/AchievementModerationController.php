@@ -75,7 +75,7 @@ class AchievementModerationController extends Controller
             ->orderBy('sort_order')
             ->get(['id', 'name']);
 
-               // Уведомления о новых заявках для колокольчика
+        // Уведомления о новых заявках для колокольчика
         $notifications = AchievementNotification::forUser($curator)
             ->orderByDesc('created_at')
             ->limit(10)

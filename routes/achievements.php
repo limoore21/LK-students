@@ -17,7 +17,7 @@ Route::middleware(['role:user'])->prefix('achievements')->name('achievements.')-
 
 Route::get('/achievements/{achievement}/document', [AchievementController::class, 'downloadDocument'])
     ->name('achievements.document');
-    
+
 // Уведомления модуля нужны и курсанту, и куратору; владельца проверяет контроллер
 Route::post('/achievements/notifications/{notification}/read', [AchievementNotificationController::class, 'markRead'])
     ->name('achievements.notifications.read');

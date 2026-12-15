@@ -1,5 +1,5 @@
 <x-app-layout>
-        <x-slot name="header">
+    <x-slot name="header">
         <style>[x-cloak] { display: none !important; }</style>
 
         <div class="flex items-center justify-between gap-3">
