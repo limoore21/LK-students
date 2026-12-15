@@ -13,9 +13,21 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class NewPasswordController extends Controller
 {
+    #[OA\Get(
+        path: '/reset-password/{token}',
+        summary: 'Форма установки нового пароля',
+        tags: ['Аутентификация'],
+        parameters: [new OA\Parameter(
+            name: 'token',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'string'))],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     /**
      * Display the password reset view.
      */
@@ -23,7 +35,12 @@ class NewPasswordController extends Controller
     {
         return view('auth.reset-password', ['request' => $request]);
     }
-
+    #[OA\Post(
+        path: '/reset-password',
+        summary: 'Сохранение нового пароля',
+        tags: ['Аутентификация'],
+        responses: [new OA\Response(response: 302, description: 'Пароль обновлён')]
+    )]
     /**
      * Handle an incoming new password request.
      *

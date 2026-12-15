@@ -10,6 +10,7 @@ use App\Services\Schedule\ScheduleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class ScheduleLessonController extends Controller
 {
@@ -17,6 +18,12 @@ class ScheduleLessonController extends Controller
         private readonly ScheduleService $scheduleService,
     ) {
     }
+    #[OA\Get(
+        path: '/schedule/lessons/create',
+        summary: 'Форма ручного добавления пары в расписание',
+        tags: ['Учебное расписание'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
 
     public function create(Request $request): View
     {
@@ -30,6 +37,15 @@ class ScheduleLessonController extends Controller
             'rooms' => $directory['rooms'],
         ]);
     }
+    #[OA\Post(
+        path: '/schedule/lessons',
+        summary: 'Сохранение новой пары в расписание',
+        tags: ['Учебное расписание'],
+        responses: [
+            new OA\Response(response: 302, description: 'Занятие добавлено'),
+            new OA\Response(response: 422, description: 'Конфликт времени или аудитории'),
+        ]
+    )]
 
     public function store(StoreScheduleLessonRequest $request): RedirectResponse
     {
@@ -39,6 +55,13 @@ class ScheduleLessonController extends Controller
             ->route('study-schedule.manage', ['tab' => 'editor', 'date' => $request->input('date')])
             ->with('success', 'Занятие добавлено.');
     }
+    #[OA\Get(
+        path: '/schedule/lessons/{lesson}/edit',
+        summary: 'Форма редактирования занятия',
+        tags: ['Учебное расписание'],
+        parameters: [new OA\Parameter(name: 'lesson', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
 
     public function edit(ScheduleLesson $lesson): View
     {
@@ -53,6 +76,13 @@ class ScheduleLessonController extends Controller
             'rooms' => $directory['rooms'],
         ]);
     }
+    #[OA\Put(
+        path: '/schedule/lessons/{lesson}',
+        summary: 'Обновление занятия в расписании',
+        tags: ['Учебное расписание'],
+        parameters: [new OA\Parameter(name: 'lesson', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Обновлено')]
+    )]
 
     public function update(UpdateScheduleLessonRequest $request, ScheduleLesson $lesson): RedirectResponse
     {
@@ -62,6 +92,13 @@ class ScheduleLessonController extends Controller
             ->route('study-schedule.manage', ['tab' => 'editor', 'date' => $lesson->date->toDateString()])
             ->with('success', 'Занятие обновлено.');
     }
+    #[OA\Delete(
+        path: '/schedule/lessons/{lesson}',
+        summary: 'Удаление занятия из расписания',
+        tags: ['Учебное расписание'],
+        parameters: [new OA\Parameter(name: 'lesson', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Удалено')]
+    )]
 
     public function destroy(Request $request, ScheduleLesson $lesson): RedirectResponse
     {
@@ -72,6 +109,12 @@ class ScheduleLessonController extends Controller
             ->route('study-schedule.manage', ['tab' => 'editor', 'date' => $date])
             ->with('success', 'Занятие удалено.');
     }
+    #[OA\Post(
+        path: '/schedule/rooms/assign',
+        summary: 'Массовое назначение аудиторий на день',
+        tags: ['Учебное расписание'],
+        responses: [new OA\Response(response: 302, description: 'Аудитории назначены')]
+    )]
 
     public function assignRooms(AssignRoomsRequest $request): RedirectResponse
     {

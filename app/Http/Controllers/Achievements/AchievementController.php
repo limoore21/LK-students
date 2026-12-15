@@ -19,13 +19,19 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
+use OpenApi\Attributes as OA;
 
 class AchievementController extends Controller
 {
     public function __construct(
         private readonly AchievementService $achievementService
     ) {}
-
+    #[OA\Get(
+        path: '/achievements',
+        summary: 'Список достижений и регалий курсанта',
+        tags: ['Достижения'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -55,6 +61,13 @@ class AchievementController extends Controller
             'unreadNotificationsCount'
         ));
     }
+    #[OA\Get(
+        path: '/achievements/create',
+        summary: 'Форма создания достижения / черновика',
+        tags: ['Достижения'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
+
 
     public function create(Request $request): View
     {
@@ -84,6 +97,13 @@ class AchievementController extends Controller
             'isEditing'
         ));
     }
+    #[OA\Post(
+        path: '/achievements',
+        summary: 'Сохранение или отправка достижения на модерацию',
+        tags: ['Достижения'],
+        responses: [new OA\Response(response: 302, description: 'Достижение сохранено')]
+    )]
+
 
     public function store(StoreAchievementRequest $request): RedirectResponse
     {
@@ -95,6 +115,14 @@ class AchievementController extends Controller
 
         return redirect()->route('achievements.index');
     }
+    #[OA\Get(
+        path: '/achievements/{achievement}/edit',
+        summary: 'Форма редактирования черновика достижения',
+        tags: ['Достижения'],
+        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
+
 
     public function edit(Request $request, StudentAchievement $achievement): View
     {
@@ -125,6 +153,14 @@ class AchievementController extends Controller
             'isEditing'
         ));
     }
+    #[OA\Put(
+        path: '/achievements/{achievement}',
+        summary: 'Обновление достижения',
+        tags: ['Достижения'],
+        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Обновлено')]
+    )]
+
 
     public function update(StoreAchievementRequest $request, StudentAchievement $achievement): RedirectResponse
     {
@@ -140,6 +176,14 @@ class AchievementController extends Controller
 
         return redirect()->route('achievements.index');
     }
+    #[OA\Delete(
+        path: '/achievements/{achievement}',
+        summary: 'Удаление черновика достижения',
+        tags: ['Достижения'],
+        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Удалено')]
+    )]
+
 
     public function destroy(Request $request, StudentAchievement $achievement): RedirectResponse
     {
@@ -150,6 +194,14 @@ class AchievementController extends Controller
 
         return redirect()->route('achievements.index');
     }
+    #[OA\Get(
+        path: '/achievements/{achievement}/document',
+        summary: 'Скачивание подтверждающего документа достижения',
+        tags: ['Достижения'],
+        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Файл документа')]
+    )]
+
 
     public function downloadDocument(StudentAchievement $achievement): BinaryFileResponse
     {
@@ -178,6 +230,14 @@ class AchievementController extends Controller
 
         return $response;
     }
+    #[OA\Patch(
+        path: '/achievements/{achievement}/profile-visibility',
+        summary: 'Изменение видимости достижения в профиле курсанта',
+        tags: ['Достижения'],
+        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Видимость обновлена')]
+    )]
+
 
     public function updateProfileVisibility(
         UpdateAchievementVisibilityRequest $request,

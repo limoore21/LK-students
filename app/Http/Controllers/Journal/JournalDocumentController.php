@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use OpenApi\Attributes as OA;
 
 class JournalDocumentController extends Controller
 {
@@ -27,6 +28,12 @@ class JournalDocumentController extends Controller
         private readonly AccessService $accessService,
     ) {
     }
+    #[OA\Get(
+        path: '/journal/documents',
+        summary: 'Список оправдательных документов по пропускам',
+        tags: ['Журнал: Документы'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
 
     public function index(Request $request): View
     {
@@ -53,6 +60,12 @@ class JournalDocumentController extends Controller
             'canUpload' => in_array($user->role, self::UPLOAD_ROLES, true),
         ]);
     }
+    #[OA\Post(
+        path: '/journal/documents',
+        summary: 'Загрузка оправдательного документа',
+        tags: ['Журнал: Документы'],
+        responses: [new OA\Response(response: 302, description: 'Документ загружен')]
+    )]
 
     public function store(StoreDocumentRequest $request): RedirectResponse
     {
@@ -71,6 +84,13 @@ class JournalDocumentController extends Controller
 
         return back()->with('status', 'Документ загружен и отправлен на проверку.');
     }
+    #[OA\Get(
+        path: '/journal/documents/{document}/edit',
+        summary: 'Форма редактирования оправдательного документа',
+        tags: ['Журнал: Документы'],
+        parameters: [new OA\Parameter(name: 'document', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
 
     /** Страница изменения документа */
     public function edit(Document $document): View
@@ -82,6 +102,13 @@ class JournalDocumentController extends Controller
             'statuses' => Status::whereIn('code', ['Б', 'Р', 'Н'])->orderBy('id')->get(),
         ]);
     }
+    #[OA\Put(
+        path: '/journal/documents/{document}',
+        summary: 'Обновление оправдательного документа',
+        tags: ['Журнал: Документы'],
+        parameters: [new OA\Parameter(name: 'document', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Обновлено')]
+    )]
 
     /** Сохранить изменения документа */
     public function update(UpdateDocumentRequest $request, Document $document): RedirectResponse
@@ -103,6 +130,13 @@ class JournalDocumentController extends Controller
             ->route('journal.documents.index')
             ->with('status', 'Документ изменён.');
     }
+    #[OA\Get(
+        path: '/journal/documents/{document}/file',
+        summary: 'Просмотр или скачивание файла документа',
+        tags: ['Журнал: Документы'],
+        parameters: [new OA\Parameter(name: 'document', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Файл документа')]
+    )]
 
     /** Открыть файл документа в окне просмотра или скачать его */
     public function file(Request $request, Document $document): StreamedResponse
@@ -121,6 +155,13 @@ class JournalDocumentController extends Controller
 
         return $disk->response($document->file_path, $fileName);
     }
+    #[OA\Post(
+        path: '/journal/documents/{document}/approve',
+        summary: 'Одобрение документа (автозаполнение уважительных пропусков)',
+        tags: ['Журнал: Документы'],
+        parameters: [new OA\Parameter(name: 'document', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Одобрено')]
+    )]
 
     public function approve(Request $request, Document $document): RedirectResponse
     {
@@ -130,6 +171,13 @@ class JournalDocumentController extends Controller
 
         return back()->with('status', 'Документ одобрен.');
     }
+    #[OA\Post(
+        path: '/journal/documents/{document}/reject',
+        summary: 'Отклонение оправдательного документа',
+        tags: ['Журнал: Документы'],
+        parameters: [new OA\Parameter(name: 'document', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Отклонено')]
+    )]
 
     public function reject(Request $request, Document $document): RedirectResponse
     {

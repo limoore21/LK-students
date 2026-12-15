@@ -12,6 +12,7 @@ use App\Services\Journal\JournalService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class CadetCabinetController extends Controller
 {
@@ -19,7 +20,12 @@ class CadetCabinetController extends Controller
         private readonly JournalService $journalService,
     ) {
     }
-
+    #[OA\Get(
+        path: '/journal/cabinet',
+        summary: 'Личный кабинет курсанта: сводка пропусков, замечания и статистика',
+        tags: ['Журнал'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     public function index(Request $request): View
     {
         $user = $request->user();

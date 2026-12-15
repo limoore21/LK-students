@@ -17,6 +17,7 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class JournalController extends Controller
 {
@@ -25,7 +26,19 @@ class JournalController extends Controller
         private readonly AccessService $accessService,
     ) {
     }
-
+    #[OA\Get(
+        path: '/journal',
+        summary: 'Просмотр старшинского журнала посещаемости',
+        tags: ['Журнал'],
+        parameters: [
+            new OA\Parameter(name: 'group_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'week', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK'),
+            new OA\Response(response: 403, description: 'Доступ запрещён'),
+        ]
+    )]
     public function index(Request $request): View
     {
         $weekStart = $this->journalService->weekStartFromRequest($request);
@@ -189,6 +202,16 @@ class JournalController extends Controller
             'logs' => $logs,
         ]);
     }
+    #[OA\Post(
+        path: '/journal/attendance',
+        summary: 'Сохранение отметки посещаемости курсанта',
+        tags: ['Журнал'],
+        responses: [
+            new OA\Response(response: 200, description: 'Отметка сохранена'),
+            new OA\Response(response: 302, description: 'Редирект'),
+            new OA\Response(response: 422, description: 'Ошибка валидации'),
+        ]
+    )]
 
     public function store(StoreJournalAttendanceRequest $request): RedirectResponse
     {

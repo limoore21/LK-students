@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class RemarkController extends Controller
 {
@@ -21,6 +22,12 @@ class RemarkController extends Controller
         private readonly AccessService $accessService,
     ) {
     }
+    #[OA\Get(
+        path: '/journal/remarks',
+        summary: 'Список замечаний (групповых и персональных)',
+        tags: ['Журнал: Замечания'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
 
     public function index(Request $request): View
     {
@@ -77,6 +84,12 @@ class RemarkController extends Controller
             'selectedUserId' => $selectedUserId,
         ]);
     }
+    #[OA\Post(
+        path: '/journal/remarks',
+        summary: 'Создание нового замечания',
+        tags: ['Журнал: Замечания'],
+        responses: [new OA\Response(response: 302, description: 'Замечание добавлено')]
+    )]
 
     public function store(StoreRemarkRequest $request): RedirectResponse
     {

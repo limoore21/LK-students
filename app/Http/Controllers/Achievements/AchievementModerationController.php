@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
+use OpenApi\Attributes as OA;
 
 /**
  * Модерация достижений классным руководителем:
@@ -28,6 +29,13 @@ class AchievementModerationController extends Controller
     public function __construct(
         private readonly AchievementModerationService $moderationService
     ) {}
+    #[OA\Get(
+        path: '/curator/achievements',
+        summary: 'Очередь модерации достижений своей группы (куратор)',
+        tags: ['Достижения: Модерация'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
+
 
     /**
      * Вкладки «На проверке» (от ранних к поздним) и «История проверок»
@@ -68,6 +76,13 @@ class AchievementModerationController extends Controller
 
         return view('achievements.curator.index', compact('achievements', 'tab', 'pendingCount', 'categories', 'filters'));
     }
+    #[OA\Get(
+        path: '/curator/achievements/{achievement}',
+        summary: 'Просмотр заявки на достижение куратором',
+        tags: ['Достижения: Модерация'],
+        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
 
     /**
      * Карточка заявки со встроенным предпросмотром документа.
@@ -88,6 +103,13 @@ class AchievementModerationController extends Controller
 
         return view('achievements.curator.show', compact('achievement'));
     }
+    #[OA\Get(
+        path: '/curator/achievements/{achievement}/document',
+        summary: 'Просмотр документа достижения куратором',
+        tags: ['Достижения: Модерация'],
+        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Файл документа')]
+    )]
 
     /**
      * Безопасная отдача файла из закрытого хранилища storage/app/private.
@@ -117,6 +139,13 @@ class AchievementModerationController extends Controller
 
         return $response;
     }
+    #[OA\Post(
+        path: '/curator/achievements/{achievement}/decision',
+        summary: 'Одобрение или отклонение достижения куратором',
+        tags: ['Достижения: Модерация'],
+        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Решение принято')]
+    )]
 
     /**
      * Одобрение или отклонение заявки.

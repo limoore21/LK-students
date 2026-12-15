@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class StudyScheduleController extends Controller
 {
@@ -20,7 +21,21 @@ class StudyScheduleController extends Controller
         private readonly ScheduleImportService $importService,
     ) {
     }
-
+    #[OA\Get(
+        path: '/schedule',
+        summary: 'Просмотр учебного расписания (на сегодня, неделю или две недели)',
+        tags: ['Учебное расписание'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
+    #[OA\Get(
+        path: '/schedule/day/{date}',
+        summary: 'Просмотр учебного расписания на конкретную дату',
+        tags: ['Учебное расписание'],
+        parameters: [
+            new OA\Parameter(name: 'date', in: 'path', required: true, schema: new OA\Schema(type: 'string', format: 'date'))
+        ],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     /**
      * Просмотр расписания: сегодня / неделя / две недели / отдельный день.
      */
@@ -109,7 +124,12 @@ class StudyScheduleController extends Controller
             'canManage' => $this->accessService->canManage($user),
         ]);
     }
-
+    #[OA\Get(
+        path: '/schedule/manage',
+        summary: 'Панель управления расписанием (учебная часть / админ)',
+        tags: ['Учебное расписание'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     /**
      * Панель учебной части: импорт Excel + редактор с назначением кабинетов.
      */
@@ -145,6 +165,15 @@ class StudyScheduleController extends Controller
             'unassignedCount' => $unassignedCount,
         ]);
     }
+    #[OA\Post(
+        path: '/schedule/import',
+        summary: 'Импорт расписания из CSV / XLSX файла',
+        tags: ['Учебное расписание'],
+        responses: [
+            new OA\Response(response: 302, description: 'Импорт завершён'),
+            new OA\Response(response: 422, description: 'Ошибка формата файла'),
+        ]
+    )]
 
     /**
      * Импорт расписания из Excel/CSV.

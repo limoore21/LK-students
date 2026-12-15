@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use OpenApi\Attributes as OA;
 
 class StudentProfileController extends Controller
 {
@@ -15,7 +16,12 @@ class StudentProfileController extends Controller
             abort(403, 'Доступ запрещен. Только для классного руководителя.');
         }
     }
-
+    #[OA\Get(
+        path: '/curator/students',
+        summary: 'Список курсантов группы (куратор)',
+        tags: ['Панель куратора'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     public function index()
     {
         $this->checkRole();
@@ -27,7 +33,17 @@ class StudentProfileController extends Controller
 
         return view('curator.students.index', compact('students'));
     }
-
+    #[OA\Get(
+        path: '/curator/students/{user}/edit',
+        summary: 'Форма редактирования курсанта',
+        tags: ['Панель куратора'],
+        parameters: [new OA\Parameter(
+            name: 'user',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     public function edit(User $user)
     {
         $this->checkRole();
@@ -39,7 +55,17 @@ class StudentProfileController extends Controller
 
         return view('curator.students.edit', compact('user'));
     }
-
+    #[OA\Put(
+        path: '/curator/students/{user}',
+        summary: 'Сохранение профиля курсанта',
+        tags: ['Панель куратора'],
+        parameters: [new OA\Parameter(
+            name: 'user',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Обновлено')]
+    )]
     public function update(Request $request, User $user)
     {
         $this->checkRole();
