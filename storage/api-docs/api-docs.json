@@ -1,0 +1,1830 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "LK-Students API",
+        "description": "Документация API для Личного кабинета курсанта",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/api",
+            "description": "Основной API сервер"
+        }
+    ],
+    "paths": {
+        "/achievements": {
+            "get": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Список достижений и регалий курсанта",
+                "operationId": "004464efb2d3424e8e6d60a25c7268ee",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Сохранение или отправка достижения на модерацию",
+                "operationId": "e178e951c202c892b7dcd9dfdea2a0e7",
+                "responses": {
+                    "302": {
+                        "description": "Достижение сохранено"
+                    }
+                }
+            }
+        },
+        "/achievements/create": {
+            "get": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Форма создания достижения / черновика",
+                "operationId": "2f5cc1a5df1e7cc9d00015d8b785c9d2",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/achievements/{achievement}/edit": {
+            "get": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Форма редактирования черновика достижения",
+                "operationId": "4cbbca4a260f40ef0633eb5d3518d124",
+                "parameters": [
+                    {
+                        "name": "achievement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/achievements/{achievement}": {
+            "put": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Обновление достижения",
+                "operationId": "d0a4ef5c3a08e0842ef98fbf9ed7ea83",
+                "parameters": [
+                    {
+                        "name": "achievement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Обновлено"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Удаление черновика достижения",
+                "operationId": "a5026c588135cc23af014fdc08966680",
+                "parameters": [
+                    {
+                        "name": "achievement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Удалено"
+                    }
+                }
+            }
+        },
+        "/achievements/{achievement}/document": {
+            "get": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Скачивание подтверждающего документа достижения",
+                "operationId": "4e5ecf01e3d81799a718c4419bd165ca",
+                "parameters": [
+                    {
+                        "name": "achievement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Файл документа"
+                    }
+                }
+            }
+        },
+        "/achievements/{achievement}/profile-visibility": {
+            "patch": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Изменение видимости достижения в профиле курсанта",
+                "operationId": "264e51b347d27490d48d91bb41c603db",
+                "parameters": [
+                    {
+                        "name": "achievement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Видимость обновлена"
+                    }
+                }
+            }
+        },
+        "/curator/achievements": {
+            "get": {
+                "tags": [
+                    "Достижения: Модерация"
+                ],
+                "summary": "Очередь модерации достижений своей группы (куратор)",
+                "description": "Вкладки «На проверке» (от ранних к поздним) и «История проверок»\nс фильтром по категории и поиском по фамилии курсанта или номеру заявки.",
+                "operationId": "75b23a14284190a035ca2eda00f48903",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/curator/achievements/{achievement}": {
+            "get": {
+                "tags": [
+                    "Достижения: Модерация"
+                ],
+                "summary": "Просмотр заявки на достижение куратором",
+                "description": "Карточка заявки со встроенным предпросмотром документа.",
+                "operationId": "976cc51ea9a03e6bf918f24bac70a2d7",
+                "parameters": [
+                    {
+                        "name": "achievement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/curator/achievements/{achievement}/document": {
+            "get": {
+                "tags": [
+                    "Достижения: Модерация"
+                ],
+                "summary": "Просмотр документа достижения куратором",
+                "description": "Безопасная отдача файла из закрытого хранилища storage/app/private.\nПрямой ссылки на файл нет — только через этот маршрут с проверкой прав.",
+                "operationId": "422239337890938a81b397df171d4478",
+                "parameters": [
+                    {
+                        "name": "achievement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Файл документа"
+                    }
+                }
+            }
+        },
+        "/curator/achievements/{achievement}/decision": {
+            "post": {
+                "tags": [
+                    "Достижения: Модерация"
+                ],
+                "summary": "Одобрение или отклонение достижения куратором",
+                "description": "Одобрение или отклонение заявки.\nПрава и статус проверяет ModerateAchievementRequest (через AchievementPolicy).",
+                "operationId": "28d804f58c1a2e4d4219b701751421aa",
+                "parameters": [
+                    {
+                        "name": "achievement",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Решение принято"
+                    }
+                }
+            }
+        },
+        "/achievements/notifications/{notification}/read": {
+            "post": {
+                "tags": [
+                    "Достижения"
+                ],
+                "summary": "Отметить уведомление о достижении прочитанным",
+                "operationId": "d753a725c46e9a86edfc4fb41c17784f",
+                "parameters": [
+                    {
+                        "name": "notification",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Прочитано"
+                    }
+                }
+            }
+        },
+        "/login": {
+            "get": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Форма входа в систему",
+                "description": "Display the login view.",
+                "operationId": "d38b0625602ec8e41c3bb98aa2e969de",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Аутентификация пользователя",
+                "description": "Handle an incoming authentication request.",
+                "operationId": "42f77e072dec84b0e1094cca1228298e",
+                "responses": {
+                    "302": {
+                        "description": "Вход выполнен"
+                    }
+                }
+            }
+        },
+        "/logout": {
+            "post": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Выход из системы",
+                "description": "Destroy an authenticated session.",
+                "operationId": "03afb12b342c2ea43bdc1de4f39e91a8",
+                "responses": {
+                    "302": {
+                        "description": "Выход выполнен"
+                    }
+                }
+            }
+        },
+        "/confirm-password": {
+            "get": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Форма подтверждения пароля",
+                "description": "Show the confirm password view.",
+                "operationId": "cb7fda87fdc05e9ad0ee3b000f4febaa",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Подтверждение текущего пароля",
+                "description": "Confirm the user's password.",
+                "operationId": "dc62efc6d3a9c874a5c5c974e0b69df4",
+                "responses": {
+                    "302": {
+                        "description": "Подтверждено"
+                    }
+                }
+            }
+        },
+        "/email/verification-notification": {
+            "post": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Повторная отправка письма для подтверждения email",
+                "description": "Send a new email verification notification.",
+                "operationId": "7c01a354a5960445207bc5d2f17d547e",
+                "responses": {
+                    "302": {
+                        "description": "Письмо отправлено"
+                    }
+                }
+            }
+        },
+        "/verify-email": {
+            "get": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Уведомление о необходимости подтвердить email",
+                "description": "Display the email verification prompt.",
+                "operationId": "2b8625c52fabf6e7e433cf5a558e1cf2",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/reset-password/{token}": {
+            "get": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Форма установки нового пароля",
+                "description": "Display the password reset view.",
+                "operationId": "139cbd7a33506f23db79a42dd3a1b825",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/reset-password": {
+            "post": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Сохранение нового пароля",
+                "description": "Handle an incoming new password request.",
+                "operationId": "24b1c68468bf984b8806908f211f3827",
+                "responses": {
+                    "302": {
+                        "description": "Пароль обновлён"
+                    }
+                }
+            }
+        },
+        "/password": {
+            "put": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Смена пароля в профиле",
+                "description": "Update the user's password.",
+                "operationId": "88ac00024cf86da3e4fc35d036a874d5",
+                "responses": {
+                    "302": {
+                        "description": "Пароль изменён"
+                    }
+                }
+            }
+        },
+        "/forgot-password": {
+            "get": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Форма запроса ссылки для сброса пароля",
+                "description": "Display the password reset link request view.",
+                "operationId": "488381143077833cec81be2e4235c339",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Отправка ссылки для сброса пароля на email",
+                "description": "Handle an incoming password reset link request.",
+                "operationId": "888e4aa5b202b170b9fe831da90048c6",
+                "responses": {
+                    "302": {
+                        "description": "Ссылка отправлена"
+                    }
+                }
+            }
+        },
+        "/register": {
+            "get": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Форма регистрации нового пользователя",
+                "operationId": "711394cf638654593b284d884e4c5be4",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Регистрация нового пользователя",
+                "operationId": "573de1fed352c1205a32c4d1b9877375",
+                "responses": {
+                    "302": {
+                        "description": "Успешная регистрация"
+                    }
+                }
+            }
+        },
+        "/verify-email/{id}/{hash}": {
+            "get": {
+                "tags": [
+                    "Аутентификация"
+                ],
+                "summary": "Подтверждение email по ссылке из письма",
+                "description": "Mark the authenticated user's email address as verified.",
+                "operationId": "9259c8d59d0ff37e9eb7677b82731d49",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "hash",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Email подтверждён"
+                    }
+                }
+            }
+        },
+        "/bells/changes/create": {
+            "get": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Форма изменения звонков на дату",
+                "operationId": "606f9e1152e1480e009cba16ebf77aa9",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/bells/changes": {
+            "post": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Сохранить изменение звонков на дату",
+                "operationId": "8271b95064b47e73efbd04731a220057",
+                "responses": {
+                    "302": {
+                        "description": "Сохранено"
+                    }
+                }
+            }
+        },
+        "/bells/templates": {
+            "get": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Шаблоны расписания звонков",
+                "operationId": "6243e9c14a69aaf66a6c9e4b5ac5de94",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Создание шаблона звонков",
+                "operationId": "87a47c5105beed4d7ab8e978074830f5",
+                "responses": {
+                    "302": {
+                        "description": "Создано"
+                    }
+                }
+            }
+        },
+        "/bells/templates/create": {
+            "get": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Форма создания шаблона звонков",
+                "operationId": "18ed1042cf257998701deb16fff5ea12",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/bells/templates/{template}/edit": {
+            "get": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Редактирование шаблона звонков",
+                "operationId": "ff2ecea64d6fd4da225e8f82f7f40a5a",
+                "parameters": [
+                    {
+                        "name": "template",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/bells/templates/{template}": {
+            "put": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Обновление шаблона звонков",
+                "operationId": "96a809bc5485627f427ea8bb6ef4888f",
+                "parameters": [
+                    {
+                        "name": "template",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Обновлено"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Удаление шаблона звонков",
+                "operationId": "dca4e59c342ae5857134d80e961ffd89",
+                "parameters": [
+                    {
+                        "name": "template",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Удалено"
+                    }
+                }
+            }
+        },
+        "/bells/templates/{template}/slots": {
+            "post": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Добавить пару в шаблон звонков",
+                "operationId": "78d29c02dd850413d0c062d54e9a01b5",
+                "parameters": [
+                    {
+                        "name": "template",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Добавлено"
+                    }
+                }
+            }
+        },
+        "/bells/slots/{slot}": {
+            "delete": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Удалить пару из шаблона",
+                "operationId": "2c8755add10cd9752907bddbe0756d67",
+                "parameters": [
+                    {
+                        "name": "slot",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Удалено"
+                    }
+                }
+            }
+        },
+        "/curator/students": {
+            "get": {
+                "tags": [
+                    "Панель куратора"
+                ],
+                "summary": "Список курсантов группы (куратор)",
+                "operationId": "f00d6f506907665609f6b2d7ef93e004",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/curator/students/{user}/edit": {
+            "get": {
+                "tags": [
+                    "Панель куратора"
+                ],
+                "summary": "Форма редактирования курсанта",
+                "operationId": "b8e8b75d7f7d914c3d9c4eed3fbff02d",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/curator/students/{user}": {
+            "put": {
+                "tags": [
+                    "Панель куратора"
+                ],
+                "summary": "Сохранение профиля курсанта",
+                "operationId": "b6e37ad8b2123bdc63a2e8e0854c02a1",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Обновлено"
+                    }
+                }
+            }
+        },
+        "/journal/cabinet": {
+            "get": {
+                "tags": [
+                    "Журнал"
+                ],
+                "summary": "Личный кабинет курсанта: сводка пропусков, замечания и статистика",
+                "operationId": "e2b5d6d7bdc8baf5f1e2b795e82cc3ac",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/journal/day-signatures": {
+            "post": {
+                "tags": [
+                    "Журнал"
+                ],
+                "summary": "Подписание дня в журнале (старшина / админ)",
+                "operationId": "a4a6643be65504a61a42aa36514ea5a6",
+                "responses": {
+                    "302": {
+                        "description": "День подписан"
+                    }
+                }
+            }
+        },
+        "/journal": {
+            "get": {
+                "tags": [
+                    "Журнал"
+                ],
+                "summary": "Просмотр старшинского журнала посещаемости",
+                "operationId": "b0ad0e5cc77b34600a33b3a3a2f5b0ce",
+                "parameters": [
+                    {
+                        "name": "group_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "week",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "403": {
+                        "description": "Доступ запрещён"
+                    }
+                }
+            }
+        },
+        "/journal/attendance": {
+            "post": {
+                "tags": [
+                    "Журнал"
+                ],
+                "summary": "Сохранение отметки посещаемости курсанта",
+                "operationId": "2941d2a6b553989d9f5544b8addf8403",
+                "responses": {
+                    "200": {
+                        "description": "Отметка сохранена"
+                    },
+                    "302": {
+                        "description": "Редирект"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации"
+                    }
+                }
+            }
+        },
+        "/journal/documents": {
+            "get": {
+                "tags": [
+                    "Журнал: Документы"
+                ],
+                "summary": "Список оправдательных документов по пропускам",
+                "operationId": "2c53e29783e3af832e7a639949b1d0ab",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Журнал: Документы"
+                ],
+                "summary": "Загрузка оправдательного документа",
+                "operationId": "2312d37d1f3bcdc3e8904f99fe6692b3",
+                "responses": {
+                    "302": {
+                        "description": "Документ загружен"
+                    }
+                }
+            }
+        },
+        "/journal/documents/{document}/edit": {
+            "get": {
+                "tags": [
+                    "Журнал: Документы"
+                ],
+                "summary": "Форма редактирования оправдательного документа",
+                "description": "Страница изменения документа",
+                "operationId": "4a76a6a52c7f7c60d459b34debb8e57a",
+                "parameters": [
+                    {
+                        "name": "document",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/journal/documents/{document}": {
+            "put": {
+                "tags": [
+                    "Журнал: Документы"
+                ],
+                "summary": "Обновление оправдательного документа",
+                "description": "Сохранить изменения документа",
+                "operationId": "da4a64a83a324678d7bcc77a149c9ed3",
+                "parameters": [
+                    {
+                        "name": "document",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Обновлено"
+                    }
+                }
+            }
+        },
+        "/journal/documents/{document}/file": {
+            "get": {
+                "tags": [
+                    "Журнал: Документы"
+                ],
+                "summary": "Просмотр или скачивание файла документа",
+                "description": "Открыть файл документа в окне просмотра или скачать его",
+                "operationId": "248a07006ab012565b230b76564daac8",
+                "parameters": [
+                    {
+                        "name": "document",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Файл документа"
+                    }
+                }
+            }
+        },
+        "/journal/documents/{document}/approve": {
+            "post": {
+                "tags": [
+                    "Журнал: Документы"
+                ],
+                "summary": "Одобрение документа (автозаполнение уважительных пропусков)",
+                "operationId": "1af66cf8c06f93986403351b50d181d1",
+                "parameters": [
+                    {
+                        "name": "document",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Одобрено"
+                    }
+                }
+            }
+        },
+        "/journal/documents/{document}/reject": {
+            "post": {
+                "tags": [
+                    "Журнал: Документы"
+                ],
+                "summary": "Отклонение оправдательного документа",
+                "operationId": "823596dbb31a30fe9b34292ae3af0d40",
+                "parameters": [
+                    {
+                        "name": "document",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Отклонено"
+                    }
+                }
+            }
+        },
+        "/journal/export": {
+            "get": {
+                "tags": [
+                    "Журнал"
+                ],
+                "summary": "Экспорт журнала посещаемости в Excel/CSV",
+                "description": "Скачать журнал выбранной группы за неделю в формате Excel (.xlsx)",
+                "operationId": "01007c2645e3dcecab983cf3b2a1defd",
+                "parameters": [
+                    {
+                        "name": "group_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "date_from",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "date_to",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Файл отчёта"
+                    }
+                }
+            }
+        },
+        "/journal/remarks": {
+            "get": {
+                "tags": [
+                    "Журнал: Замечания"
+                ],
+                "summary": "Список замечаний (групповых и персональных)",
+                "operationId": "4e99a6c6fc006271a89b9f852df51c23",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Журнал: Замечания"
+                ],
+                "summary": "Создание нового замечания",
+                "operationId": "0cc13e0d599575325175175f6cc2159d",
+                "responses": {
+                    "302": {
+                        "description": "Замечание добавлено"
+                    }
+                }
+            }
+        },
+        "/profile": {
+            "get": {
+                "tags": [
+                    "Профиль"
+                ],
+                "summary": "Форма редактирования профиля",
+                "operationId": "8cfcc99d8d1aa366314cd8abf9cd9c9a",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Профиль"
+                ],
+                "summary": "Обновление данных профиля",
+                "operationId": "354f5b23296bed4036564563e7423f43",
+                "responses": {
+                    "302": {
+                        "description": "Редирект после сохранения"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Профиль"
+                ],
+                "summary": "Удаление аккаунта",
+                "operationId": "1d6a5c6489e35a763aa97ebef12863ce",
+                "responses": {
+                    "302": {
+                        "description": "Редирект"
+                    }
+                }
+            }
+        },
+        "/profile/avatar": {
+            "post": {
+                "tags": [
+                    "Профиль"
+                ],
+                "summary": "Загрузка аватарки",
+                "operationId": "14394fcdba81fcf33725f401c8d8977e",
+                "responses": {
+                    "302": {
+                        "description": "Аватар отправлен на модерацию"
+                    }
+                }
+            }
+        },
+        "/schedules/schedule": {
+            "get": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Расписание экзаменов",
+                "operationId": "4eba0f30c64e1a356b9bdb53546c83d8",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/schedule/lessons/create": {
+            "get": {
+                "tags": [
+                    "Учебное расписание"
+                ],
+                "summary": "Форма ручного добавления пары в расписание",
+                "operationId": "4b532366e16e01744e5e0f238a4a0aaa",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/schedule/lessons": {
+            "post": {
+                "tags": [
+                    "Учебное расписание"
+                ],
+                "summary": "Сохранение новой пары в расписание",
+                "operationId": "99d528559f800728aa1213ba4c88e1c9",
+                "responses": {
+                    "302": {
+                        "description": "Занятие добавлено"
+                    },
+                    "422": {
+                        "description": "Конфликт времени или аудитории"
+                    }
+                }
+            }
+        },
+        "/schedule/lessons/{lesson}/edit": {
+            "get": {
+                "tags": [
+                    "Учебное расписание"
+                ],
+                "summary": "Форма редактирования занятия",
+                "operationId": "5e650bc8fa7dcd625cd0f79c9c5f72eb",
+                "parameters": [
+                    {
+                        "name": "lesson",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/schedule/lessons/{lesson}": {
+            "put": {
+                "tags": [
+                    "Учебное расписание"
+                ],
+                "summary": "Обновление занятия в расписании",
+                "operationId": "70dbd297be7ccdb4630165319b81754f",
+                "parameters": [
+                    {
+                        "name": "lesson",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Обновлено"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Учебное расписание"
+                ],
+                "summary": "Удаление занятия из расписания",
+                "operationId": "3f5bcf26cb7b620a78b8279741c9c2a5",
+                "parameters": [
+                    {
+                        "name": "lesson",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Удалено"
+                    }
+                }
+            }
+        },
+        "/schedule/rooms/assign": {
+            "post": {
+                "tags": [
+                    "Учебное расписание"
+                ],
+                "summary": "Массовое назначение аудиторий на день",
+                "operationId": "97cf403c50b4e7ddcb3d01932b9a3a49",
+                "responses": {
+                    "302": {
+                        "description": "Аудитории назначены"
+                    }
+                }
+            }
+        },
+        "/sergeant/avatars": {
+            "get": {
+                "tags": [
+                    "Панель старшины"
+                ],
+                "summary": "Очередь модерации аватарок (старшина)",
+                "operationId": "c0055049b849bab5b71ac74bffb76d80",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/sergeant/avatars/{user}/approve": {
+            "post": {
+                "tags": [
+                    "Панель старшины"
+                ],
+                "summary": "Одобрить аватарку курсанта",
+                "operationId": "80d49e933e22fd96e1f391e42661300e",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Одобрено"
+                    }
+                }
+            }
+        },
+        "/sergeant/avatars/{user}/reject": {
+            "post": {
+                "tags": [
+                    "Панель старшины"
+                ],
+                "summary": "Отклонить аватарку курсанта",
+                "operationId": "383725a1d27d1541410caaacb341a982",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Отклонено"
+                    }
+                }
+            }
+        },
+        "/student/requests": {
+            "get": {
+                "tags": [
+                    "Заявки и справки"
+                ],
+                "summary": "Список заявок на справки (курсант)",
+                "operationId": "c1b72a8e30dd479d8423fd8a78e2b4ed",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Заявки и справки"
+                ],
+                "summary": "Отправка новой заявки",
+                "operationId": "8b7537e3634b51f860628b9dc0b6d60e",
+                "responses": {
+                    "302": {
+                        "description": "Создано"
+                    }
+                }
+            }
+        },
+        "/student/requests/create": {
+            "get": {
+                "tags": [
+                    "Заявки и справки"
+                ],
+                "summary": "Форма создания заявки",
+                "operationId": "4c826c066afee045e47f0f12ca62e938",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/student/requests/{request}/cancel": {
+            "patch": {
+                "tags": [
+                    "Заявки и справки"
+                ],
+                "summary": "Отмена заявки курсантом",
+                "operationId": "b4205cb39425c5bc4828b7471be77779",
+                "parameters": [
+                    {
+                        "name": "request",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Отменено"
+                    }
+                }
+            }
+        },
+        "/student/requests/{request}/download": {
+            "get": {
+                "tags": [
+                    "Заявки и справки"
+                ],
+                "summary": "Скачать готовую PDF-справку",
+                "operationId": "ae4c3d0441771defeabf5ef653f2a8cf",
+                "parameters": [
+                    {
+                        "name": "request",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PDF файл"
+                    }
+                }
+            }
+        },
+        "/study-office/requests": {
+            "get": {
+                "tags": [
+                    "Учебное отделение"
+                ],
+                "summary": "Все заявки для учебного отделения",
+                "operationId": "44121be36d4505a7f54b6e36a6767e3d",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/study-office/requests/{request}": {
+            "get": {
+                "tags": [
+                    "Учебное отделение"
+                ],
+                "summary": "Просмотр заявки",
+                "operationId": "3cb3b5e1fff085a48fc850c3d89c82bf",
+                "parameters": [
+                    {
+                        "name": "request",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/study-office/requests/{request}/status": {
+            "patch": {
+                "tags": [
+                    "Учебное отделение"
+                ],
+                "summary": "Смена статуса заявки (выдача/отклонение)",
+                "operationId": "8e7fd3a109a54c9d456248976a1e06f2",
+                "parameters": [
+                    {
+                        "name": "request",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Статус обновлён"
+                    }
+                }
+            }
+        },
+        "/schedule": {
+            "get": {
+                "tags": [
+                    "Учебное расписание"
+                ],
+                "summary": "Просмотр учебного расписания (на сегодня, неделю или две недели)",
+                "description": "Просмотр расписания: сегодня / неделя / две недели / отдельный день.",
+                "operationId": "a3459a1db2651dc3d32cbed8839c8606",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/schedule/day/{date}": {
+            "get": {
+                "tags": [
+                    "Учебное расписание"
+                ],
+                "summary": "Просмотр учебного расписания на конкретную дату",
+                "description": "Просмотр расписания: сегодня / неделя / две недели / отдельный день.",
+                "operationId": "2a0914abe985c0f931879d401064f333",
+                "parameters": [
+                    {
+                        "name": "date",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/schedule/manage": {
+            "get": {
+                "tags": [
+                    "Учебное расписание"
+                ],
+                "summary": "Панель управления расписанием (учебная часть / админ)",
+                "description": "Панель учебной части: импорт Excel + редактор с назначением кабинетов.",
+                "operationId": "e96b8e06e9a9db920b36faf4f96da94c",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/schedule/import": {
+            "post": {
+                "tags": [
+                    "Учебное расписание"
+                ],
+                "summary": "Импорт расписания из CSV / XLSX файла",
+                "description": "Импорт расписания из Excel/CSV.",
+                "operationId": "abf9cf6a9a441357ff82a05e7c0c78d5",
+                "responses": {
+                    "302": {
+                        "description": "Импорт завершён"
+                    },
+                    "422": {
+                        "description": "Ошибка формата файла"
+                    }
+                }
+            }
+        },
+        "/appeals/create-suggestion": {
+            "post": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Создание нового предложения по улучшению",
+                "operationId": "149c99e1dc7956751edc82634bdcc435",
+                "responses": {
+                    "302": {
+                        "description": "Предложение создано"
+                    }
+                }
+            }
+        },
+        "/appeals/suggestions/{suggestion_id}/create-comment": {
+            "post": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Добавление комментария к предложению",
+                "operationId": "5f5305a236c40fbdd171683e33585526",
+                "parameters": [
+                    {
+                        "name": "suggestion_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Комментарий добавлен"
+                    }
+                }
+            }
+        },
+        "/appeals/suggestions/{id}/show": {
+            "get": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Просмотр карточки предложения",
+                "operationId": "78d0196cfba5c4e32033ff56d0a3fa9f",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/appeals/suggestions/{id}/delete": {
+            "get": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Удаление предложения",
+                "operationId": "8cfc17564cbcf01271bcd4128fa56364",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Удалено"
+                    }
+                }
+            }
+        },
+        "/appeals": {
+            "get": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Лента опросов и предложений по улучшению",
+                "operationId": "87352a8f4b41c1f207c4796236ed6aa1",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/appeals/create": {
+            "get": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Форма создания опроса или предложения",
+                "operationId": "32002b74a2321550bbcf130e1df94149",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/appeals/create-survey": {
+            "post": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Создание нового опроса",
+                "operationId": "bf3f0d7f0d9f8770f3c08579e8985650",
+                "responses": {
+                    "302": {
+                        "description": "Опрос создан"
+                    }
+                }
+            }
+        },
+        "/appeals/surveys/{id}/show": {
+            "get": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Просмотр карточки опроса и результатов",
+                "operationId": "a5bdb309a45ab89fb650d8f0c754430e",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/appeals/surveys/{id}/vote": {
+            "post": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Голосование в опросе",
+                "operationId": "f1516c2a8bbcd0db1eb997a33b67312c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Голос учтён"
+                    }
+                }
+            }
+        },
+        "/appeals/surveys/{id}/export-pdf": {
+            "get": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Экспорт результатов опроса в PDF",
+                "operationId": "c042e0f0f96a61396d966e3fb1e90af1",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PDF файл"
+                    }
+                }
+            }
+        },
+        "/appeals/surveys/{id}/delete": {
+            "get": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Удаление опроса",
+                "operationId": "82da6756a5d5d88155752bd8f1f92f33",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Удалено"
+                    }
+                }
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Достижения",
+            "description": "Достижения"
+        },
+        {
+            "name": "Достижения: Модерация",
+            "description": "Достижения: Модерация"
+        },
+        {
+            "name": "Аутентификация",
+            "description": "Аутентификация"
+        },
+        {
+            "name": "Расписание и звонки",
+            "description": "Расписание и звонки"
+        },
+        {
+            "name": "Панель куратора",
+            "description": "Панель куратора"
+        },
+        {
+            "name": "Журнал",
+            "description": "Журнал"
+        },
+        {
+            "name": "Журнал: Документы",
+            "description": "Журнал: Документы"
+        },
+        {
+            "name": "Журнал: Замечания",
+            "description": "Журнал: Замечания"
+        },
+        {
+            "name": "Профиль",
+            "description": "Профиль"
+        },
+        {
+            "name": "Учебное расписание",
+            "description": "Учебное расписание"
+        },
+        {
+            "name": "Панель старшины",
+            "description": "Панель старшины"
+        },
+        {
+            "name": "Заявки и справки",
+            "description": "Заявки и справки"
+        },
+        {
+            "name": "Учебное отделение",
+            "description": "Учебное отделение"
+        },
+        {
+            "name": "Опросы и предложения",
+            "description": "Опросы и предложения"
+        }
+    ]
+}

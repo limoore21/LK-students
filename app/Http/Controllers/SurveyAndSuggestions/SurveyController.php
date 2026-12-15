@@ -13,6 +13,7 @@ use Auth;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use OpenApi\Attributes as OA;
 
 class SurveyController extends Controller
 {
@@ -22,6 +23,12 @@ class SurveyController extends Controller
     {
         $this->surveyService = $surveyService;
     }
+    #[OA\Post(
+        path: '/appeals/create-survey',
+        summary: 'Создание нового опроса',
+        tags: ['Опросы и предложения'],
+        responses: [new OA\Response(response: 302, description: 'Опрос создан')]
+    )]
 
     // Создание опроса
     public function create(CreateSurveyRequest $request) {
@@ -34,7 +41,7 @@ class SurveyController extends Controller
             $lastInsertId = AppealSurvey::create($payload)->id;
 
             // $variationData = array_map(
-            //     fn(string $variation) => ['content' => $variation], 
+            //     fn(string $variation) => ['content' => $variation],
             //     $payload['variations']
             // );
 
@@ -51,6 +58,13 @@ class SurveyController extends Controller
 
         return redirect()->route('appeals.index')->with('success_message', 'Опрос создан');
     }
+    #[OA\Get(
+        path: '/appeals/surveys/{id}/show',
+        summary: 'Просмотр карточки опроса и результатов',
+        tags: ['Опросы и предложения'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
 
     public function show(Request $request, int $id) {
         $userId = Auth::id();
@@ -69,6 +83,13 @@ class SurveyController extends Controller
             'canModerate' => $canModerate,
         ]);
     }
+    #[OA\Post(
+        path: '/appeals/surveys/{id}/vote',
+        summary: 'Голосование в опросе',
+        tags: ['Опросы и предложения'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Голос учтён')]
+    )]
 
     // Голосование в опросе
     public function vote(Request $request, $id) {
@@ -96,9 +117,16 @@ class SurveyController extends Controller
         return redirect()->route('appeals.surveys.show', ['id' => $id])
             ->with('success', 'Ваш голос учтён.');
     }
+    #[OA\Get(
+        path: '/appeals/surveys/{id}/export-pdf',
+        summary: 'Экспорт результатов опроса в PDF',
+        tags: ['Опросы и предложения'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'PDF файл')]
+    )]
 
-    public function export_to_pdf(Request $request, int $surveyId) { 
-        $userId = Auth::id();    
+    public function export_to_pdf(Request $request, int $surveyId) {
+        $userId = Auth::id();
 
         $data = $this->surveyService->getShowData($surveyId, $userId);
 
@@ -111,6 +139,13 @@ class SurveyController extends Controller
 
         return $pdf->stream('survey_and_suggestions.pdf');
     }
+    #[OA\Get(
+        path: '/appeals/surveys/{id}/delete',
+        summary: 'Удаление опроса',
+        tags: ['Опросы и предложения'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Удалено')]
+    )]
 
     public function delete(ValidateRoleRequest $request, int $id) {
         $request->validated();

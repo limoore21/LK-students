@@ -8,6 +8,7 @@ use App\Services\Journal\SignatureService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use OpenApi\Attributes as OA;
 
 class DaySignatureController extends Controller
 {
@@ -15,6 +16,12 @@ class DaySignatureController extends Controller
         private readonly SignatureService $signatureService
     ) {
     }
+    #[OA\Post(
+        path: '/journal/day-signatures',
+        summary: 'Подписание дня в журнале (старшина / админ)',
+        tags: ['Журнал'],
+        responses: [new OA\Response(response: 302, description: 'День подписан')]
+    )]
 
     public function store(Request $request): RedirectResponse
     {

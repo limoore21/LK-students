@@ -18,6 +18,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
 class JournalExportController extends Controller
 {
@@ -29,6 +30,19 @@ class JournalExportController extends Controller
         private readonly AccessService $accessService,
     ) {
     }
+    #[OA\Get(
+        path: '/journal/export',
+        summary: 'Экспорт журнала посещаемости в Excel/CSV',
+        tags: ['Журнал'],
+        parameters: [
+            new OA\Parameter(name: 'group_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'date_from', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'date_to', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Файл отчёта'),
+        ]
+    )]
 
     /** Скачать журнал выбранной группы за неделю в формате Excel (.xlsx) */
     public function index(Request $request): Response

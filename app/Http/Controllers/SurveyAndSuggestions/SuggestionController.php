@@ -13,6 +13,7 @@ use App\Models\SurveyAndSuggestions\AppealSuggestion;
 use App\Services\SurveyAndSuggestions\SuggestionService;
 use Auth;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
 
 class SuggestionController extends Controller
 {
@@ -22,6 +23,12 @@ class SuggestionController extends Controller
     {
         $this->suggestionService = $suggestionService;
     }
+    #[OA\Post(
+        path: '/appeals/create-suggestion',
+        summary: 'Создание нового предложения по улучшению',
+        tags: ['Опросы и предложения'],
+        responses: [new OA\Response(response: 302, description: 'Предложение создано')]
+    )]
 
     // Создание предложения
     public function create(CreateSuggestionRequest $request)
@@ -42,6 +49,13 @@ class SuggestionController extends Controller
 
         return redirect()->route('appeals.index')->with('success_message', 'Предложение создано');
     }
+    #[OA\Post(
+        path: '/appeals/suggestions/{suggestion_id}/create-comment',
+        summary: 'Добавление комментария к предложению',
+        tags: ['Опросы и предложения'],
+        parameters: [new OA\Parameter(name: 'suggestion_id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Комментарий добавлен')]
+    )]
 
     public function create_comment(CreateAppealCommentRequest $request)
     {
@@ -57,6 +71,13 @@ class SuggestionController extends Controller
         return redirect()->route('appeals.suggestions.show', ['id' => $payload['suggestion_id']])
             ->with('success', 'Комментарий добавлен');
     }
+    #[OA\Get(
+        path: '/appeals/suggestions/{id}/show',
+        summary: 'Просмотр карточки предложения',
+        tags: ['Опросы и предложения'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
 
     public function show(Request $request, int $id)
     {
@@ -74,6 +95,13 @@ class SuggestionController extends Controller
             'canModerate' => $canModerate,
         ]);
     }
+    #[OA\Get(
+        path: '/appeals/suggestions/{id}/delete',
+        summary: 'Удаление предложения',
+        tags: ['Опросы и предложения'],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 302, description: 'Удалено')]
+    )]
 
     public function delete(ValidateRoleRequest $request, int $id) {
         $request->validated();

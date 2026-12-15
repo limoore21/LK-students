@@ -8,9 +8,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class ConfirmablePasswordController extends Controller
 {
+    #[OA\Get(
+        path: '/confirm-password',
+        summary: 'Форма подтверждения пароля',
+        tags: ['Аутентификация'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     /**
      * Show the confirm password view.
      */
@@ -18,7 +25,12 @@ class ConfirmablePasswordController extends Controller
     {
         return view('auth.confirm-password');
     }
-
+    #[OA\Post(
+        path: '/confirm-password',
+        summary: 'Подтверждение текущего пароля',
+        tags: ['Аутентификация'],
+        responses: [new OA\Response(response: 302, description: 'Подтверждено')]
+    )]
     /**
      * Confirm the user's password.
      */
