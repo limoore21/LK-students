@@ -17,6 +17,10 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->middleware('auth')->name('api.')->group(function () {
+    // Получить список всех категорий
+    Route::get('appeals/categories', [SurveyAndSuggestionController::class, 'fetch_all_categories'])    
+        ->name('appeals.fetch.categories');
+
     // Список обращений (предложения / опросы) с фильтрами
     Route::get('appeals', [SurveyAndSuggestionController::class, 'index'])
         ->name('appeals.index');

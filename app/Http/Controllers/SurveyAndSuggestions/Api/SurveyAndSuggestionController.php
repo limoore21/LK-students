@@ -12,6 +12,7 @@ use App\Services\SurveyAndSuggestions\SurveyAndSuggestionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
+use OpenApi\Attributes\Parameter;
 
 class SurveyAndSuggestionController extends Controller
 {
@@ -25,6 +26,36 @@ class SurveyAndSuggestionController extends Controller
         protected SurveyAndSuggestionService $service,
     ) {}
 
+#[OA\Get(
+    path: '/v1/appeals/categories',
+    summary: 'Список всех категорий обращений',
+    tags: ['Опросы и предложения'],
+    responses: [
+        new OA\Response(
+            response: 200,
+            description: 'Успешное получение списка категорий',
+            content: new OA\JsonContent(
+                type: 'array',
+                items: new OA\Items(
+                    properties: [
+                        new OA\Property(property: 'id', type: 'integer', example: 23),
+                        new OA\Property(property: 'name', type: 'string', example: 'Столовая'),
+                        new OA\Property(property: 'sort_order', type: 'integer', example: 10),
+                    ],
+                    type: 'object'
+                )
+            )
+        ),
+        new OA\Response(
+            response: 401,
+            description: 'Не авторизован'
+        ),
+    ]
+)]
+public function fetch_all_categories(): JsonResponse
+{
+    return response()->json($this->service->fetch_all_categories());
+}
     /**
      * Список обращений: предложения или опросы с фильтрами, категориями и статистикой.
      */
