@@ -22,6 +22,16 @@ class CreateAppealCommentRequest extends FormRequest
     }
 
     /**
+     * Подставить идентификатор предложения из маршрута, если он не передан в теле запроса.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->route('suggestion_id') !== null) {
+            $this->merge(['suggestion_id' => $this->route('suggestion_id')]);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -29,7 +39,7 @@ class CreateAppealCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => 'required|integer',
+            'user_id' => 'nullable|integer',
             'suggestion_id' => 'required|integer',
             'content' => 'required|string|min:10|max:2000',
             'status' => 'nullable|string|in:open,in_progress,apply,reject',

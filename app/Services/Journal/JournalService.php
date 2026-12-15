@@ -2,12 +2,17 @@
 
 namespace App\Services\Journal;
 
-use App\Models\JournalLog;
-use App\Models\JournalRecord;
-use App\Models\Status;
+use App\Models\Journal\DaySignature;
+use App\Models\Journal\JournalLog;
+use App\Models\Journal\JournalRecord;
+use App\Models\Journal\Status;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class JournalService
 {
@@ -27,7 +32,6 @@ class JournalService
         string $subjectName,
         ?int $statusId,
         ?int $documentId = null,
-        ?string $reason = null,
     ): ?JournalRecord {
         return DB::transaction(function () use (
             $actor,
@@ -124,6 +128,48 @@ class JournalService
     }
 
     /**
+     * Почему пользователю нельзя менять отметки за этот день.
+     * Возвращает null, если правка разрешена.
+     *
+     * Старшина правит отметки только в день занятия и только пока
+     * командир не подписал день. Куратор своей группы и админ не ограничены.
+     */
+    public function editLockReason(User $actor, int $groupId, string $date): ?string
+    {
+        if ($actor->role !== 'sergeant') {
+            return null;
+        }
+
+        $signedByCommander = DaySignature::query()
+            ->where('group_id', $groupId)
+            ->whereDate('date', $date)
+            ->whereNotNull('commander_signed_at')
+            ->exists();
+
+        if ($signedByCommander) {
+            return 'День подписан командиром — отметки менять нельзя.';
+        }
+
+        if (Carbon::parse($date)->toDateString() !== now()->toDateString()) {
+            return 'Старшина может менять отметки только в день занятия.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Бросает ошибку валидации, если день закрыт для правки отметок.
+     */
+    public function assertDayEditable(User $actor, int $groupId, string $date): void
+    {
+        $reason = $this->editLockReason($actor, $groupId, $date);
+
+        if ($reason !== null) {
+            throw ValidationException::withMessages(['date' => $reason]);
+        }
+    }
+
+    /**
      * Количество пар у группы в конкретный день.
      * Берётся из расписания (schedule_lessons), если его нет — 6 пар по умолчанию.
      */
@@ -139,5 +185,24 @@ class JournalService
             ->max('pair_number');
 
         return $max !== null ? max((int) $max, 1) : self::DEFAULT_LESSONS;
+    }
+
+    /**
+     * Понедельник недели из параметра ?week=.
+     * Если дата неверная или не передана — берётся текущая неделя.
+     */
+    public function weekStartFromRequest(Request $request): Carbon
+    {
+        $value = $request->query('week');
+
+        if (is_string($value) && $value !== '') {
+            try {
+                return Carbon::parse($value)->startOfWeek();
+            } catch (Throwable) {
+                // Неверная дата — показываем текущую неделю
+            }
+        }
+
+        return now()->startOfWeek();
     }
 }

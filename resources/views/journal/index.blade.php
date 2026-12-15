@@ -11,6 +11,11 @@
                 <a href="{{ route('journal.documents.index') }}" class="px-3 py-1.5 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
                     Справки и рапорты
                 </a>
+                @if ($selectedGroupId !== null)
+                    <a href="{{ route('journal.export', ['group_id' => $selectedGroupId, 'week' => $weekStart->toDateString()]) }}" class="px-3 py-1.5 bg-emerald-600 text-white text-sm rounded-md hover:bg-emerald-700">
+                        Скачать Excel
+                    </a>
+                @endif
             </div>
         </div>
     </x-slot>
@@ -22,6 +27,23 @@
                     {{ session('status') }}
                 </div>
             @endif
+
+            @if ($groups->isEmpty())
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-lg font-medium text-gray-800 mb-2">Нет доступных групп</h3>
+                    <p class="text-sm text-gray-600">
+                        Журнал нельзя открыть, потому что за вами не закреплена ни одна группа.
+                        Командир роты видит группы своей роты. Если группа есть в системе, но вы её не видите,
+                        значит, она относится к другой роте или рота не закреплена за вами.
+                        Обратитесь к администратору.
+                    </p>
+                </div>
+            @else
+                @if ($errors->any())
+                    <div class="p-3 bg-red-100 text-red-800 rounded-lg text-sm">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
 
             <div class="bg-white p-4 rounded-lg shadow">
                 <form method="GET" action="{{ route('journal.index') }}" class="flex flex-wrap gap-4 items-end">
@@ -47,6 +69,7 @@
                         Показать
                     </button>
                 </form>
+                @if (in_array(auth()->user()->role, ['sergeant', 'commander', 'admin'], true))
                 <form method="POST" action="{{ route('journal.day-signatures.store') }}" class="flex flex-wrap gap-4 items-end mt-4 pt-4 border-t border-gray-200">
                     @csrf
                     <input type="hidden" name="group_id" value="{{ $selectedGroupId }}">
@@ -59,6 +82,7 @@
                     </button>
                     <span class="text-xs text-gray-500">Старшина подписывает день первым, затем командир роты.</span>
                 </form>
+                @endif
             </div>
 
             <div class="bg-white p-4 rounded-lg shadow">
@@ -98,6 +122,12 @@
                     Неделя: {{ $weekStart->format('d.m.Y') }} — {{ $weekEnd->format('d.m.Y') }}
                 </div>
 
+                @if ($lockedDays)
+                    <div class="text-xs text-gray-500 mb-3">
+                        Закрытые клетки не редактируются: старшина может менять отметки только в день занятия и до подписи командира.
+                    </div>
+                @endif
+
                 @if ($cadets->isEmpty())
                     <p class="text-gray-500 text-sm">В выбранной группе пока нет курсантов.</p>
                 @else
@@ -135,10 +165,13 @@
                             @foreach ($cadets as $index => $cadet)
                                 <tr class="hover:bg-gray-50">
                                     <td class="border border-gray-400 px-2 py-1 text-center">{{ $index + 1 }}</td>
-                                    <td class="border border-gray-400 px-2 py-1 font-medium whitespace-nowrap">{{ $cadet->name }}</td>
+                                    <td class="border border-gray-400 px-2 py-1 font-medium whitespace-nowrap {{ ($cadetTotals[$cadet->id]['unexcused'] ?? 0) > 0 ? 'bg-red-50' : '' }}">{{ $cadet->name }}</td>
 
                                     @foreach ($days as $day)
-                                        @php $dateStr = $day->toDateString(); @endphp
+                                        @php
+                                            $dateStr = $day->toDateString();
+                                            $lockReason = $lockedDays[$dateStr] ?? null;
+                                        @endphp
                                         @for ($lesson = 1; $lesson <= $lessonCounts[$day->toDateString()]; $lesson++)
                                             @php
                                                 $record = $recordsMap->get("{$cadet->id}_{$dateStr}_{$lesson}");
@@ -154,6 +187,8 @@
                                                     <select
                                                         name="status_id"
                                                         onchange="this.form.submit()"
+                                                        @disabled($lockReason !== null)
+                                                        title="{{ $lockReason }}"
                                                         class="w-full border-0 bg-transparent bg-none appearance-none text-center text-xs py-1 px-0 focus:ring-0 cursor-pointer"
                                                     >
                                                         <option value=""></option>
@@ -174,24 +209,43 @@
                                     <td class="border border-gray-400 px-2 py-1 text-center text-green-700">
                                         {{ $cadetTotals[$cadet->id]['excused'] ?? 0 }}
                                     </td>
-                                    <td class="border border-gray-400 px-2 py-1 text-center text-red-700 font-semibold">
+                                    <td class="border border-gray-400 px-2 py-1 text-center font-semibold {{ ($cadetTotals[$cadet->id]['unexcused'] ?? 0) > 0 ? 'bg-red-100 text-red-700' : 'text-gray-500' }}">
                                         {{ $cadetTotals[$cadet->id]['unexcused'] ?? 0 }}
                                     </td>
                                 </tr>
                             @endforeach
                         </tbody>
+                        <tfoot>
+                            <tr class="bg-gray-50">
+                                <td colspan="2" class="border border-gray-400 px-2 py-1 text-left font-semibold">Итого за день</td>
+                                @foreach ($days as $day)
+                                    @php $dayTotals = $dailySummary[$day->toDateString()] ?? ['total' => 0, 'excused' => 0, 'unexcused' => 0]; @endphp
+                                    <td colspan="{{ $lessonCounts[$day->toDateString()] }}" class="border border-gray-400 px-1 py-1 text-center {{ $dayTotals['unexcused'] > 0 ? 'bg-red-100 text-red-700' : ($dayTotals['excused'] > 0 ? 'bg-green-50 text-green-700' : 'text-gray-500') }}">
+                                        <span class="font-semibold">{{ $dayTotals['total'] }}</span>
+                                        @if ($dayTotals['total'] > 0)
+                                            <span class="block text-[10px] font-normal">уваж. {{ $dayTotals['excused'] }}, неуваж. {{ $dayTotals['unexcused'] }}</span>
+                                        @endif
+                                    </td>
+                                @endforeach
+                                <td class="border border-gray-400 px-2 py-1 text-center font-semibold">{{ $weekTotals['total'] }}</td>
+                                <td class="border border-gray-400 px-2 py-1 text-center font-semibold text-green-700">{{ $weekTotals['excused'] }}</td>
+                                <td class="border border-gray-400 px-2 py-1 text-center font-semibold {{ $weekTotals['unexcused'] > 0 ? 'bg-red-100 text-red-700' : 'text-gray-500' }}">{{ $weekTotals['unexcused'] }}</td>
+                            </tr>
+                        </tfoot>
                     </table>
                 @endif
             </div>
 
                         <div class="bg-white p-4 rounded-lg shadow text-sm">
                 <h3 class="font-semibold mb-2">ИТОГИ ЗА НЕДЕЛЮ</h3>
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
                     <div>Наряд (Н): <strong>{{ $weeklySummary['Н'] }}</strong></div>
                     <div>Болезнь (Б): <strong>{{ $weeklySummary['Б'] }}</strong></div>
                     <div>Рапорт (Р): <strong>{{ $weeklySummary['Р'] }}</strong></div>
                     <div>Прогул (П): <strong class="text-red-600">{{ $weeklySummary['П'] }}</strong></div>
-                    <div>Всего уваж.: <strong class="text-green-700">{{ $weeklySummary['excused'] }}</strong></div>
+                    <div>Всего отметок: <strong>{{ $weekTotals['total'] }}</strong></div>
+                    <div>Всего уваж.: <strong class="text-green-700">{{ $weekTotals['excused'] }}</strong></div>
+                    <div>Всего неуваж.: <strong class="text-red-600">{{ $weekTotals['unexcused'] }}</strong></div>
                 </div>
             </div>
 
@@ -215,9 +269,9 @@
                                 <tr>
                                     <td class="px-3 py-2">{{ $log->created_at?->format('d.m.Y H:i') }}</td>
                                     <td class="px-3 py-2">{{ $log->changedBy?->name ?? '—' }}</td>
-                                    <td class="px-3 py-2">{{ $log->journalRecord?->user?->name ?? '—' }}</td>
+                                    <td class="px-3 py-2">{{ $log->cadet_name ?? $log->journalRecord?->user?->name ?? '—' }}</td>
                                     <td class="px-3 py-2">
-                                        {{ $log->journalRecord?->date?->format('d.m') }} / {{ $log->journalRecord?->lesson_number }} пара
+                                        {{ ($log->record_date ?? $log->journalRecord?->date)?->format('d.m') }} / {{ $log->lesson_number ?? $log->journalRecord?->lesson_number }} пара
                                     </td>
                                     <td class="px-3 py-2 font-medium">
                                         @if ($log->action === 'created')
@@ -236,6 +290,7 @@
                     </table>
                 @endif
             </div>
+        @endif
         </div>
     </div>
 </x-app-layout>

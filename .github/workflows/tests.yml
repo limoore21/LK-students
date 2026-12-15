@@ -37,7 +37,9 @@ jobs:
           APP_KEY: base64:kpptlWyWAhSbFiPabLC6MBWM1RMt0XNMdth/oiTrVuQ=
           DB_CONNECTION: sqlite
           DB_DATABASE: ":memory:"
-        run: php artisan test
+        run: |
+          ./vendor/bin/phpunit --display-warnings --display-deprecations --display-incomplete
+          php artisan test 
 
       
     

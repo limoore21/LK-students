@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\ScheduleController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,3 +32,9 @@ Route::prefix('v1')
                 Route::post('/import', [ScheduleController::class, 'import'])->name('import');
             });
     });
+
+Route::get('/user', function (Request $request) {
+    return $request->user();
+})->middleware('auth');
+
+require __DIR__.'/appeals/appeals-api.php';

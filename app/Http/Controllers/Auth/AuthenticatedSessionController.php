@@ -8,9 +8,16 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class AuthenticatedSessionController extends Controller
 {
+    #[OA\Get(
+        path: '/login',
+        summary: 'Форма входа в систему',
+        tags: ['Аутентификация'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     /**
      * Display the login view.
      */
@@ -18,7 +25,12 @@ class AuthenticatedSessionController extends Controller
     {
         return view('auth.login');
     }
-
+    #[OA\Post(
+        path: '/login',
+        summary: 'Аутентификация пользователя',
+        tags: ['Аутентификация'],
+        responses: [new OA\Response(response: 302, description: 'Вход выполнен')]
+    )]
     /**
      * Handle an incoming authentication request.
      */
@@ -30,6 +42,13 @@ class AuthenticatedSessionController extends Controller
 
         return redirect()->intended(route('dashboard', absolute: false));
     }
+
+    #[OA\Post(
+        path: '/logout',
+        summary: 'Выход из системы',
+        tags: ['Аутентификация'],
+        responses: [new OA\Response(response: 302, description: 'Выход выполнен')]
+    )]
 
     /**
      * Destroy an authenticated session.

@@ -48,7 +48,7 @@
                         </label>
                         <select id="suggestion-category" name="appeal_category_id" required
                                 class="w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg shadow-sm">
-                            <option value="">Выберите категорию...</option>\
+                            <option value="">Выберите категорию...</option>
                             @foreach(\App\Models\SurveyAndSuggestions\AppealCategory::all() as $cat)
                                 <option value="{{ $cat->id }}" @selected(old('appeal_category_id') == $cat->id)>{{ $cat->name }}</option>
                             @endforeach
