@@ -560,7 +560,7 @@ class StudyScheduleTest extends TestCase
 
         $this->assertNotNull($exception, 'Создание должно повторно проверить занятость после получения блокировки.');
         $this->assertArrayHasKey('teacher_id', $exception->errors());
-        $this->assertDatabaseCount('schedule_lessons', 1);
+        $this->assertLessonMissing($targetGroup->id, $date, 1);
     }
 
     public function test_update_rechecks_teacher_availability_after_lock_wait(): void
