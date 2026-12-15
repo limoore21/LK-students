@@ -11,6 +11,7 @@ use App\Models\StudentProfile;
 use App\Models\User;
 use Database\Seeders\Achievements\AchievementCategorySeeder;
 use Database\Seeders\Achievements\AchievementLevelSeeder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -459,6 +460,32 @@ class AchievementModerationTest extends TestCase
         }
     }
 
+    /**
+     * Страницы куратора не делают лишних запросов к БД (N+1): ленивая загрузка запрещена
+     */
+    public function test_curator_pages_have_no_lazy_loading(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $pending = $this->createAchievement($cadet);
+        $this->createAchievement($cadet);
+        $reviewed = $this->createAchievement($cadet);
+
+        $this->actingAs($this->curator)
+            ->post(route('curator.achievements.decide', $reviewed), ['decision' => 'approved']);
+
+        Model::preventLazyLoading();
+
+        try {
+            $this->actingAs($this->curator)->get(route('curator.achievements.index'))->assertOk();
+            $this->actingAs($this->curator)->get(route('curator.achievements.index', ['tab' => 'history']))->assertOk();
+            $this->actingAs($this->curator)->get(route('curator.achievements.show', $pending))->assertOk();
+            $this->actingAs($this->curator)->get(route('curator.achievements.show', $reviewed))->assertOk();
+            $this->actingAs($this->curator)->get(route('dashboard'))->assertOk();
+        } finally {
+            Model::preventLazyLoading(false);
+        }
+    }
+    
     /**
      * Неверная категория в URL — редирект на очередь без параметров с ошибкой
      */
