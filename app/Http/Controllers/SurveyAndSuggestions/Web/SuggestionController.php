@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\SurveyAndSuggestions;
+namespace App\Http\Controllers\SurveyAndSuggestions\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateAppealCommentRequest;
@@ -39,10 +39,10 @@ class SuggestionController extends Controller
 
         $payload['user_id'] = $user->id;
 
-        $isStudent = in_array($user->value('role'), ['user', 'sergeant']);
+        $isStudent = in_array($user->role, ['user', 'sergeant'], true);
 
         if ($isStudent) {
-            $payload['group_id'] = StudentProfile::where('user_id', $user->value('id'))->value('group_id');
+            $payload['group_id'] = StudentProfile::where('user_id', $user->id)->value('group_id');
         }
 
         AppealSuggestion::create($payload);
