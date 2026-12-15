@@ -1,8 +1,14 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            Модерация достижений курсантов
-        </h2>
+        <style>[x-cloak] { display: none !important; }</style>
+
+        <div class="flex items-center justify-between gap-3">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                Модерация достижений курсантов
+            </h2>
+
+            <x-achievements.notification-bell :notifications="$notifications" :unread-count="$unreadNotificationsCount" />
+        </div>
     </x-slot>
 
     <div class="py-12">
