@@ -20,7 +20,7 @@ class ScheduleLessonController extends Controller
 
     public function create(Request $request): View
     {
-        $directory = $this->scheduleService->directory();
+        $directory = $this->scheduleService->directory($request->user());
 
         return view('study-schedule.create', [
             'date' => $request->string('date')->toString() ?: now()->toDateString(),
@@ -40,9 +40,9 @@ class ScheduleLessonController extends Controller
             ->with('success', 'Занятие добавлено.');
     }
 
-    public function edit(ScheduleLesson $lesson): View
+    public function edit(Request $request, ScheduleLesson $lesson): View
     {
-        $directory = $this->scheduleService->directory();
+        $directory = $this->scheduleService->directory($request->user());
 
         return view('study-schedule.edit', [
             'lesson' => $lesson->load(['group', 'subject', 'teacher', 'room']),

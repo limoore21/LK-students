@@ -19,6 +19,7 @@ class ScheduleService
 {
     public function __construct(
         private readonly ScheduleAccessService $accessService,
+        private readonly ScheduleWriteLockService $writeLock,
     ) {
     }
 
@@ -161,9 +162,11 @@ class ScheduleService
     public function createLesson(User $actor, array $data): ScheduleLesson
     {
         $this->assertCanManage($actor);
-        $this->assertNoConflicts($data, null);
 
         return DB::transaction(function () use ($actor, $data) {
+            $this->writeLock->acquire();
+            $this->assertNoConflicts($data, null);
+
             $lesson = ScheduleLesson::create([
                 'group_id' => (int) $data['group_id'],
                 'subgroup' => (int) ($data['subgroup'] ?? 0),
@@ -189,24 +192,29 @@ class ScheduleService
     {
         $this->assertCanManage($actor);
 
-        // Объединяем текущие значения занятия с присланными изменениями.
-        $merged = [
-            'group_id' => $lesson->group_id,
-            'date' => $lesson->date->toDateString(),
-            'pair_number' => $lesson->pair_number,
-            'subgroup' => $lesson->subgroup,
-            'teacher_id' => $lesson->teacher_id,
-            'room_id' => $lesson->room_id,
-        ];
-
-        foreach ($data as $key => $value) {
-            $merged[$key] = $value;
-        }
-
-        $merged['date'] = $data['date'] ?? $lesson->date->toDateString();
-        $this->assertNoConflicts($merged, $lesson->id);
-
         return DB::transaction(function () use ($actor, $lesson, $data) {
+            $this->writeLock->acquire();
+            $lesson = ScheduleLesson::query()
+                ->lockForUpdate()
+                ->findOrFail($lesson->getKey());
+
+            // Объединяем актуальное состояние занятия с присланными изменениями.
+            $merged = [
+                'group_id' => $lesson->group_id,
+                'date' => $lesson->date->toDateString(),
+                'pair_number' => $lesson->pair_number,
+                'subgroup' => $lesson->subgroup,
+                'teacher_id' => $lesson->teacher_id,
+                'room_id' => $lesson->room_id,
+            ];
+
+            foreach ($data as $key => $value) {
+                $merged[$key] = $value;
+            }
+
+            $merged['date'] = $data['date'] ?? $lesson->date->toDateString();
+            $this->assertNoConflicts($merged, $lesson->id);
+
             $lesson->update([
                 'group_id' => (int) ($data['group_id'] ?? $lesson->group_id),
                 'subgroup' => (int) ($data['subgroup'] ?? $lesson->subgroup),
@@ -231,10 +239,15 @@ class ScheduleService
     {
         $this->assertCanManage($actor);
 
-        $summary = 'Удалено занятие: ' . $this->describe($lesson);
-        $groupId = $lesson->group_id;
+        DB::transaction(function () use ($actor, $lesson) {
+            $this->writeLock->acquire();
+            $lesson = ScheduleLesson::query()
+                ->with(['group', 'subject'])
+                ->lockForUpdate()
+                ->findOrFail($lesson->getKey());
 
-        DB::transaction(function () use ($actor, $lesson, $summary, $groupId) {
+            $summary = 'Удалено занятие: ' . $this->describe($lesson);
+            $groupId = $lesson->group_id;
             $lesson->delete();
 
             // lesson_id не заполняем: занятие уже удалено, и внешний ключ
@@ -258,32 +271,49 @@ class ScheduleService
     {
         $this->assertCanManage($actor);
 
-        $count = 0;
+        return DB::transaction(function () use ($actor, $rooms) {
+            $this->writeLock->acquire();
 
-        // Сначала проверяем все строки, чтобы не сохранять частично назначенные кабинеты.
-        $changes = [];
+            // Сначала проверяем все строки, чтобы не сохранять частично назначенные кабинеты.
+            $changes = [];
+            $requestedRoomSlots = [];
 
-        foreach ($rooms as $lessonId => $roomId) {
-            $lesson = ScheduleLesson::query()->find((int) $lessonId);
+            foreach ($rooms as $lessonId => $roomId) {
+                $lesson = ScheduleLesson::query()
+                    ->lockForUpdate()
+                    ->find((int) $lessonId);
 
-            if ($lesson === null) {
-                continue;
+                if ($lesson === null) {
+                    continue;
+                }
+
+                $newRoomId = ($roomId === null || $roomId === '' || $roomId === '0') ? null : (int) $roomId;
+
+                if ($newRoomId !== null) {
+                    $slotKey = $lesson->date->toDateString().'|'.$lesson->pair_number.'|'.$newRoomId;
+
+                    if (isset($requestedRoomSlots[$slotKey])) {
+                        throw ValidationException::withMessages([
+                            'rooms' => 'Один кабинет нельзя назначить двум занятиям в одну дату и пару.',
+                        ]);
+                    }
+
+                    $requestedRoomSlots[$slotKey] = true;
+                }
+
+                if ($newRoomId === (int) $lesson->room_id || ($newRoomId === null && $lesson->room_id === null)) {
+                    continue; // Без изменений
+                }
+
+                if ($newRoomId !== null) {
+                    $this->assertRoomFree($lesson->date->toDateString(), (int) $lesson->pair_number, $newRoomId, $lesson->id);
+                }
+
+                $changes[] = [$lesson, $newRoomId];
             }
 
-            $newRoomId = ($roomId === null || $roomId === '' || $roomId === '0') ? null : (int) $roomId;
+            $count = 0;
 
-            if ($newRoomId === (int) $lesson->room_id || ($newRoomId === null && $lesson->room_id === null)) {
-                continue; // Без изменений
-            }
-
-            if ($newRoomId !== null) {
-                $this->assertRoomFree($lesson->date->toDateString(), (int) $lesson->pair_number, $newRoomId, $lesson->id);
-            }
-
-            $changes[] = [$lesson, $newRoomId];
-        }
-
-        DB::transaction(function () use ($actor, $changes, &$count) {
             foreach ($changes as [$lesson, $newRoomId]) {
                 $lesson->update([
                     'room_id' => $newRoomId,
@@ -297,9 +327,9 @@ class ScheduleService
                 $this->logChange($lesson, $actor, 'Назначен кабинет: ' . $this->describe($lesson) . ' → ' . $roomNumber);
                 $count++;
             }
-        });
 
-        return $count;
+            return $count;
+        });
     }
 
     /**
@@ -399,10 +429,26 @@ class ScheduleService
     }
 
     /**
-     * Справочники для форм (группы, предметы, преподаватели, кабинеты).
+     * Группы, которые пользователь вправе видеть.
      */
-    public function directory(): array
+    public function groupsVisibleTo(User $viewer): Collection
     {
+        $visibleGroupIds = $this->accessService->visibleGroupIds($viewer);
+
+        return Group::query()
+            ->whereIn('id', $visibleGroupIds)
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * Полные справочники для форм управления расписанием.
+     * Доступны только учебной части и администраторам.
+     */
+    public function directory(User $viewer): array
+    {
+        $this->assertCanManage($viewer);
+
         return [
             'groups' => Group::query()->orderBy('name')->get(),
             'subjects' => Subject::query()->orderBy('name')->get(),

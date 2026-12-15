@@ -44,16 +44,29 @@ class ScheduleImportWriter
             $existingKeys[$lesson->group_id . '|' . $date . '|' . $lesson->pair_number . '|' . $lesson->subgroup] = $lesson;
         }
 
-        $teachersByName = Teacher::query()->get()->keyBy(fn (Teacher $t) => mb_strtolower(trim($t->full_name)));
+        $teachersByName = Teacher::query()->get()->keyBy(fn (Teacher $t) => $this->normalizeTeacherName($t->full_name));
         $roomsByNumber = Room::query()->get()->keyBy(fn (Room $r) => mb_strtolower(trim($r->number)));
 
         $replaceGroupsAndDates = $replace && $groupIdsInFile !== [] && $dates !== [];
+        $teacherSlotsInFile = [];
 
         foreach ($items as $item) {
             $key = $item['group_id'] . '|' . $item['date'] . '|' . $item['pair_number'] . '|' . $item['subgroup'];
             $existing = $existingKeys[$key] ?? null;
 
-            $teacher = $teachersByName->get(mb_strtolower($item['teacher_name']));
+            // Проверяем занятость преподавателя и внутри самого импортируемого файла.
+            // Это особенно важно для файла-сетки: в отличие от плоского списка,
+            // его парсер не проверяет пересечения между группами.
+            $teacherName = $this->normalizeTeacherName((string) $item['teacher_name']);
+            $teacherSlotKey = $teacherName . '|' . $item['date'] . '|' . $item['pair_number'];
+
+            if (isset($teacherSlotsInFile[$teacherSlotKey])) {
+                $errors[] = "Строка №{$item['excel_row']}: преподаватель «{$item['teacher_name']}» уже занят в эту дату и пару (строка №{$teacherSlotsInFile[$teacherSlotKey]}).";
+            } else {
+                $teacherSlotsInFile[$teacherSlotKey] = $item['excel_row'];
+            }
+
+            $teacher = $teachersByName->get($teacherName);
             $teacherId = $teacher?->id;
 
             if ($teacherId !== null) {
@@ -91,6 +104,13 @@ class ScheduleImportWriter
             'errors' => array_values(array_unique($errors)),
             'warnings' => array_values(array_unique($warnings)),
         ];
+    }
+
+    private function normalizeTeacherName(string $name): string
+    {
+        $normalized = trim((string) preg_replace('/\s+/u', ' ', $name));
+
+        return mb_strtolower($normalized);
     }
 
     /**
