@@ -170,6 +170,58 @@ class AchievementsTest extends TestCase
         Storage::disk('local')->assertMissing($documentPath);
     }
 
+    public function test_deleting_resubmission_draft_keeps_original_document(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->create(['role' => 'user']);
+        $this->seed(AchievementCategorySeeder::class);
+        $this->seed(AchievementLevelSeeder::class);
+
+        $documentPath = 'achievements/user_'.$user->id.'/rejected-document.pdf';
+        Storage::disk('local')->put($documentPath, 'original proof');
+
+        $original = StudentAchievement::create([
+            'request_number' => 'ACH-2026-REJ001',
+            'user_id' => $user->id,
+            'category_id' => AchievementCategory::first()->id,
+            'level_id' => AchievementLevel::first()->id,
+            'title' => 'Отклонённое достижение',
+            'achieved_at' => now()->subDay(),
+            'document_path' => $documentPath,
+            'document_original_name' => 'rejected-document.pdf',
+            'document_mime' => 'application/pdf',
+            'document_size' => strlen('original proof'),
+            'status' => 'rejected',
+        ]);
+
+        $draft = StudentAchievement::create([
+            'request_number' => 'ACH-2026-RES001',
+            'user_id' => $user->id,
+            'category_id' => $original->category_id,
+            'level_id' => $original->level_id,
+            'title' => 'Черновик повторной подачи',
+            'achieved_at' => $original->achieved_at,
+            'document_path' => $documentPath,
+            'document_original_name' => $original->document_original_name,
+            'document_mime' => $original->document_mime,
+            'document_size' => $original->document_size,
+            'status' => 'draft',
+            'parent_id' => $original->id,
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('achievements.destroy', $draft))
+            ->assertRedirect(route('achievements.index'));
+
+        $this->assertDatabaseMissing('student_achievements', ['id' => $draft->id]);
+        $this->assertDatabaseHas('student_achievements', [
+            'id' => $original->id,
+            'document_path' => $documentPath,
+        ]);
+        Storage::disk('local')->assertExists($documentPath);
+    }
+
     public function test_submitting_incomplete_draft_requires_submission_fields_and_document(): void
     {
         $user = User::factory()->create(['role' => 'user']);
