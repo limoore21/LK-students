@@ -100,3 +100,4 @@ Route::middleware(['web'])->group(function () {
         return redirect()->route('bells.templates.index');
     })->name('bells.index');
 });
+Route::resource('debts', App\Http\Controllers\Debts\DebtController::class)->middleware('auth');
