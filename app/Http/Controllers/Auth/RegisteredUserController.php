@@ -12,13 +12,26 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class RegisteredUserController extends Controller
 {
+    #[OA\Get(
+        path: '/register',
+        summary: 'Форма регистрации нового пользователя',
+        tags: ['Аутентификация'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     public function create(): View
     {
         return view('auth.register');
     }
+    #[OA\Post(
+        path: '/register',
+        summary: 'Регистрация нового пользователя',
+        tags: ['Аутентификация'],
+        responses: [new OA\Response(response: 302, description: 'Успешная регистрация')]
+    )]
 
      public function store(Request $request): RedirectResponse
     {

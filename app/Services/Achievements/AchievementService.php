@@ -2,10 +2,9 @@
 
 namespace App\Services\Achievements;
 
-use App\Models\AchievementNotification;
-use App\Models\AchievementReviewHistory;
+use App\Enums\Achievements\AchievementStatus;
+use App\Models\Achievements\StudentAchievement;
 use App\Models\Group;
-use App\Models\StudentAchievement;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -13,42 +12,45 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-
 class AchievementService
 {
+    public function __construct(
+        private readonly AchievementActivityService $activity,
+    ) {}
+
     public function create(User $user, array $data, ?UploadedFile $document = null): StudentAchievement
     {
         $groupId = $user->profile?->group_id;
         $group = $groupId ? Group::find($groupId) : null;
 
-        $parent = !empty($data['parent_id'])
+        $parent = ! empty($data['parent_id'])
             ? StudentAchievement::where('id', $data['parent_id'])
                 ->where('user_id', $user->id)
-                ->where('status', 'rejected')
+                ->where('status', AchievementStatus::Rejected)
                 ->firstOrFail()
             : null;
 
         $fileMeta = $this->resolveFileMeta($user, $document, $parent);
-        $status = $data['action'];
+        $status = AchievementStatus::from($data['action']);
 
         return DB::transaction(function () use ($user, $group, $groupId, $data, $fileMeta, $status, $parent) {
             $lockedParent = null;
 
-if ($parent) {
-    $lockedParent = StudentAchievement::whereKey($parent->id)
-        ->where('user_id', $user->id)
-        ->where('status', 'rejected')
-        ->lockForUpdate()
-        ->firstOrFail();
+            if ($parent) {
+                $lockedParent = StudentAchievement::whereKey($parent->id)
+                    ->where('user_id', $user->id)
+                    ->where('status', AchievementStatus::Rejected)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-    if (StudentAchievement::where('parent_id', $lockedParent->id)->exists()) {
-        throw ValidationException::withMessages([
-            'parent_id' => 'Для этой заявки уже создана повторная подача.',
-        ]);
-    }
-}
+                if (StudentAchievement::where('parent_id', $lockedParent->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'parent_id' => 'Для этой заявки уже создана повторная подача.',
+                    ]);
+                }
+            }
             $achievement = StudentAchievement::create([
-                'request_number' => 'ACH-' . now()->format('Y') . '-' . strtoupper(Str::random(6)),
+                'request_number' => 'ACH-'.now()->format('Y').'-'.strtoupper(Str::random(6)),
                 'user_id' => $user->id,
                 'group_id' => $groupId,
                 'category_id' => $data['category_id'] ?? null,
@@ -60,18 +62,19 @@ if ($parent) {
                 'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
                 'status' => $status,
                 'parent_id' => $lockedParent?->id,
-                'submitted_at' => $status === 'pending' ? now() : null,
+                'submitted_at' => $status === AchievementStatus::Pending ? now() : null,
             ]);
 
-            if ($status === 'pending') {
+            if ($status === AchievementStatus::Pending) {
                 $this->logAndNotify(
-                $achievement,
-                $user,
-                $group,
-                $lockedParent ? 'reopened' : 'submitted',
-                $data['student_comment'] ?? null
-            );
+                    $achievement,
+                    $user,
+                    $group,
+                    $lockedParent ? 'reopened' : 'submitted',
+                    $data['student_comment'] ?? null
+                );
             }
+
             return $achievement;
         });
     }
@@ -93,7 +96,7 @@ if ($parent) {
             $fileMeta = $this->storeFile($user, $document);
         }
 
-        $status = $data['action'];
+        $status = AchievementStatus::from($data['action']);
 
         return DB::transaction(function () use ($achievement, $user, $group, $groupId, $data, $fileMeta, $status) {
             $achievement->update([
@@ -106,10 +109,10 @@ if ($parent) {
                 ...$fileMeta,
                 'show_in_profile' => (bool) ($data['show_in_profile'] ?? false),
                 'status' => $status,
-                'submitted_at' => $status === 'pending' ? now() : null,
+                'submitted_at' => $status === AchievementStatus::Pending ? now() : null,
             ]);
 
-            if ($status === 'pending') {
+            if ($status === AchievementStatus::Pending) {
                 $this->logAndNotify($achievement, $user, $group, 'submitted', $data['student_comment'] ?? null);
             }
 
@@ -149,7 +152,7 @@ if ($parent) {
     private function storeFile(User $user, UploadedFile $file): array
     {
         return [
-            'document_path' => $file->store('achievements/user_' . $user->id, 'local'),
+            'document_path' => $file->store('achievements/user_'.$user->id, 'local'),
             'document_original_name' => $file->getClientOriginalName(),
             'document_mime' => $file->getMimeType() ?? $file->getClientMimeType(),
             'document_size' => $file->getSize(),
@@ -165,21 +168,15 @@ if ($parent) {
 
     private function logAndNotify(StudentAchievement $achievement, User $user, ?Group $group, string $action, ?string $comment): void
     {
-        AchievementReviewHistory::create([
-            'achievement_id' => $achievement->id,
-            'reviewer_id' => $user->id,
-            'action' => $action,
-            'comment' => $comment,
-        ]);
+        $this->activity->log($achievement, $user, $action, comment: $comment);
 
         if ($group?->curator_id) {
-            AchievementNotification::create([
-                'user_id' => $group->curator_id,
-                'achievement_id' => $achievement->id,
-                'type' => 'submitted',
-                'message' => "Курсант {$user->name} подал заявку {$achievement->request_number}: «{$achievement->title}».",
-                'is_read' => false,
-            ]);
+            $this->activity->notify(
+                $achievement,
+                $group->curator_id,
+                'submitted',
+                "Курсант {$user->name} подал заявку {$achievement->request_number}: «{$achievement->title}».",
+            );
         }
     }
 }

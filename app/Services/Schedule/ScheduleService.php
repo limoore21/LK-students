@@ -10,6 +10,7 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -89,16 +90,17 @@ class ScheduleService
         if ($user->role === 'teacher') {
             $teacherId = $this->accessService->ownTeacherId($user);
 
-            if ($teacherId !== null) {
-                $query->where('teacher_id', $teacherId);
-            } else {
-                $query->whereRaw('1 = 0');
+            if ($teacherId === null) {
+                // Преподаватель не привязан к справочнику — чужие занятия не показываем.
+                return new Collection();
             }
+
+            $query->where('teacher_id', $teacherId);
         } elseif (! empty($visibleGroupIds)) {
             $query->whereIn('group_id', $visibleGroupIds);
         } else {
             // Нет доступных групп — не показываем чужие занятия.
-            $query->whereRaw('1 = 0');
+            return new Collection();
         }
 
         if ($groupId !== null) {
@@ -111,8 +113,10 @@ class ScheduleService
     /**
      * Занятия без кабинета на дату (для ежедневного назначения).
      */
-    public function unassignedOn(string $date, ?int $groupId = null): Collection
+    public function unassignedOn(User $viewer, string $date, ?int $groupId = null): Collection
     {
+        $this->assertCanManage($viewer);
+
         $query = ScheduleLesson::query()
             ->with(['group', 'subject', 'teacher', 'room'])
             ->whereDate('date', $date)
@@ -130,8 +134,10 @@ class ScheduleService
     /**
      * Занятия на дату для редактора (все, с подсветкой без кабинета).
      */
-    public function lessonsOn(string $date, ?int $groupId = null, bool $onlyUnassigned = false): Collection
+    public function lessonsOn(User $viewer, string $date, ?int $groupId = null, bool $onlyUnassigned = false): Collection
     {
+        $this->assertCanManage($viewer);
+
         $query = ScheduleLesson::query()
             ->with(['group', 'subject', 'teacher', 'room'])
             ->whereDate('date', $date)
@@ -154,6 +160,7 @@ class ScheduleService
      */
     public function createLesson(User $actor, array $data): ScheduleLesson
     {
+        $this->assertCanManage($actor);
         $this->assertNoConflicts($data, null);
 
         return DB::transaction(function () use ($actor, $data) {
@@ -180,6 +187,8 @@ class ScheduleService
      */
     public function updateLesson(User $actor, ScheduleLesson $lesson, array $data): ScheduleLesson
     {
+        $this->assertCanManage($actor);
+
         // Объединяем текущие значения занятия с присланными изменениями.
         $merged = [
             'group_id' => $lesson->group_id,
@@ -220,6 +229,8 @@ class ScheduleService
      */
     public function deleteLesson(User $actor, ScheduleLesson $lesson): void
     {
+        $this->assertCanManage($actor);
+
         $summary = 'Удалено занятие: ' . $this->describe($lesson);
         $groupId = $lesson->group_id;
 
@@ -245,6 +256,8 @@ class ScheduleService
      */
     public function assignRooms(User $actor, array $rooms): int
     {
+        $this->assertCanManage($actor);
+
         $count = 0;
 
         // Сначала проверяем все строки, чтобы не сохранять частично назначенные кабинеты.
@@ -348,6 +361,20 @@ class ScheduleService
             throw ValidationException::withMessages([
                 'room_id' => 'Кабинет уже занят в эту дату и пару.',
             ]);
+        }
+    }
+
+    /**
+     * Управлять расписанием может только учебная часть и администратор.
+     * Проверка здесь, а не только на маршруте, — чтобы её нельзя было обойти
+     * новым способом вызова (например, через API-контроллер).
+     *
+     * @throws AuthorizationException
+     */
+    private function assertCanManage(User $actor): void
+    {
+        if (! $this->accessService->canManage($actor)) {
+            throw new AuthorizationException('Управление расписанием доступно только учебной части.');
         }
     }
 

@@ -8,9 +8,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class PasswordResetLinkController extends Controller
 {
+    #[OA\Get(
+        path: '/forgot-password',
+        summary: 'Форма запроса ссылки для сброса пароля',
+        tags: ['Аутентификация'],
+        responses: [new OA\Response(response: 200, description: 'OK')]
+    )]
     /**
      * Display the password reset link request view.
      */
@@ -18,7 +25,12 @@ class PasswordResetLinkController extends Controller
     {
         return view('auth.forgot-password');
     }
-
+    #[OA\Post(
+        path: '/forgot-password',
+        summary: 'Отправка ссылки для сброса пароля на email',
+        tags: ['Аутентификация'],
+        responses: [new OA\Response(response: 302, description: 'Ссылка отправлена')]
+    )]
     /**
      * Handle an incoming password reset link request.
      *

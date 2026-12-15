@@ -3,10 +3,10 @@
 namespace App\Services\Schedule;
 
 use App\Models\Group;
+use App\Models\ScheduleLesson;
 use App\Models\StudentProfile;
 use App\Models\Teacher;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 
 class ScheduleAccessService
 {
@@ -29,7 +29,10 @@ class ScheduleAccessService
     public function visibleGroupIds(User $user): array
     {
         if (in_array($user->role, ['study_office', 'admin'], true)) {
-            return Group::query()->pluck('id')->map(fn ($id) => (int) $id)->all();
+            return Group::query()
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
         }
 
         if ($user->role === 'curator') {
@@ -41,13 +44,13 @@ class ScheduleAccessService
         }
 
         if ($user->role === 'teacher') {
-            $teacherId = Teacher::query()->where('user_id', $user->id)->value('id');
+            $teacherId = $this->ownTeacherId($user);
 
             if ($teacherId === null) {
                 return [];
             }
 
-            return DB::table('schedule_lessons')
+            return ScheduleLesson::query()
                 ->where('teacher_id', $teacherId)
                 ->distinct()
                 ->pluck('group_id')
@@ -55,14 +58,11 @@ class ScheduleAccessService
                 ->all();
         }
 
-        $groupId = StudentProfile::query()
-            ->where('user_id', $user->id)
-            ->whereNotNull('group_id')
-            ->value('group_id');
-
         // Если группа курсанту не назначена — расписание не показываем:
         // доступ к чужим группам не выдаём.
-        return $groupId !== null ? [(int) $groupId] : [];
+        $groupId = $this->ownGroupId($user);
+
+        return $groupId !== null ? [$groupId] : [];
     }
 
     /**
@@ -109,10 +109,5 @@ class ScheduleAccessService
         }
 
         return ['today', 'week'];
-    }
-
-    public function canView(User $user): bool
-    {
-        return true;
     }
 }

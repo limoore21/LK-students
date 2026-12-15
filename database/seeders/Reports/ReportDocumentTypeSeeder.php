@@ -8,6 +8,12 @@ class ReportDocumentTypeSeeder extends Seeder
 {
     public function run(): void
     {
+        $departmentId = DB::table('departments')->value('id');
+
+        if (! $departmentId) {
+            return;
+        }
+
         $types = [
             [
                 'name' => 'Рапорт на увольнение',
@@ -15,7 +21,7 @@ class ReportDocumentTypeSeeder extends Seeder
                 'description' => 'Рапорт на увольнение из учебного заведения',
                 'processing_time' => 5,
                 'is_active' => true,
-                'department_id' => 1, // замените на реальный ID отделения
+                'department_id' => $departmentId,
                 'is_explanatory' => false,
             ],
             [
@@ -24,7 +30,7 @@ class ReportDocumentTypeSeeder extends Seeder
                 'description' => 'Рапорт о допуске к пересдаче',
                 'processing_time' => 3,
                 'is_active' => true,
-                'department_id' => 1,
+                'department_id' => $departmentId,
                 'is_explanatory' => false,
             ],
             [
@@ -33,7 +39,7 @@ class ReportDocumentTypeSeeder extends Seeder
                 'description' => 'Рапорт о выделении материальной помощи',
                 'processing_time' => 7,
                 'is_active' => true,
-                'department_id' => 1,
+                'department_id' => $departmentId,
                 'is_explanatory' => false,
             ],
             [
@@ -42,7 +48,7 @@ class ReportDocumentTypeSeeder extends Seeder
                 'description' => 'Заявление на предоставление места в общежитии',
                 'processing_time' => 5,
                 'is_active' => true,
-                'department_id' => 1,
+                'department_id' => $departmentId,
                 'is_explanatory' => false,
             ],
             [
@@ -51,7 +57,7 @@ class ReportDocumentTypeSeeder extends Seeder
                 'description' => 'Объяснительная записка по факту нарушения',
                 'processing_time' => 3,
                 'is_active' => true,
-                'department_id' => 1,
+                'department_id' => $departmentId,
                 'is_explanatory' => true,
             ],
             [
@@ -60,16 +66,22 @@ class ReportDocumentTypeSeeder extends Seeder
                 'description' => 'Запрос на выдачу характеристики с места учебы',
                 'processing_time' => 5,
                 'is_active' => true,
-                'department_id' => 1,
+                'department_id' => $departmentId,
                 'is_explanatory' => false,
             ],
         ];
 
         foreach ($types as $type) {
-            DB::table('report_document_types')->insert(array_merge($type, [
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]));
+            DB::table('report_document_types')->updateOrInsert(
+                [
+                    'department_id' => $type['department_id'],
+                    'code' => $type['code'],
+                ],
+                array_merge($type, [
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ])
+            );
         }
     }
 }
