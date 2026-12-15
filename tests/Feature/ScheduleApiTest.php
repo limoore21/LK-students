@@ -65,7 +65,7 @@ class ScheduleApiTest extends TestCase
         $otherGroup = $this->makeGroup('ИС-32');
         $cadet = $this->makeCadet($ownGroup);
         $subject = Subject::create(['name' => 'Базы данных']);
-        $date = now()->addWeek()->toDateString();
+        $date = now()->toDateString();
 
         $ownLesson = ScheduleLesson::create([
             'group_id' => $ownGroup->id,
@@ -83,12 +83,12 @@ class ScheduleApiTest extends TestCase
         ]);
 
         $this->actingAs($cadet)
-            ->getJson('/api/v1/schedule?view=day&date='.$date)
+            ->getJson('/api/v1/schedule?view=today')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $ownLesson->id)
             ->assertJsonPath('data.0.group.id', $ownGroup->id)
-            ->assertJsonPath('meta.view', 'day');
+            ->assertJsonPath('meta.view', 'today');
     }
 
     public function test_cadet_cannot_request_another_group_or_an_unavailable_view(): void
