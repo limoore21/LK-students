@@ -161,9 +161,17 @@ class AchievementService
 
     private function deleteFile(?string $path): void
     {
-        if ($path && Storage::disk('local')->exists($path)) {
-            Storage::disk('local')->delete($path);
+        if (! $path || ! Storage::disk('local')->exists($path)) {
+            return;
         }
+
+        $referencesCount = StudentAchievement::where('document_path', $path)->count();
+
+        if ($referencesCount > 1) {
+            return;
+        }
+
+        Storage::disk('local')->delete($path);
     }
 
     private function logAndNotify(StudentAchievement $achievement, User $user, ?Group $group, string $action, ?string $comment): void
