@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['role:user'])->prefix('achievements')->name('achievements.')->group(function () {
     Route::get('/', [AchievementController::class, 'index'])->name('index');
     Route::get('/create', [AchievementController::class, 'create'])->name('create');
-    Route::post('/', [AchievementController::class, 'store'])->name('store');
+    Route::post('/', [AchievementController::class, 'store'])->name('store')->middleware('throttle:20,1');
     Route::get('/{achievement}/edit', [AchievementController::class, 'edit'])->name('edit');
-    Route::put('/{achievement}', [AchievementController::class, 'update'])->name('update');
+    Route::put('/{achievement}', [AchievementController::class, 'update'])->name('update')->middleware('throttle:20,1');
     Route::delete('/{achievement}', [AchievementController::class, 'destroy'])->name('destroy');
     Route::post('/notifications/{notification}/read', [AchievementNotificationController::class, 'markRead'])->name('notifications.read');
     Route::patch('/{achievement}/profile-visibility', [AchievementController::class, 'updateProfileVisibility'])->name('visibility.update');
@@ -24,5 +24,5 @@ Route::middleware(['role:curator'])->prefix('curator/achievements')->name('curat
     Route::get('/', [AchievementModerationController::class, 'index'])->name('index');
     Route::get('/{achievement}', [AchievementModerationController::class, 'show'])->name('show');
     Route::get('/{achievement}/document', [AchievementModerationController::class, 'document'])->name('document');
-    Route::post('/{achievement}/decision', [AchievementModerationController::class, 'decide'])->name('decide');
+    Route::post('/{achievement}/decision', [AchievementModerationController::class, 'decide'])->name('decide')->middleware('throttle:20,1');
 });

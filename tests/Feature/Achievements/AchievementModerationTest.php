@@ -14,6 +14,7 @@ use Database\Seeders\Achievements\AchievementLevelSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -443,7 +444,21 @@ class AchievementModerationTest extends TestCase
             'reviewer_id' => null,
         ]);
     }
-    
+
+    /**
+     * Отправка заявок и решения куратора ограничены по частоте (20 запросов в минуту)
+     */
+    public function test_achievement_write_routes_are_throttled(): void
+    {
+        foreach (['achievements.store', 'achievements.update', 'curator.achievements.decide'] as $name) {
+            $this->assertContains(
+                'throttle:20,1',
+                Route::getRoutes()->getByName($name)->gatherMiddleware(),
+                "Маршрут {$name} без ограничения частоты"
+            );
+        }
+    }
+
     /**
      * Неверная категория в URL — редирект на очередь без параметров с ошибкой
      */
