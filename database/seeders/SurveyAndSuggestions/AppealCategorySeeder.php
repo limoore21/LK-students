@@ -28,7 +28,11 @@ class AppealCategorySeeder extends Seeder
         ];
 
         foreach ($categoriesName as $category) {
-            AppealCategory::firstOrCreate($category);
-        }
+            AppealCategory::updateOrCreate(
+                ['name' => $category['name']],
+                ['sort_order' => $category['sort_order']]
+            );
+}
+
     }
 }
