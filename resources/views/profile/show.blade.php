@@ -38,7 +38,7 @@
                 @endif
 
                 <div class="mt-6">
-                    <a href="{{ route('dashboard') }}" class="text-blue-600 hover:underline">← Назад на главную</a>
+                    <a href="{{ route('dashboard') }}" class="text-indigo-600 hover:underline">← Назад на главную</a>
                 </div>
             </div>
         </div>

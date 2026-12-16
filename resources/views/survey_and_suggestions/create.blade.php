@@ -17,7 +17,7 @@
                         <label class="block text-sm font-medium text-gray-700 mb-2">Тип обращения</label>
                         <div class="grid grid-cols-2 gap-3">
                             <button dusk="create-suggestion-btn" type="button" id="btn-type-suggestion"
-                                    class="py-2.5 px-4 rounded-lg border text-sm font-semibold transition border-blue-600 bg-blue-50 text-blue-700">
+                                    class="py-2.5 px-4 rounded-lg border text-sm font-semibold transition border-indigo-600 bg-indigo-50 text-indigo-700">
                                 Предложение
                             </button>
                             <button dusk="create-survey-btn" type="button" id="btn-type-poll"
@@ -34,20 +34,20 @@
 
                     <div>
                         <label for="suggestion-title" class="block text-sm font-medium text-gray-700 mb-1">
-                            Заголовок <span class="text-red-500">*</span>
+                            Заголовок <span class="text-rose-700">*</span>
                         </label>
                         <input type="text" id="suggestion-title" name="title" value="{{ old('title') }}" minlength="5" maxlength="100" required
                                placeholder="Краткая тема (от 5 до 100 символов)"
-                               class="w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg shadow-sm">
+                               class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm">
                         <x-input-error :messages="$errors->get('title')" class="mt-1" />
                     </div>
 
                     <div>
                         <label for="suggestion-category" class="block text-sm font-medium text-gray-700 mb-1">
-                            Категория <span class="text-red-500">*</span>
+                            Категория <span class="text-rose-700">*</span>
                         </label>
                         <select id="suggestion-category" name="appeal_category_id" required
-                                class="w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg shadow-sm">
+                                class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm">
                             <option value="">Выберите категорию...</option>
                             @foreach(\App\Models\SurveyAndSuggestions\AppealCategory::all() as $cat)
                                 <option value="{{ $cat->id }}" @selected(old('appeal_category_id') == $cat->id)>{{ $cat->name }}</option>
@@ -58,17 +58,17 @@
 
                     <div>
                         <label for="suggestion-content" class="block text-sm font-medium text-gray-700 mb-1">
-                            Текст обращения <span class="text-red-500">*</span>
+                            Текст обращения <span class="text-rose-700">*</span>
                         </label>
                         <textarea id="suggestion-content" name="content" rows="5" minlength="10" maxlength="2000" required
                                   placeholder="Опишите суть (от 10 до 2000 символов)..."
-                                  class="w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg shadow-sm">{{ old('content') }}</textarea>
+                                  class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm">{{ old('content') }}</textarea>
                         <x-input-error :messages="$errors->get('content')" class="mt-1" />
                     </div>
 
                     <div class="flex items-start gap-2.5 pt-1">
                         <input type="checkbox" id="is_anonymously" name="is_anonymously" value="1" @checked(old('is_anonymously'))
-                               class="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 shadow-sm">
+                               class="mt-0.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shadow-sm">
                         <label for="is_anonymously" class="text-sm text-gray-700 leading-snug cursor-pointer">
                             Отправить анонимно (имя и аватарка будут скрыты от других пользователей)
                         </label>
@@ -76,7 +76,7 @@
 
                     <div class="flex items-center justify-end sm:justify-start gap-3 pt-4 border-t border-gray-200">
                         <button type="submit"
-                                class="w-full sm:w-auto px-6 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">
+                                class="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition">
                             Отправить обращение
                         </button>
                     </div>
@@ -89,20 +89,20 @@
 
                         <div>
                             <label for="poll-title" class="block text-sm font-medium text-gray-700 mb-1">
-                                Заголовок <span class="text-red-500">*</span>
+                                Заголовок <span class="text-rose-700">*</span>
                             </label>
                             <input dusk="create-appeal-title" type="text" id="poll-title" name="title" value="{{ old('title') }}" minlength="5" maxlength="100" required
                                    placeholder="Краткая тема (от 5 до 100 символов)"
-                                   class="w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg shadow-sm">
+                                   class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm">
                             <x-input-error :messages="$errors->get('title')" class="mt-1" />
                         </div>
 
                         <div>
                             <label for="poll-category" class="block text-sm font-medium text-gray-700 mb-1">
-                                Категория <span class="text-red-500">*</span>
+                                Категория <span class="text-rose-700">*</span>
                             </label>
                             <select dusk="create-appeal-category" id="poll-category" name="appeal_category_id" required
-                                    class="w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg shadow-sm">
+                                    class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm">
                                 <option value="">Выберите категорию...</option>
                                 @foreach(\App\Models\SurveyAndSuggestions\AppealCategory::all() as $cat)
                                     <option value="{{ $cat->id }}" @selected(old('appeal_category_id') == $cat->id)>{{ $cat->name }}</option>
@@ -113,11 +113,11 @@
 
                         <div>
                             <label for="poll-content" class="block text-sm font-medium text-gray-700 mb-1">
-                                Текст обращения <span class="text-red-500">*</span>
+                                Текст обращения <span class="text-rose-700">*</span>
                             </label>
                             <textarea dusk="create-appeal-content" id="poll-content" name="content" rows="5" minlength="10" maxlength="2000" required
                                       placeholder="Опишите суть (от 10 до 2000 символов)..."
-                                      class="w-full border-gray-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg shadow-sm">{{ old('content') }}</textarea>
+                                      class="w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-lg shadow-sm">{{ old('content') }}</textarea>
                             <x-input-error :messages="$errors->get('content')" class="mt-1" />
                         </div>
 
@@ -140,7 +140,7 @@
                                                placeholder="Вариант ответа {{ $index + 1 }}"
                                                class="w-full border-gray-300 focus:border-purple-500 focus:ring-purple-500 rounded-lg shadow-sm text-sm">
                                         <button type="button" title="Удалить вариант"
-                                                class="remove-option-btn px-3 py-2 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg text-sm font-medium transition shrink-0">
+                                                class="remove-option-btn px-3 py-2 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-sm font-medium transition shrink-0">
                                             ✕
                                         </button>
                                     </div>
@@ -161,7 +161,7 @@
 
                         <div class="flex items-center justify-end sm:justify-start gap-3 pt-4 border-t border-gray-200">
                             <button dusk="create-appeal-submit" type="submit"
-                                    class="w-full sm:w-auto px-6 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">
+                                    class="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition">
                                 Создать опрос
                             </button>
                         </div>
@@ -197,7 +197,7 @@
                 if (!formS || !formP || !btnS || !btnP) return;
                 const isPoll = type === 'poll';
 
-                const activeClass = 'py-2.5 px-4 rounded-lg border text-sm font-semibold transition border-blue-600 bg-blue-50 text-blue-700';
+                const activeClass = 'py-2.5 px-4 rounded-lg border text-sm font-semibold transition border-indigo-600 bg-indigo-50 text-indigo-700';
                 const inactiveClass = 'py-2.5 px-4 rounded-lg border text-sm font-semibold transition border-gray-300 bg-white text-gray-700 hover:bg-gray-50';
 
                 formS.classList.toggle('hidden', isPoll);
@@ -225,7 +225,7 @@
                     row.className = 'flex items-center gap-2 option-row';
                     row.innerHTML = `
                         <input type="text" name="variations[]" required placeholder="Вариант ответа ${count + 1}" class="w-full border-gray-300 focus:border-purple-500 focus:ring-purple-500 rounded-lg shadow-sm text-sm">
-                        <button type="button" title="Удалить вариант" class="remove-option-btn px-3 py-2 bg-red-100 text-red-600 hover:bg-red-200 rounded-lg text-sm font-medium transition shrink-0">✕</button>
+                        <button type="button" title="Удалить вариант" class="remove-option-btn px-3 py-2 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-lg text-sm font-medium transition shrink-0">✕</button>
                     `;
                     cont.appendChild(row);
                     updateOptionsUI();
