@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex justify-between items-center">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">Опросы и предложения по улучшению</h2>
-            <a dusk="create-appeal-btn" href="{{ route('appeals.create') }}" class="px-4 py-2 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition">
+            <a dusk="create-appeal-btn" href="{{ route('appeals.create') }}" class="px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition">
                 + Создать обращение
             </a>
         </div>
@@ -21,7 +21,7 @@
 
             {{-- 1. БЛОК СТАТИСТИКИ --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg px-5 py-4 border-l-4 border-blue-500 flex items-center justify-between">
+                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg px-5 py-4 border-l-4 border-indigo-500 flex items-center justify-between">
                     <span class="text-sm font-medium text-gray-600">Общее количество обращений</span>
                     <span class="text-2xl font-bold text-gray-900">{{ $total_appeals ?? 0 }}</span>
                 </div>
@@ -38,7 +38,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
                     <div class="inline-flex rounded-lg bg-gray-100 p-1">
                         <button type="button" data-switch-type="suggestion"
-                                class="px-5 py-2 rounded-md text-sm font-semibold transition {{ ! $isPoll ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
+                                class="px-5 py-2 rounded-md text-sm font-semibold transition {{ ! $isPoll ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
                             Предложения
                         </button>
                         <button dusk="appeals-survey-list-btn" type="button" data-switch-type="poll"
@@ -48,8 +48,8 @@
                     </div>
 
                     @if(request()->hasAny(['category', 'status', 'expired_at']) && (request('category') || request('status') || request('expired_at')))
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium {{ $isPoll ? 'bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-600/20' : 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20' }}">
-                            <span class="w-1.5 h-1.5 rounded-full {{ $isPoll ? 'bg-purple-600' : 'bg-blue-600' }}"></span>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium {{ $isPoll ? 'bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-600/20' : 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/20' }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ $isPoll ? 'bg-purple-600' : 'bg-indigo-600' }}"></span>
                             Фильтры активны
                         </span>
                     @endif

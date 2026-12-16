@@ -17,7 +17,7 @@
                     <a href="{{ route('study-schedule.manage', ['tab' => 'editor', 'date' => $lesson->date->toDateString()]) }}"
                        class="text-sm font-semibold text-slate-600 hover:text-slate-900">Назад к редактору</a>
                     <button type="submit"
-                            class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                            class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
                         Сохранить изменения
                     </button>
                 </div>

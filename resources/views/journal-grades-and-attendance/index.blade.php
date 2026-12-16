@@ -71,8 +71,8 @@
                                                 }
                                             }">
                                             <span x-show="!editing" @click="editing = true" 
-                                                  class="cursor-pointer block w-full h-full py-1 font-bold hover:bg-blue-100 
-                                                  @if($grade) {{ $grade->grade_value >= 4 ? 'text-green-600' : ($grade->grade_value == 3 ? 'text-yellow-600' : 'text-red-600') }} @else text-gray-400 @endif">
+                                                  class="cursor-pointer block w-full h-full py-1 font-bold hover:bg-indigo-50 
+                                                  @if($grade) {{ $grade->grade_value >= 4 ? 'text-green-700' : ($grade->grade_value == 3 ? 'text-amber-700' : 'text-rose-700') }} @else text-gray-400 @endif">
                                                 <span x-text="value || '—'"></span>
                                             </span>
                                             <select x-show="editing" x-model="value" @change="updateGrade(value)" @blur="editing = false" 

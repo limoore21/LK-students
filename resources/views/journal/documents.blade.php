@@ -130,7 +130,7 @@
                                                 @can('approve', $doc)
                                                     <form method="POST" action="{{ route('journal.documents.approve', $doc) }}">
                                                         @csrf
-                                                        <button type="submit" class="px-2 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700">
+                                                        <button type="submit" class="px-2 py-1 bg-emerald-700 text-white text-xs rounded hover:bg-emerald-800">
                                                             Одобрить
                                                         </button>
                                                     </form>
@@ -138,7 +138,7 @@
                                                 @can('reject', $doc)
                                                     <form method="POST" action="{{ route('journal.documents.reject', $doc) }}">
                                                         @csrf
-                                                        <button type="submit" class="px-2 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700">
+                                                        <button type="submit" class="px-2 py-1 bg-rose-700 text-white text-xs rounded hover:bg-rose-800">
                                                             Отклонить
                                                         </button>
                                                     </form>
