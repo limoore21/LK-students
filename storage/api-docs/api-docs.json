@@ -775,6 +775,629 @@
                 }
             }
         },
+        "/v1/journal/groups": {
+            "get": {
+                "tags": [
+                    "API журнала"
+                ],
+                "summary": "Список доступных групп",
+                "description": "Полный адрес: GET /api/v1/journal/groups. Старшина видит свою группу, куратор — свои группы, командир роты — группы своей роты, админ — все. Курсант получает 403.",
+                "operationId": "journalApiGroups",
+                "responses": {
+                    "200": {
+                        "description": "Список групп",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "groups": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JournalGroup"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Не выполнен вход",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Метод доступен только сотрудникам",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/journal/statuses": {
+            "get": {
+                "tags": [
+                    "API журнала"
+                ],
+                "summary": "Справочник статусов отсутствия",
+                "description": "Полный адрес: GET /api/v1/journal/statuses. Код, название и признак уважительности. Доступен любому авторизованному пользователю.",
+                "operationId": "journalApiStatuses",
+                "responses": {
+                    "200": {
+                        "description": "Список статусов",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "statuses": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JournalStatus"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Не выполнен вход",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/journal/groups/{group}/week": {
+            "get": {
+                "tags": [
+                    "API журнала"
+                ],
+                "summary": "Отметки группы за неделю",
+                "description": "Полный адрес: GET /api/v1/journal/groups/{group}/week. Сетка «курсанты × дни × пары»: список курсантов с итогами, отметки, подписи дней и дни, закрытые для правки. В параметре week можно передать любой день недели; неверная дата заменяется текущей неделей.",
+                "operationId": "journalApiGroupWeek",
+                "parameters": [
+                    {
+                        "name": "group",
+                        "in": "path",
+                        "description": "ID группы",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "week",
+                        "in": "query",
+                        "description": "Дата недели (ГГГГ-ММ-ДД)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Данные за неделю",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "group": {
+                                            "$ref": "#/components/schemas/JournalGroup"
+                                        },
+                                        "week_start": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "example": "2026-12-14"
+                                        },
+                                        "week_end": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "example": "2026-12-19"
+                                        },
+                                        "days": {
+                                            "type": "array",
+                                            "description": "Даты недели: понедельник — суббота",
+                                            "items": {
+                                                "type": "string",
+                                                "format": "date"
+                                            }
+                                        },
+                                        "lesson_counts": {
+                                            "type": "object",
+                                            "description": "Количество пар по дням: дата → число",
+                                            "additionalProperties": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "cadets": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer",
+                                                        "example": 7
+                                                    },
+                                                    "name": {
+                                                        "type": "string",
+                                                        "example": "Иванов И.И."
+                                                    },
+                                                    "total": {
+                                                        "type": "integer",
+                                                        "example": 2
+                                                    },
+                                                    "excused": {
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    },
+                                                    "unexcused": {
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "records": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JournalRecord"
+                                            }
+                                        },
+                                        "signatures": {
+                                            "type": "array",
+                                            "description": "Подписи старшины и командира за каждый день недели",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "date": {
+                                                        "type": "string",
+                                                        "format": "date"
+                                                    },
+                                                    "sergeant_signed_at": {
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "nullable": true
+                                                    },
+                                                    "commander_signed_at": {
+                                                        "type": "string",
+                                                        "format": "date-time",
+                                                        "nullable": true
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "locked_days": {
+                                            "type": "object",
+                                            "description": "Дата → причина, почему пользователю нельзя менять отметки в этот день",
+                                            "additionalProperties": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "totals": {
+                                            "$ref": "#/components/schemas/JournalTotals"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Не выполнен вход",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет доступа к группе",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Группа не найдена",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/journal/groups/{group}/documents": {
+            "get": {
+                "tags": [
+                    "API журнала"
+                ],
+                "summary": "Документы курсантов группы",
+                "description": "Полный адрес: GET /api/v1/journal/groups/{group}/documents. Справки и рапорты: курсант, тип, период и статус проверки. Файлы документов через API не отдаются.",
+                "operationId": "journalApiGroupDocuments",
+                "parameters": [
+                    {
+                        "name": "group",
+                        "in": "path",
+                        "description": "ID группы",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Список документов",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "group": {
+                                            "$ref": "#/components/schemas/JournalGroup"
+                                        },
+                                        "documents": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JournalDocument"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Не выполнен вход",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет доступа к группе",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Группа не найдена",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/journal/groups/{group}/remarks": {
+            "get": {
+                "tags": [
+                    "API журнала"
+                ],
+                "summary": "Замечания по группе",
+                "description": "Полный адрес: GET /api/v1/journal/groups/{group}/remarks. Групповые и персональные замечания: курсант, дата, текст и кто подписал.",
+                "operationId": "journalApiGroupRemarks",
+                "parameters": [
+                    {
+                        "name": "group",
+                        "in": "path",
+                        "description": "ID группы",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Список замечаний",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "group": {
+                                            "$ref": "#/components/schemas/JournalGroup"
+                                        },
+                                        "remarks": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JournalRemark"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Не выполнен вход",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет доступа к группе",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Группа не найдена",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/journal/cabinet": {
+            "get": {
+                "tags": [
+                    "API журнала"
+                ],
+                "summary": "Личный кабинет курсанта",
+                "description": "Полный адрес: GET /api/v1/journal/cabinet. Свои отметки за неделю, замечания, документы и статистика. Доступен курсанту и старшине, остальным ролям — 403.",
+                "operationId": "journalApiCabinet",
+                "parameters": [
+                    {
+                        "name": "week",
+                        "in": "query",
+                        "description": "Дата недели (ГГГГ-ММ-ДД)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Данные личного кабинета",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "user": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer",
+                                                    "example": 7
+                                                },
+                                                "name": {
+                                                    "type": "string",
+                                                    "example": "Иванов И.И."
+                                                }
+                                            }
+                                        },
+                                        "group_id": {
+                                            "type": "integer",
+                                            "nullable": true,
+                                            "example": 3
+                                        },
+                                        "week_start": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "example": "2026-12-14"
+                                        },
+                                        "week_end": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "example": "2026-12-19"
+                                        },
+                                        "days": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "format": "date"
+                                            }
+                                        },
+                                        "lesson_counts": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "records": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JournalRecord"
+                                            }
+                                        },
+                                        "week_totals": {
+                                            "$ref": "#/components/schemas/JournalTotals"
+                                        },
+                                        "all_time_totals": {
+                                            "$ref": "#/components/schemas/JournalTotals"
+                                        },
+                                        "remarks": {
+                                            "type": "array",
+                                            "description": "Последние 10 замечаний",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JournalRemark"
+                                            }
+                                        },
+                                        "documents": {
+                                            "type": "array",
+                                            "description": "Последние 10 документов",
+                                            "items": {
+                                                "$ref": "#/components/schemas/JournalDocument"
+                                            }
+                                        },
+                                        "remarks_count": {
+                                            "type": "integer",
+                                            "example": 2
+                                        },
+                                        "documents_count": {
+                                            "type": "integer",
+                                            "example": 1
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Не выполнен вход",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Кабинет доступен только курсанту и старшине",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/journal/export": {
+            "get": {
+                "tags": [
+                    "API журнала"
+                ],
+                "summary": "Выгрузка журнала в Excel",
+                "description": "Полный адрес: GET /api/v1/journal/export. Файл .xlsx с листами «Журнал», «Сводка» и «Подписи» за выбранную неделю.",
+                "operationId": "journalApiExport",
+                "parameters": [
+                    {
+                        "name": "group_id",
+                        "in": "query",
+                        "description": "ID группы",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "week",
+                        "in": "query",
+                        "description": "Дата недели (ГГГГ-ММ-ДД)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Файл .xlsx",
+                        "content": {
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Не выполнен вход",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет доступа к группе",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Группа не найдена",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Не передан group_id или передано не число",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JournalValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/journal/cabinet": {
             "get": {
                 "tags": [
@@ -1550,7 +2173,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Создание нового предложения по улучшению",
-                "operationId": "149c99e1dc7956751edc82634bdcc435",
+                "operationId": "8a6981091803ca6c3e30b32921d1061d",
                 "responses": {
                     "302": {
                         "description": "Предложение создано"
@@ -1564,7 +2187,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Добавление комментария к предложению",
-                "operationId": "5f5305a236c40fbdd171683e33585526",
+                "operationId": "2178cbdefc7ee51234b106d63ce9e79a",
                 "parameters": [
                     {
                         "name": "suggestion_id",
@@ -1588,7 +2211,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Просмотр карточки предложения",
-                "operationId": "78d0196cfba5c4e32033ff56d0a3fa9f",
+                "operationId": "b22d7b11ed43c2ccece8025977e0d6aa",
                 "parameters": [
                     {
                         "name": "id",
@@ -1612,7 +2235,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Удаление предложения",
-                "operationId": "8cfc17564cbcf01271bcd4128fa56364",
+                "operationId": "ba4692949ff8f001bb2d18f9898f16f7",
                 "parameters": [
                     {
                         "name": "id",
@@ -1636,7 +2259,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Лента опросов и предложений по улучшению",
-                "operationId": "87352a8f4b41c1f207c4796236ed6aa1",
+                "operationId": "a64d9a9f37520cb49e0da9d80b2de60d",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -1650,7 +2273,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Форма создания опроса или предложения",
-                "operationId": "32002b74a2321550bbcf130e1df94149",
+                "operationId": "c5452f4fe28356b352e14469170f67eb",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -1664,7 +2287,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Создание нового опроса",
-                "operationId": "bf3f0d7f0d9f8770f3c08579e8985650",
+                "operationId": "92fd30717c341685e394814326eefa02",
                 "responses": {
                     "302": {
                         "description": "Опрос создан"
@@ -1678,7 +2301,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Просмотр карточки опроса и результатов",
-                "operationId": "a5bdb309a45ab89fb650d8f0c754430e",
+                "operationId": "55c7c47f81b667d2d524415ae4083f84",
                 "parameters": [
                     {
                         "name": "id",
@@ -1702,7 +2325,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Голосование в опросе",
-                "operationId": "f1516c2a8bbcd0db1eb997a33b67312c",
+                "operationId": "91333fd799642277d4f866a58dc8a0d0",
                 "parameters": [
                     {
                         "name": "id",
@@ -1726,7 +2349,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Экспорт результатов опроса в PDF",
-                "operationId": "c042e0f0f96a61396d966e3fb1e90af1",
+                "operationId": "c28aaf3e4b6c871320b5117224d39586",
                 "parameters": [
                     {
                         "name": "id",
@@ -1750,7 +2373,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Удаление опроса",
-                "operationId": "82da6756a5d5d88155752bd8f1f92f33",
+                "operationId": "754516ddcf12022b4e1646583019f8f0",
                 "parameters": [
                     {
                         "name": "id",
@@ -1769,7 +2392,305 @@
             }
         }
     },
+    "components": {
+        "schemas": {
+            "JournalGroup": {
+                "type": "object",
+                "description": "Учебная группа",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "ИС-21"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "JournalStatus": {
+                "type": "object",
+                "description": "Статус отсутствия из справочника",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "Б"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Болезнь"
+                    },
+                    "is_excused": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "code",
+                    "name",
+                    "is_excused"
+                ]
+            },
+            "JournalTotals": {
+                "type": "object",
+                "description": "Итоги по отметкам: всего, уважительных, неуважительных",
+                "properties": {
+                    "total": {
+                        "type": "integer",
+                        "example": 5
+                    },
+                    "excused": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "unexcused": {
+                        "type": "integer",
+                        "example": 2
+                    }
+                },
+                "required": [
+                    "total",
+                    "excused",
+                    "unexcused"
+                ]
+            },
+            "JournalRecord": {
+                "type": "object",
+                "description": "Отметка отсутствия за одну пару",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 15
+                    },
+                    "user_id": {
+                        "type": "integer",
+                        "example": 7
+                    },
+                    "user_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Иванов И.И."
+                    },
+                    "group_id": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-14"
+                    },
+                    "lesson_number": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "subject_name": {
+                        "type": "string",
+                        "example": "Тактическая подготовка"
+                    },
+                    "status_id": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "status_code": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Б"
+                    },
+                    "status_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Болезнь"
+                    },
+                    "is_excused": {
+                        "type": "boolean",
+                        "nullable": true,
+                        "example": true
+                    },
+                    "document_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": 4
+                    }
+                },
+                "required": [
+                    "id",
+                    "user_id",
+                    "group_id",
+                    "date",
+                    "lesson_number",
+                    "subject_name",
+                    "status_id"
+                ]
+            },
+            "JournalDocument": {
+                "type": "object",
+                "description": "Справка или рапорт курсанта",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 4
+                    },
+                    "user_id": {
+                        "type": "integer",
+                        "example": 7
+                    },
+                    "user_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Иванов И.И."
+                    },
+                    "status_id": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "status_code": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Б"
+                    },
+                    "status_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Болезнь"
+                    },
+                    "date_from": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-14"
+                    },
+                    "date_to": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-16"
+                    },
+                    "validation_status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "example": "approved"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "example": "2026-12-14T10:15:00+00:00"
+                    }
+                },
+                "required": [
+                    "id",
+                    "user_id",
+                    "status_id",
+                    "date_from",
+                    "date_to",
+                    "validation_status"
+                ]
+            },
+            "JournalRemark": {
+                "type": "object",
+                "description": "Замечание по дисциплине",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 9
+                    },
+                    "user_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": 7
+                    },
+                    "user_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Иванов И.И."
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-14"
+                    },
+                    "text": {
+                        "type": "string",
+                        "example": "Опоздал на построение"
+                    },
+                    "commander_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": 12
+                    },
+                    "commander_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Петров П.П."
+                    },
+                    "signed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "example": "2026-12-14T10:20:00+00:00"
+                    }
+                },
+                "required": [
+                    "id",
+                    "date",
+                    "text"
+                ]
+            },
+            "JournalError": {
+                "type": "object",
+                "description": "Ошибка: текст сообщения",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Список групп доступен только сотрудникам."
+                    }
+                },
+                "required": [
+                    "message"
+                ]
+            },
+            "JournalValidationError": {
+                "type": "object",
+                "description": "Ошибка проверки параметров: сообщение и список ошибок по полям",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Поле group_id обязательно."
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "message",
+                    "errors"
+                ]
+            }
+        }
+    },
     "tags": [
+        {
+            "name": "API журнала",
+            "description": "JSON-методы модуля «Журнал старшины»: группы, статусы, отметки за неделю, документы, замечания, личный кабинет и выгрузка в Excel"
+        },
         {
             "name": "Достижения",
             "description": "Достижения"
