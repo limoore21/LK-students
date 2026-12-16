@@ -6,7 +6,11 @@ use App\Models\User;
 use Database\Seeders\Achievements\AchievementCategorySeeder;
 use Database\Seeders\Achievements\AchievementLevelSeeder;
 use Database\Seeders\SurveyAndSuggestions\AppealCategorySeeder;
+
+use Database\Seeders\Reports\ReportDocumentTypeSeeder;
+
 use Database\Seeders\Structure\TestEnvironmentSeeder;
+
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -41,5 +45,7 @@ class DatabaseSeeder extends Seeder
         // Справочники и демо-расписание на две недели.
         // Временно отключено для чистой установки — включите при необходимости:
         // $this->call(ScheduleDemoSeeder::class);
+        
+         $this->call(ReportDocumentTypeSeeder::class);
     }
 }
