@@ -11,7 +11,7 @@ class UpdateExamScheduleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
     }
 
     protected function prepareForValidation(): void
@@ -23,21 +23,16 @@ class UpdateExamScheduleRequest extends FormRequest
         ];
 
         $role = auth()->user()?->role;
-        $schedule = $this->route('schedule');
 
         if ($role === 'teacher') {
             $teacher = Teacher::where('user_id', auth()->id())->first();
-            if ($teacher) {
-                $merge['type']            = 'diff_cert';
-                $merge['teacher_id']      = $teacher->id;
-                $merge['is_consultation'] = false;
-            }
-        }
 
-        if ($role !== 'teacher' && $role !== 'sergeant' && $schedule instanceof Schedule && $schedule->type === 'diff_cert') {
             $merge['type']            = 'diff_cert';
-            $merge['teacher_id']      = $schedule->teacher_id;
             $merge['is_consultation'] = false;
+
+            if ($teacher) {
+                $merge['teacher_id'] = $teacher->id;
+            }
         }
 
         $this->merge($merge);
@@ -61,18 +56,14 @@ class UpdateExamScheduleRequest extends FormRequest
     public function rules(): array
     {
         $role = auth()->user()?->role;
-        $schedule = $this->route('schedule');
-        $editingExistingDiffCert = $schedule instanceof Schedule && $schedule->type === 'diff_cert';
 
         return [
             'type' => [
                 'required',
                 Rule::in(array_keys(Schedule::TYPE_LABELS)),
-                function ($attribute, $value, $fail) use ($role, $editingExistingDiffCert) {
-                    if ($value === 'diff_cert' && !in_array($role, ['teacher', 'sergeant'], true)) {
-                        if (!($role === 'admin' && $editingExistingDiffCert)) {
-                            $fail('Дифференцированный зачёт может назначить только преподаватель или старшина.');
-                        }
+                function ($attribute, $value, $fail) use ($role) {
+                    if ($role === 'teacher' && $value !== 'diff_cert') {
+                        $fail('Преподаватель может работать только с дифференцированным зачётом.');
                     }
                 },
             ],
@@ -84,7 +75,15 @@ class UpdateExamScheduleRequest extends FormRequest
             'teacher_id'      => ['required', 'exists:teachers,id'],
             'room_id'         => ['required', 'exists:rooms,id'],
             'semester'        => ['required', 'integer', 'between:1,12'],
-            'is_consultation' => ['sometimes', 'boolean'],
+            'is_consultation' => [
+                'sometimes',
+                'boolean',
+                function ($attribute, $value, $fail) use ($role) {
+                    if ($role === 'teacher' && (bool) $value === true) {
+                        $fail('Преподаватель не может создавать консультацию.');
+                    }
+                },
+            ],
         ];
     }
 

@@ -11,7 +11,7 @@ class StoreExamScheduleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
     }
 
     protected function prepareForValidation(): void
@@ -24,10 +24,12 @@ class StoreExamScheduleRequest extends FormRequest
 
         if (auth()->check() && auth()->user()->role === 'teacher') {
             $teacher = Teacher::where('user_id', auth()->id())->first();
+
+            $merge['type']            = 'diff_cert';
+            $merge['is_consultation'] = false;
+
             if ($teacher) {
-                $merge['type']            = 'diff_cert';
-                $merge['teacher_id']      = $teacher->id;
-                $merge['is_consultation'] = false;
+                $merge['teacher_id'] = $teacher->id;
             }
         }
 
@@ -51,13 +53,15 @@ class StoreExamScheduleRequest extends FormRequest
 
     public function rules(): array
     {
+        $role = auth()->user()?->role;
+
         return [
             'type' => [
                 'required',
                 Rule::in(array_keys(Schedule::TYPE_LABELS)),
-                function ($attribute, $value, $fail) {
-                    if ($value === 'diff_cert' && !in_array(auth()->user()?->role, ['teacher', 'sergeant'], true)) {
-                        $fail('Дифференцированный зачёт может назначить только преподаватель или старшина.');
+                function ($attribute, $value, $fail) use ($role) {
+                    if ($role === 'teacher' && $value !== 'diff_cert') {
+                        $fail('Преподаватель может добавлять только дифференцированный зачёт.');
                     }
                 },
             ],
@@ -69,7 +73,15 @@ class StoreExamScheduleRequest extends FormRequest
             'teacher_id'      => ['required', 'exists:teachers,id'],
             'room_id'         => ['required', 'exists:rooms,id'],
             'semester'        => ['required', 'integer', 'between:1,12'],
-            'is_consultation' => ['sometimes', 'boolean'],
+            'is_consultation' => [
+                'sometimes',
+                'boolean',
+                function ($attribute, $value, $fail) use ($role) {
+                    if ($role === 'teacher' && (bool) $value === true) {
+                        $fail('Преподаватель не может создавать консультацию.');
+                    }
+                },
+            ],
         ];
     }
 

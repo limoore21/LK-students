@@ -19,7 +19,7 @@
                            class="px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700">
                             + Добавить дату диф. зачёта
                         </a>
-                    @elseif (in_array($role, ['study_office', 'admin', 'sergeant']))
+                    @elseif ($role === 'admin')
                         <a href="{{ route('schedules.create') }}"
                            class="px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700">
                             + Добавить запись
@@ -140,12 +140,11 @@
                                     $canManage = false;
                                     $userRole = auth()->user()?->role;
 
-                                    if (in_array($userRole, ['admin', 'sergeant'], true)) {
-                                        $canManage = true;
-                                    } elseif ($userRole === 'study_office' && $schedule->type !== 'diff_cert') {
+                                    if ($userRole === 'admin') {
                                         $canManage = true;
                                     } elseif (
-                                        $currentTeacherId
+                                        $userRole === 'teacher'
+                                        && $currentTeacherId
                                         && $schedule->type === 'diff_cert'
                                         && !$schedule->is_consultation
                                         && (int) $schedule->teacher_id === (int) $currentTeacherId

@@ -36,26 +36,23 @@ Route::middleware(['auth'])->group(function () {
     // =========================================================================
     // РАСПИСАНИЕ ЭКЗАМЕНОВ И ДИФ. ЗАЧЁТОВ (CRUD)
     // =========================================================================
-    // Старый маршрут (для ScheduleTest и обратной совместимости)
     Route::get('/schedules/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
 
     Route::prefix('schedules')->name('schedules.')->group(function () {
-        // Вывод списка
+
+        // Просмотр — всем авторизованным
         Route::get('/', [ScheduleController::class, 'index'])->name('index');
 
-        // Управление: учебный офис, админ, преподаватель (свои диф. зачёты) и старшина (всё)
-        Route::middleware('role:study_office,admin,teacher,sergeant')->group(function () {
+        // Управление — ТОЛЬКО admin (всё) и teacher (свои diff_cert)
+        Route::middleware('role:admin,teacher')->group(function () {
             Route::get('/create', [ScheduleController::class, 'create'])->name('create');
             Route::post('/', [ScheduleController::class, 'store'])->name('store');
-
             Route::get('/{schedule}/edit', [ScheduleController::class, 'edit'])
                 ->whereNumber('schedule')
                 ->name('edit');
-
             Route::match(['put', 'patch'], '/{schedule}', [ScheduleController::class, 'update'])
                 ->whereNumber('schedule')
                 ->name('update');
-
             Route::delete('/{schedule}', [ScheduleController::class, 'destroy'])
                 ->whereNumber('schedule')
                 ->name('destroy');

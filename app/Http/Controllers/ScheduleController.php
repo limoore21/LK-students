@@ -78,23 +78,29 @@ class ScheduleController extends Controller
     public function store(StoreExamScheduleRequest $request)
     {
         $data = $request->validated();
+        $role = auth()->user()?->role;
 
-        if ($data['type'] === 'diff_cert' && !in_array(auth()->user()?->role, ['teacher', 'sergeant'], true)) {
-            abort(403, 'Дифференцированный зачёт может назначить только преподаватель или старшина.');
+        if ($role === 'teacher') {
+            $teacher = $this->resolveTeacher();
+
+            if (!$teacher) {
+                abort(403, 'Для преподавателя не найден профиль Teacher. Обратитесь к администратору.');
+            }
+
+            $data['type']            = 'diff_cert';
+            $data['teacher_id']      = $teacher->id;
+            $data['is_consultation'] = false;
         }
 
-        $currentTeacher = $this->resolveTeacher();
-        if ($currentTeacher) {
-            $data['type']            = 'diff_cert';
-            $data['teacher_id']      = $currentTeacher->id;
-            $data['is_consultation'] = false;
+        if (!in_array($role, ['admin', 'teacher'], true)) {
+            abort(403, 'Недостаточно прав для добавления записи.');
         }
 
         Schedule::create($data);
 
         return redirect()
             ->route('schedules.index')
-            ->with('success', $currentTeacher
+            ->with('success', $role === 'teacher'
                 ? 'Дата дифференцированного зачёта успешно добавлена.'
                 : 'Запись в расписании экзаменов успешно добавлена.');
     }
@@ -117,23 +123,25 @@ class ScheduleController extends Controller
         $this->authorizeManage($schedule);
 
         $data = $request->validated();
+        $role = auth()->user()?->role;
 
-        $currentTeacher = $this->resolveTeacher();
-        if ($currentTeacher) {
+        if ($role === 'teacher') {
+            $teacher = $this->resolveTeacher();
+
+            if (!$teacher) {
+                abort(403, 'Для преподавателя не найден профиль Teacher. Обратитесь к администратору.');
+            }
+
             $data['type']            = 'diff_cert';
-            $data['teacher_id']      = $currentTeacher->id;
+            $data['teacher_id']      = $teacher->id;
             $data['is_consultation'] = false;
-        }
-
-        if ($data['type'] === 'diff_cert' && !in_array(auth()->user()?->role, ['teacher', 'sergeant'], true)) {
-            $data['type'] = $schedule->type;
         }
 
         $schedule->update($data);
 
         return redirect()
             ->route('schedules.index')
-            ->with('success', $currentTeacher
+            ->with('success', $role === 'teacher'
                 ? 'Дата дифференцированного зачёта обновлена.'
                 : 'Запись в расписании экзаменов обновлена.');
     }
@@ -158,33 +166,36 @@ class ScheduleController extends Controller
         return null;
     }
 
+    /**
+     * Управление:
+     *  - admin: любые записи;
+     *  - teacher: только свои diff_cert (без консультации);
+     *  - остальные: запрещено (403).
+     */
     protected function authorizeManage(Schedule $schedule): void
     {
         $role = auth()->user()?->role;
 
-        if (in_array($role, ['admin', 'sergeant'], true)) {
+        if ($role === 'admin') {
             return;
         }
 
-        if ($role === 'study_office') {
-            if ($schedule->type !== 'diff_cert') {
+        if ($role === 'teacher') {
+            $teacher = $this->resolveTeacher();
+
+            if (
+                $teacher &&
+                $schedule->type === 'diff_cert' &&
+                !$schedule->is_consultation &&
+                (int) $schedule->teacher_id === (int) $teacher->id
+            ) {
                 return;
             }
-            abort(403, 'Учебный офис не может управлять дифференцированными зачётами.');
+
+            abort(403, 'Преподаватель может управлять только своим дифференцированным зачётом.');
         }
 
-        $teacher = $this->resolveTeacher();
-
-        if (
-            $teacher &&
-            $schedule->type === 'diff_cert' &&
-            !$schedule->is_consultation &&
-            (int) $schedule->teacher_id === (int) $teacher->id
-        ) {
-            return;
-        }
-
-        abort(403, 'Недостаточно прав для управления этой записью.');
+        abort(403, 'Недостаточно прав. Доступен только просмотр.');
     }
 
     protected function formData(): array
