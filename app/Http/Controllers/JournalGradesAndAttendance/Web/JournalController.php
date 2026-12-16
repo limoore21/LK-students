@@ -9,21 +9,33 @@ use App\Models\Journal\Status;
 use App\Models\Structure\Group;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Services\Journal\JournalService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class JournalController extends Controller
 {
+    public function __construct(
+        private readonly JournalService $journalService
+    ) {
+    }
+
     public function index(Request $request)
     {
-        $weekStart = $request->filled('week')
-            ? Carbon::parse($request->string('week')->toString())->startOfWeek()
-            : now()->startOfWeek();
+        $user = auth()->user();
+
+        $weekStart = $this->journalService->weekStartFromRequest($request);
         $weekEnd = $weekStart->copy()->addDays(5);
 
         $days = collect(range(0, 5))->map(fn (int $offset) => $weekStart->copy()->addDays($offset));
 
-        $groups = Group::orderBy('name')->get();
+        // Группы: куратор — только свои, админ — все
+        $groupsQuery = Group::orderBy('name');
+        if ($user->role === 'curator') {
+            $groupsQuery->where('curator_id', $user->id);
+        }
+        $groups = $groupsQuery->get();
+
         $selectedGroupId = $request->integer('group_id') ?: $groups->first()?->id;
 
         $cadets = $selectedGroupId
@@ -34,9 +46,11 @@ class JournalController extends Controller
 
         $statuses = Status::where('code', '!=', 'Н')->orderBy('id')->get();
 
+        // whereDate, чтобы не терять субботу (datetime vs date)
         $records = JournalRecord::with(['status', 'user'])
             ->when($selectedGroupId, fn ($q) => $q->where('group_id', $selectedGroupId))
-            ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
+            ->whereDate('date', '>=', $weekStart->toDateString())
+            ->whereDate('date', '<=', $weekEnd->toDateString())
             ->get();
 
         $recordsMap = $records->keyBy(
@@ -66,39 +80,47 @@ class JournalController extends Controller
     {
         $data = $request->validated();
 
-        $record = JournalRecord::where('user_id', $data['user_id'])
-            ->whereDate('date', $data['date'])
-            ->where('lesson_number', $data['lesson_number'])
-            ->first();
+        // Проверка блокировки (для куратора/админа вернёт null — не ограничивает)
+        $this->journalService->assertDayEditable(
+            actor: $request->user(),
+            groupId: (int) $data['group_id'],
+            date: $data['date'],
+        );
 
+        // Через общий сервис: проверка группы, запись в journal_logs, удаление при null
+        $this->journalService->setAttendance(
+            actor: $request->user(),
+            cadetId: (int) $data['user_id'],
+            groupId: (int) $data['group_id'],
+            date: $data['date'],
+            lessonNumber: (int) $data['lesson_number'],
+            subjectName: $data['subject_name'],
+            statusId: isset($data['status_id']) ? (int) $data['status_id'] : null,
+            documentId: isset($data['document_id']) ? (int) $data['document_id'] : null,
+        );
+
+        // Сообщаем фронту, что была удалена отметка (если status_id пуст)
+        $response = ['success' => true];
         if (empty($data['status_id'])) {
-            if ($record) {
-                $record->delete();
-            }
-            return response()->json(['success' => true, 'deleted' => true]);
+            $response['deleted'] = true;
         }
 
-        if (!$record) {
-            $record = new JournalRecord();
-            $record->user_id = $data['user_id'];
-            $record->date = $data['date'];
-            $record->lesson_number = $data['lesson_number'];
-        }
-
-        $record->group_id = $data['group_id'];
-        $record->status_id = $data['status_id'];
-        $record->subject_name = $data['subject_name'];
-        $record->save();
-
-        return response()->json(['success' => true]);
+        return response()->json($response);
     }
 
     public function monthlyReport(Request $request)
     {
+        $user = auth()->user();
+
         $month = $request->integer('month') ?: now()->month;
         $year  = $request->integer('year') ?: now()->year;
 
-        $groups = Group::orderBy('name')->get();
+        $groupsQuery = Group::orderBy('name');
+        if ($user->role === 'curator') {
+            $groupsQuery->where('curator_id', $user->id);
+        }
+        $groups = $groupsQuery->get();
+
         $selectedGroupId = $request->integer('group_id') ?: $groups->first()?->id;
 
         $cadets = $selectedGroupId

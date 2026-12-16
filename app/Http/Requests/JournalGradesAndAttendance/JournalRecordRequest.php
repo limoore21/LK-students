@@ -20,6 +20,7 @@ class JournalRecordRequest extends FormRequest
             'date'          => 'required|date',
             'lesson_number' => 'required|integer|min:1|max:6',
             'subject_name'  => 'required|string|max:255',
+            'document_id'   => 'nullable|exists:documents,id',
         ];
     }
 

@@ -4,43 +4,59 @@ namespace App\Http\Controllers\JournalGradesAndAttendance\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Journal\JournalRecord;
-use App\Models\User;
-use App\Models\Status;
+use App\Models\Journal\Status;
 use App\Models\StudentProfile;
+use App\Models\User;
+use App\Services\Journal\JournalService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
 
 class JournalApiController extends Controller
 {
-    // GET /api/journal-grades/journal?group_id=1&week=2026-12-01
+    public function __construct(
+        private readonly JournalService $journalService
+    ) {
+    }
+
+    #[OA\Get(
+        path: '/api/journal-grades/journal',
+        summary: 'Посещаемость за неделю (JSON)',
+        tags: ['Оценки и посещаемость'],
+        parameters: [
+            new OA\Parameter(name: 'group_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'week', in: 'query', required: false, schema: new OA\Schema(type: 'string', format: 'date')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK'),
+            new OA\Response(response: 401, description: 'Unauthorized'),
+        ]
+    )]
     public function index(Request $request)
     {
-        $weekStart = $request->filled('week')
-            ? Carbon::parse($request->string('week')->toString())->startOfWeek()
-            : now()->startOfWeek();
+        $weekStart = $this->journalService->weekStartFromRequest($request);
         $weekEnd = $weekStart->copy()->addDays(5);
 
         $selectedGroupId = $request->integer('group_id');
 
         $records = JournalRecord::with(['status', 'user'])
             ->when($selectedGroupId, fn ($q) => $q->where('group_id', $selectedGroupId))
-            ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
+            ->whereDate('date', '>=', $weekStart->toDateString())
+            ->whereDate('date', '<=', $weekEnd->toDateString())
             ->get()
-            ->map(function ($r) {
-                return [
-                    'id' => $r->id,
-                    'user_id' => $r->user_id,
-                    'user_name' => $r->user?->name,
-                    'group_id' => $r->group_id,
-                    'date' => $r->date?->toDateString(),
-                    'lesson_number' => $r->lesson_number,
-                    'subject_name' => $r->subject_name,
-                    'status_id' => $r->status_id,
-                    'status_code' => $r->status?->code,
-                    'status_name' => $r->status?->name,
-                    'is_excused' => $r->status?->is_excused,
-                ];
-            });
+            ->map(fn ($r) => [
+                'id' => $r->id,
+                'user_id' => $r->user_id,
+                'user_name' => $r->user?->name,
+                'group_id' => $r->group_id,
+                'date' => $r->date?->toDateString(),
+                'lesson_number' => $r->lesson_number,
+                'subject_name' => $r->subject_name,
+                'status_id' => $r->status_id,
+                'status_code' => $r->status?->code,
+                'status_name' => $r->status?->name,
+                'is_excused' => $r->status?->is_excused,
+            ]);
 
         return response()->json([
             'week_start' => $weekStart->toDateString(),
@@ -49,7 +65,20 @@ class JournalApiController extends Controller
         ]);
     }
 
-    // GET /api/journal-grades/journal/monthly?group_id=1&month=12&year=2026
+    #[OA\Get(
+        path: '/api/journal-grades/journal/monthly',
+        summary: 'Сводка посещаемости за месяц (JSON)',
+        tags: ['Оценки и посещаемость'],
+        parameters: [
+            new OA\Parameter(name: 'group_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'month', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'year', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'OK'),
+            new OA\Response(response: 401, description: 'Unauthorized'),
+        ]
+    )]
     public function monthly(Request $request)
     {
         $month = $request->integer('month') ?: now()->month;
