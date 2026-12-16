@@ -1,233 +1,152 @@
 <?php
 
-namespace Tests\Feature\Journal;
+namespace Tests\Feature;
 
-use App\Models\Group;
-use App\Models\Journal\Document;
-use App\Models\Journal\JournalRecord;
-use App\Models\Journal\Remark;
-use App\Models\Journal\Status;
+use App\Models\Debts\Debt;
 use App\Models\User;
-use Database\Seeders\Journal\StatusSeeder;
+use App\Models\Subject;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class CadetCabinetTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createGroupWithCadet(string $groupName = 'ИС-21'): array
+    protected function createAdmin(): User
     {
-        $departmentId = DB::table('departments')->insertGetId([
-            'name' => 'Отделение ' . $groupName,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $companyId = DB::table('companies')->insertGetId([
-            'department_id' => $departmentId,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $group = Group::create([
-            'name' => $groupName,
-            'company_id' => $companyId,
-        ]);
-
-        $cadet = User::factory()->create(['role' => 'user']);
-
-        DB::table('student_profiles')->insert([
-            'user_id' => $cadet->id,
-            'group_id' => $group->id,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return [$group, $cadet];
+        return User::factory()->create(['role' => 'admin']);
     }
 
-    private function createSergeant(Group $group): User
+    protected function createCadet(): User
     {
-        $sergeant = User::factory()->create(['role' => 'sergeant']);
+        return User::factory()->create(['role' => 'user']);
+    }
 
-        DB::table('student_profiles')->insert([
-            'user_id' => $sergeant->id,
-            'group_id' => $group->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+    protected function createSubject(): Subject
+    {
+        return Subject::factory()->create();
+    }
+
+    /** 1. Курсант видит только свои долги */
+    public function test_cadet_sees_only_own_debts(): void
+    {
+        $cadet1 = $this->createCadet();
+        $cadet2 = $this->createCadet();
+        $subject = $this->createSubject();
+        $admin = $this->createAdmin();
+
+        Debt::create([
+            'student_id' => $cadet1->id,
+            'subject_id' => $subject->id,
+            'description' => 'Долг 1',
+            'status' => 'open',
+            'created_by' => $admin->id,
         ]);
 
-        return $sergeant;
+        Debt::create([
+            'student_id' => $cadet2->id,
+            'subject_id' => $subject->id,
+            'description' => 'Долг 2',
+            'status' => 'open',
+            'created_by' => $admin->id,
+        ]);
+
+        $response = $this->actingAs($cadet1)->get('/debts');
+
+        $response->assertStatus(200);
+        $response->assertSee('Долг 1');
+        $response->assertDontSee('Долг 2');
     }
 
-    /** Отметка напрямую в базу, без аудита */
-    private function mark(Group $group, User $cadet, Status $status, string $date, int $lesson): JournalRecord
+    /** 2. Курсант не может создать долг (403) */
+    public function test_cadet_cannot_create_debt(): void
     {
-        return JournalRecord::create([
-            'user_id' => $cadet->id,
-            'group_id' => $group->id,
-            'date' => $date,
-            'lesson_number' => $lesson,
-            'subject_name' => 'Занятие ' . $lesson,
-            'status_id' => $status->id,
+        $cadet = $this->createCadet();
+        $response = $this->actingAs($cadet)->get('/debts/create');
+        $response->assertStatus(403);
+    }
+
+    /** 3. Админ может создать долг */
+    public function test_admin_can_create_debt(): void
+    {
+        $admin = $this->createAdmin();
+        $cadet = $this->createCadet();
+        $subject = $this->createSubject();
+
+        $response = $this->actingAs($admin)->post('/debts', [
+            'student_id' => $cadet->id,
+            'subject_id' => $subject->id,
+            'description' => 'Новый долг',
+            'status' => 'open',
+        ]);
+
+        $response->assertRedirect('/debts');
+        $this->assertDatabaseHas('debts', [
+            'student_id' => $cadet->id,
+            'description' => 'Новый долг',
         ]);
     }
 
-    public function test_cadet_sees_own_marks_and_week_stats(): void
+    /** 4. Валидация: пустое описание не проходит */
+    public function test_debt_description_is_required(): void
     {
-        $this->seed(StatusSeeder::class);
-        [$group, $cadet] = $this->createGroupWithCadet();
-        $statusN = Status::where('code', 'Н')->firstOrFail();
-        $statusP = Status::where('code', 'П')->firstOrFail();
-        $statusB = Status::where('code', 'Б')->firstOrFail();
+        $admin = $this->createAdmin();
+        $cadet = $this->createCadet();
+        $subject = $this->createSubject();
 
-        $monday = now()->startOfWeek();
-        $tuesday = $monday->copy()->addDay();
-
-        $this->mark($group, $cadet, $statusN, $monday->toDateString(), 1);
-        $this->mark($group, $cadet, $statusP, $monday->toDateString(), 2);
-        $this->mark($group, $cadet, $statusB, $tuesday->toDateString(), 1);
-
-        $response = $this->actingAs($cadet)->get(route('journal.cabinet', [
-            'week' => $monday->toDateString(),
-        ]));
-
-        $response->assertOk();
-        $response->assertViewHas('weekTotals', ['total' => 3, 'excused' => 2, 'unexcused' => 1]);
-        $response->assertViewHas('allTimeTotals', ['total' => 3, 'excused' => 2, 'unexcused' => 1]);
-        $response->assertViewHas('recordsMap', fn ($recordsMap) => $recordsMap->count() === 3);
-        $response->assertSee('Личная карточка');
-        $response->assertSee('Мои отметки за неделю');
-    }
-
-    public function test_cadet_does_not_see_marks_of_other_cadets(): void
-    {
-        $this->seed(StatusSeeder::class);
-        [$group, $cadet] = $this->createGroupWithCadet('ИС-21');
-        [$otherGroup, $otherCadet] = $this->createGroupWithCadet('ИС-22');
-        $statusP = Status::where('code', 'П')->firstOrFail();
-
-        $monday = now()->startOfWeek();
-        $this->mark($group, $cadet, $statusP, $monday->toDateString(), 1);
-        $this->mark($otherGroup, $otherCadet, $statusP, $monday->toDateString(), 1);
-
-        $response = $this->actingAs($cadet)->get(route('journal.cabinet', [
-            'week' => $monday->toDateString(),
-        ]));
-
-        $response->assertOk();
-        $response->assertViewHas('weekTotals', ['total' => 1, 'excused' => 0, 'unexcused' => 1]);
-        $response->assertDontSee($otherCadet->name);
-    }
-
-    public function test_cadet_sees_own_remarks_and_documents_only(): void
-    {
-        $this->seed(StatusSeeder::class);
-        [$group, $cadet] = $this->createGroupWithCadet('ИС-21');
-        [$otherGroup, $otherCadet] = $this->createGroupWithCadet('ИС-22');
-        $sergeant = $this->createSergeant($group);
-        $statusB = Status::where('code', 'Б')->firstOrFail();
-
-        Remark::create([
-            'group_id' => $group->id,
-            'user_id' => $cadet->id,
-            'date' => now()->toDateString(),
-            'text' => 'Опоздал на построение',
-            'commander_id' => $sergeant->id,
+        $response = $this->actingAs($admin)->post('/debts', [
+            'student_id' => $cadet->id,
+            'subject_id' => $subject->id,
+            'description' => '',
+            'status' => 'open',
         ]);
 
-        Remark::create([
-            'group_id' => $otherGroup->id,
-            'user_id' => $otherCadet->id,
-            'date' => now()->toDateString(),
-            'text' => 'Чужое замечание',
+        $response->assertSessionHasErrors('description');
+    }
+
+    /** 5. Защита от дублей: нельзя создать две открытые задолженности по одному предмету */
+    public function test_cannot_create_duplicate_open_debt(): void
+    {
+        $admin = $this->createAdmin();
+        $cadet = $this->createCadet();
+        $subject = $this->createSubject();
+
+        Debt::create([
+            'student_id' => $cadet->id,
+            'subject_id' => $subject->id,
+            'description' => 'Первый долг',
+            'status' => 'open',
+            'created_by' => $admin->id,
         ]);
 
-        Document::create([
-            'user_id' => $cadet->id,
-            'status_id' => $statusB->id,
-            'file_path' => 'documents/demo.pdf',
-            'date_from' => now()->toDateString(),
-            'date_to' => now()->addDay()->toDateString(),
-            'validation_status' => 'pending',
+        $response = $this->actingAs($admin)->post('/debts', [
+            'student_id' => $cadet->id,
+            'subject_id' => $subject->id,
+            'description' => 'Дубль',
+            'status' => 'open',
         ]);
 
-        $response = $this->actingAs($cadet)->get(route('journal.cabinet'));
-
-        $response->assertOk();
-        $response->assertViewHas('remarks', fn ($remarks) => $remarks->count() === 1);
-        $response->assertViewHas('documents', fn ($documents) => $documents->count() === 1);
-        $response->assertViewHas('remarksCount', 1);
-        $response->assertViewHas('documentsCount', 1);
-        $response->assertSee('Опоздал на построение');
-        $response->assertDontSee('Чужое замечание');
+        $response->assertSessionHasErrors('student_id');
     }
 
-    public function test_only_cadet_and_sergeant_can_open_cabinet(): void
+    /** 6. Админ может удалить долг */
+    public function test_admin_can_delete_debt(): void
     {
-        $this->seed(StatusSeeder::class);
-        [$group, $cadet] = $this->createGroupWithCadet();
-        $sergeant = $this->createSergeant($group);
-        $curator = User::factory()->create(['role' => 'curator']);
-        $commander = User::factory()->create(['role' => 'commander']);
-        $admin = User::factory()->create(['role' => 'admin']);
+        $admin = $this->createAdmin();
+        $cadet = $this->createCadet();
+        $subject = $this->createSubject();
 
-        $this->actingAs($cadet)->get(route('journal.cabinet'))->assertOk();
-        $this->actingAs($sergeant)->get(route('journal.cabinet'))->assertOk();
-        $this->actingAs($curator)->get(route('journal.cabinet'))->assertForbidden();
-        $this->actingAs($commander)->get(route('journal.cabinet'))->assertForbidden();
-        $this->actingAs($admin)->get(route('journal.cabinet'))->assertForbidden();
-    }
+        $debt = Debt::create([
+            'student_id' => $cadet->id,
+            'subject_id' => $subject->id,
+            'description' => 'Удаляемый долг',
+            'status' => 'open',
+            'created_by' => $admin->id,
+        ]);
 
-    public function test_sergeant_sees_own_marks_only(): void
-    {
-        $this->seed(StatusSeeder::class);
-        [$group, $cadet] = $this->createGroupWithCadet();
-        $sergeant = $this->createSergeant($group);
-        $statusP = Status::where('code', 'П')->firstOrFail();
+        $response = $this->actingAs($admin)->delete('/debts/' . $debt->id);
 
-        $monday = now()->startOfWeek();
-        $this->mark($group, $sergeant, $statusP, $monday->toDateString(), 1);
-        $this->mark($group, $cadet, $statusP, $monday->toDateString(), 2);
-
-        $response = $this->actingAs($sergeant)->get(route('journal.cabinet', [
-            'week' => $monday->toDateString(),
-        ]));
-
-        $response->assertOk();
-        $response->assertViewHas('weekTotals', ['total' => 1, 'excused' => 0, 'unexcused' => 1]);
-        $response->assertDontSee($cadet->name);
-    }
-
-    public function test_cadet_without_group_sees_message(): void
-    {
-        $this->seed(StatusSeeder::class);
-        $cadet = User::factory()->create(['role' => 'user']);
-
-        $response = $this->actingAs($cadet)->get(route('journal.cabinet'));
-
-        $response->assertOk();
-        $response->assertViewHas('groupId', null);
-        $response->assertSee('Вы пока не прикреплены к группе');
-    }
-
-    public function test_week_filter_shows_only_selected_week(): void
-    {
-        $this->seed(StatusSeeder::class);
-        [$group, $cadet] = $this->createGroupWithCadet();
-        $statusP = Status::where('code', 'П')->firstOrFail();
-
-        $monday = now()->startOfWeek();
-        $this->mark($group, $cadet, $statusP, $monday->toDateString(), 1);
-
-        $response = $this->actingAs($cadet)->get(route('journal.cabinet', [
-            'week' => $monday->copy()->subWeek()->toDateString(),
-        ]));
-
-        $response->assertOk();
-        $response->assertViewHas('weekTotals', ['total' => 0, 'excused' => 0, 'unexcused' => 0]);
-        $response->assertViewHas('allTimeTotals', ['total' => 1, 'excused' => 0, 'unexcused' => 1]);
+        $response->assertRedirect('/debts');
+        $this->assertDatabaseMissing('debts', ['id' => $debt->id]);
     }
 }

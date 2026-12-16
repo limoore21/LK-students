@@ -8,3 +8,9 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth');
 
 require __DIR__.'/appeals/api.php';
+
+use App\Http\Controllers\Api\DebtController;
+
+Route::middleware('auth')->group(function () {
+    Route::apiResource('debts', DebtController::class);
+});
