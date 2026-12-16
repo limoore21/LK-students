@@ -34,6 +34,16 @@
                     <x-nav-link :href="route('study-schedule.index')" :active="request()->routeIs('study-schedule.*')">
                         {{ __('Расписание') }}
                     </x-nav-link>
+
+                    {{-- Оценки и Посещаемость (только куратор и админ) --}}
+                    @if(in_array(Auth::user()->role, ['curator', 'admin']))
+                        <x-nav-link :href="route('journal-grades.grades.index')" :active="request()->is('journal-grades/grades*')">
+                            Оценки
+                        </x-nav-link>
+                        <x-nav-link :href="route('journal-grades.journal.index')" :active="request()->is('journal-grades/journal*')">
+                            Посещаемость
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -105,6 +115,16 @@
             <x-responsive-nav-link :href="route('study-schedule.index')" :active="request()->routeIs('study-schedule.*')">
                 {{ __('Расписание') }}
             </x-responsive-nav-link>
+
+            {{-- НАШ МОДУЛЬ (мобильная версия) --}}
+            @if(in_array(Auth::user()->role, ['curator', 'admin']))
+                <x-responsive-nav-link :href="route('journal-grades.grades.index')" :active="request()->is('journal-grades/grades*')">
+                    Оценки
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('journal-grades.journal.index')" :active="request()->is('journal-grades/journal*')">
+                    Посещаемость
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->
