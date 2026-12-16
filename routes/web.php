@@ -134,10 +134,10 @@ Route::middleware(['auth', 'role:commander'])->prefix('commander/reports')->grou
 });
 
 // Зав. отделением
-Route::middleware(['auth', 'role:study_office'])->prefix('study-office/reports')->group(function () {
-    Route::get('/', [StudyOfficeReportController::class, 'index'])->name('study-office.reports.index');
-    Route::get('/{id}', [StudyOfficeReportController::class, 'show'])->name('study-office.reports.show');
-    Route::post('/{id}/resolve', [StudyOfficeReportController::class, 'resolve'])->name('study-office.reports.resolve');
+Route::middleware(['auth', 'role:admin'])->prefix('study-office/reports')->name('study-office.reports.')->group(function () {
+    Route::get('/', [StudyOfficeReportController::class, 'index'])->name('index');
+    Route::get('/{id}', [StudyOfficeReportController::class, 'show'])->name('show');
+    Route::post('/{id}/decide', [StudyOfficeReportController::class, 'decide'])->name('decide');
 });
 
 // Уведомления
