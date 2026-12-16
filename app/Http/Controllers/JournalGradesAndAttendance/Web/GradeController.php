@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\JournalGradesAndAttendance;
+namespace App\Http\Controllers\JournalGradesAndAttendance\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\JournalGradesAndAttendance\Grade;

@@ -75,7 +75,7 @@ Route::middleware(['auth'])->group(function () {
     // Модуль достижений и регалий курсанта
     require __DIR__.'/achievements.php';
         // Модуль оценок и посещаемости
-    require __DIR__.'/journal-grades.php';
+    require __DIR__.'/journal-grades/journal-grades.php';
 });
 
 Route::middleware(['web'])->group(function () {

@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers\JournalGradesAndAttendance\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Journal\JournalRecord;
+use App\Models\User;
+use App\Models\Status;
+use App\Models\StudentProfile;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+
+class JournalApiController extends Controller
+{
+    // GET /api/journal-grades/journal?group_id=1&week=2026-12-01
+    public function index(Request $request)
+    {
+        $weekStart = $request->filled('week')
+            ? Carbon::parse($request->string('week')->toString())->startOfWeek()
+            : now()->startOfWeek();
+        $weekEnd = $weekStart->copy()->addDays(5);
+
+        $selectedGroupId = $request->integer('group_id');
+
+        $records = JournalRecord::with(['status', 'user'])
+            ->when($selectedGroupId, fn ($q) => $q->where('group_id', $selectedGroupId))
+            ->whereBetween('date', [$weekStart->toDateString(), $weekEnd->toDateString()])
+            ->get()
+            ->map(function ($r) {
+                return [
+                    'id' => $r->id,
+                    'user_id' => $r->user_id,
+                    'user_name' => $r->user?->name,
+                    'group_id' => $r->group_id,
+                    'date' => $r->date?->toDateString(),
+                    'lesson_number' => $r->lesson_number,
+                    'subject_name' => $r->subject_name,
+                    'status_id' => $r->status_id,
+                    'status_code' => $r->status?->code,
+                    'status_name' => $r->status?->name,
+                    'is_excused' => $r->status?->is_excused,
+                ];
+            });
+
+        return response()->json([
+            'week_start' => $weekStart->toDateString(),
+            'week_end' => $weekEnd->toDateString(),
+            'records' => $records,
+        ]);
+    }
+
+    // GET /api/journal-grades/journal/monthly?group_id=1&month=12&year=2026
+    public function monthly(Request $request)
+    {
+        $month = $request->integer('month') ?: now()->month;
+        $year  = $request->integer('year') ?: now()->year;
+        $selectedGroupId = $request->integer('group_id');
+
+        $cadets = $selectedGroupId
+            ? User::whereIn('id', StudentProfile::where('group_id', $selectedGroupId)->select('user_id'))
+                ->orderBy('name')
+                ->get()
+            : collect();
+
+        $allStatuses = Status::all();
+        $report = [];
+
+        foreach ($cadets as $cadet) {
+            $records = JournalRecord::where('user_id', $cadet->id)
+                ->whereMonth('date', $month)
+                ->whereYear('date', $year)
+                ->get();
+
+            $excused = 0;
+            $unexcused = 0;
+
+            foreach ($records as $record) {
+                $status = $allStatuses->firstWhere('id', $record->status_id);
+                if ($status) {
+                    if ($status->is_excused) {
+                        $excused++;
+                    } elseif ($status->code !== 'Н') {
+                        $unexcused++;
+                    }
+                }
+            }
+
+            $report[] = [
+                'user_id' => $cadet->id,
+                'user_name' => $cadet->name,
+                'total_lessons' => $records->count(),
+                'total_missed' => $excused + $unexcused,
+                'excused' => $excused,
+                'unexcused' => $unexcused,
+            ];
+        }
+
+        return response()->json([
+            'month' => $month,
+            'year' => $year,
+            'report' => $report,
+        ]);
+    }
+}

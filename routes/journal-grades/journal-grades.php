@@ -1,14 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\JournalGradesAndAttendance\GradeController;
-use App\Http\Controllers\JournalGradesAndAttendance\JournalController;
+use App\Http\Controllers\JournalGradesAndAttendance\Web\GradeController;
+use App\Http\Controllers\JournalGradesAndAttendance\Web\JournalController;
 
 Route::middleware(['web', 'auth', 'role:curator,admin'])
     ->prefix('journal-grades')
     ->name('journal-grades.')
     ->group(function () {
-
         Route::get('grades', [GradeController::class, 'index'])->name('grades.index');
         Route::patch('grades/inline-update', [GradeController::class, 'inlineUpdate'])->name('grades.inline-update');
 
