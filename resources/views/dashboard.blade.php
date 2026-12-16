@@ -1,7 +1,22 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ Auth::user()->role === 'study_office' ? 'Панель учебного отделения' : 'Личный кабинет курсанта' }}
+            @switch(Auth::user()->role)
+                @case('study_office')
+                    Панель учебного отделения
+                    @break
+                @case('curator')
+                    Кабинет куратора
+                    @break
+                @case('teacher')
+                    Кабинет преподавателя
+                    @break
+                @case('admin')
+                    Панель администратора
+                    @break
+                @default
+                    Личный кабинет курсанта
+            @endswitch
         </h2>
     </x-slot>
 
@@ -106,6 +121,7 @@
                         <p class="mt-2 text-gray-600">Управление шаблонами звонков и изменениями на дату</p>
                     </a>
 
+
                     <!-- Карточка для модуля рапартов -->
                     <a href="
                         @if(auth()->user()->role === 'curator')
@@ -130,6 +146,14 @@
                                 Подача рапортов и отслеживание статуса согласования
                             @endif
                         </p>
+                    </a>
+
+
+
+                    {{--9. ЗАДОЛЖЕННОСТИ --}}
+                    <a href="{{ route('debts.index') }}" class="block p-6 bg-yellow-50 rounded-lg hover:bg-yellow-100 transition border border-yellow-200">
+                        <h4 class="font-semibold text-lg mb-2">Задолженности</h4>
+                        <p class="text-sm text-gray-600">Список задолженностей и управление ими</p>
                     </a>
 
 

@@ -16,7 +16,7 @@ Route::get('/', function () {
 
 // Роуты авторизации от Breeze (логин, регистрация, сброс пароля)
 require __DIR__.'/auth.php';
-require __DIR__.'/survey-and-suggestions.php';
+require __DIR__.'/appeals/web.php';
 
 Route::middleware(['auth'])->group(function () {
 
@@ -74,6 +74,8 @@ Route::middleware(['auth'])->group(function () {
 
     // Модуль достижений и регалий курсанта
     require __DIR__.'/achievements.php';
+        // Модуль оценок и посещаемости
+    require __DIR__.'/journal-grades.php';
 });
 
 Route::middleware(['web'])->group(function () {
@@ -98,6 +100,7 @@ Route::middleware(['web'])->group(function () {
         return redirect()->route('bells.templates.index');
     })->name('bells.index');
 });
+
 
 
 use App\Http\Controllers\Reports\CuratorReportController;
@@ -143,4 +146,7 @@ Route::middleware(['auth'])->prefix('notifications')->group(function () {
     Route::post('/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 });
+
+
+Route::resource('debts', App\Http\Controllers\Debts\DebtController::class)->middleware('auth');
 
