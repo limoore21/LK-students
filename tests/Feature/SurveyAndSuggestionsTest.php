@@ -143,13 +143,13 @@ class SurveyAndSuggestionsTest extends TestCase
         $this->get('/appeals/surveys/'.$survey->id.'/show')
             ->assertOk()
             ->assertViewHas('canModerate', true);
-        $this->getJson('/api/appeals/create')
+        $this->getJson('/api/v1/appeals/create')
             ->assertOk()
             ->assertJsonPath('can_create_survey', true);
-        $this->getJson('/api/appeals/suggestions/'.$suggestion->id)
+        $this->getJson('/api/v1/appeals/suggestions/'.$suggestion->id)
             ->assertOk()
             ->assertJsonPath('can_moderate', true);
-        $this->getJson('/api/appeals/surveys/'.$survey->id)
+        $this->getJson('/api/v1/appeals/surveys/'.$survey->id)
             ->assertOk()
             ->assertJsonPath('can_moderate', true);
 
@@ -171,12 +171,12 @@ class SurveyAndSuggestionsTest extends TestCase
 
         $apiSuggestion = $this->suggestion();
         $apiSurvey = $this->survey();
-        $this->postJson('/api/appeals/suggestions/'.$apiSuggestion->id.'/comments', [
+        $this->postJson('/api/v1/appeals/suggestions/'.$apiSuggestion->id.'/comments', [
             'content' => 'Комментарий отделения через API.',
             'status' => 'in_progress',
         ])->assertCreated();
-        $this->deleteJson('/api/appeals/suggestions/'.$apiSuggestion->id)->assertOk();
-        $this->deleteJson('/api/appeals/surveys/'.$apiSurvey->id)->assertOk();
+        $this->deleteJson('/api/v1/appeals/suggestions/'.$apiSuggestion->id)->assertOk();
+        $this->deleteJson('/api/v1/appeals/surveys/'.$apiSurvey->id)->assertOk();
 
         $this->get(route('appelas.suggestions.delete', $suggestion->id))->assertRedirect();
         $this->get(route('appelas.surveys.delete', $survey->id))->assertRedirect();

@@ -1,4 +1,6 @@
 <?php
+// use App\Http\Controllers\SurveyAndSuggestion\*;
+// usrtise App\Http\Controllers\SurveyAndSuggestion\*;
 
 use App\Http\Controllers\SurveyAndSuggestions\Api\SuggestionController;
 use App\Http\Controllers\SurveyAndSuggestions\Api\SurveyAndSuggestionController;
