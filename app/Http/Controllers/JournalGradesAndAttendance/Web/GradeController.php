@@ -4,8 +4,8 @@ namespace App\Http\Controllers\JournalGradesAndAttendance\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\JournalGradesAndAttendance\Grade;
-use App\Models\User;
 use App\Models\Subject;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -35,7 +35,7 @@ class GradeController extends Controller
         $validator = Validator::make($request->all(), [
             'student_id'  => 'required|exists:users,id',
             'subject_id'  => 'required|exists:subjects,id',
-            'grade_value' => 'required|integer|min:2|max:5',
+            'grade_value' => 'nullable|integer|min:2|max:5',
         ]);
 
         if ($validator->fails()) {
@@ -50,8 +50,10 @@ class GradeController extends Controller
             'academic_year' => '2026/2027',
         ]);
 
-        if ($request->grade_value === '') {
-            if ($grade->exists) $grade->delete();
+        if ($request->grade_value === '' || $request->grade_value === null) {
+            if ($grade->exists) {
+                $grade->delete();
+            }
             return response()->json(['success' => true, 'deleted' => true]);
         }
 
@@ -59,6 +61,10 @@ class GradeController extends Controller
         $grade->entered_by = auth()->id() ?? 1;
         $grade->save();
 
-        return response()->json(['success' => true, 'grade_id' => $grade->id, 'new_value' => $grade->grade_value]);
+        return response()->json([
+            'success' => true,
+            'grade_id' => $grade->id,
+            'new_value' => $grade->grade_value,
+        ]);
     }
 }

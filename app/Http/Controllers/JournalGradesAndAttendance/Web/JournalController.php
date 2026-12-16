@@ -5,10 +5,10 @@ namespace App\Http\Controllers\JournalGradesAndAttendance\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\JournalGradesAndAttendance\JournalRecordRequest;
 use App\Models\Journal\JournalRecord;
-use App\Models\User;
-use App\Models\Group;
 use App\Models\Journal\Status;
+use App\Models\Structure\Group;
 use App\Models\StudentProfile;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -66,27 +66,31 @@ class JournalController extends Controller
     {
         $data = $request->validated();
 
-        $record = JournalRecord::firstOrNew([
-            'user_id' => $data['user_id'],
-            'date' => $data['date'],
-            'lesson_number' => $data['lesson_number'],
-        ]);
+        $record = JournalRecord::where('user_id', $data['user_id'])
+            ->whereDate('date', $data['date'])
+            ->where('lesson_number', $data['lesson_number'])
+            ->first();
 
         if (empty($data['status_id'])) {
-            if ($record->exists) {
+            if ($record) {
                 $record->delete();
             }
             return response()->json(['success' => true, 'deleted' => true]);
         }
 
-        $record->fill($data);
-        $record->save();
-
-        if ($request->wantsJson()) {
-            return response()->json(['success' => true]);
+        if (!$record) {
+            $record = new JournalRecord();
+            $record->user_id = $data['user_id'];
+            $record->date = $data['date'];
+            $record->lesson_number = $data['lesson_number'];
         }
 
-        return back()->with('success', 'Отметка сохранена.');
+        $record->group_id = $data['group_id'];
+        $record->status_id = $data['status_id'];
+        $record->subject_name = $data['subject_name'];
+        $record->save();
+
+        return response()->json(['success' => true]);
     }
 
     public function monthlyReport(Request $request)

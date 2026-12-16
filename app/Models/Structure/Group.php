@@ -22,6 +22,11 @@ class Group extends Model
         'curator_id',
     ];
 
+    protected static function newFactory()
+    {
+        return \Database\Factories\GroupFactory::new();
+    }
+
     public function lessons(): HasMany
     {
         return $this->hasMany(ScheduleLesson::class, 'group_id');
