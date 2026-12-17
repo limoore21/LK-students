@@ -8,3 +8,5 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth');
 
 require __DIR__.'/appeals/api.php';
+
+require __DIR__.'/journal/api.php';
