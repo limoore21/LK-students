@@ -19,7 +19,7 @@ use OpenApi\Attributes as OA;
 
 class SurveyController extends Controller
 {
-    private const MODERATOR_ROLES = ['curator', 'admin'];
+    private const MODERATOR_ROLES = ['curator', 'admin', 'study_office'];
 
     public function __construct(
         protected SurveyService $surveyService,
@@ -214,7 +214,7 @@ class SurveyController extends Controller
     }
 
     /**
-     * Удаление опроса (только admin/curator).
+     * Удаление опроса (admin, curator или study_office).
      */
     #[OA\Delete(
         path: '/v1/appeals/surveys/{id}',

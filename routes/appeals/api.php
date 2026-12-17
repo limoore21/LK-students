@@ -1,4 +1,6 @@
 <?php
+// use App\Http\Controllers\SurveyAndSuggestion\*;
+// usrtise App\Http\Controllers\SurveyAndSuggestion\*;
 
 use App\Http\Controllers\SurveyAndSuggestions\Api\SuggestionController;
 use App\Http\Controllers\SurveyAndSuggestions\Api\SurveyAndSuggestionController;
@@ -42,7 +44,7 @@ Route::prefix('v1')->middleware('auth')->name('api.')->group(function () {
         ->whereNumber('id')
         ->name('appeals.suggestions.show');
 
-    // Удаление предложения (admin/curator)
+    // Удаление предложения (admin/curator/study_office)
     Route::delete('appeals/suggestions/{id}', [SuggestionController::class, 'delete'])
         ->whereNumber('id')
         ->name('appeals.suggestions.delete');
@@ -57,7 +59,7 @@ Route::prefix('v1')->middleware('auth')->name('api.')->group(function () {
         ->whereNumber('id')
         ->name('appeals.surveys.show');
 
-    // Удаление опроса (admin/curator)
+    // Удаление опроса (admin/curator/study_office)
     Route::delete('appeals/surveys/{id}', [SurveyController::class, 'delete'])
         ->whereNumber('id')
         ->name('appeals.surveys.delete');

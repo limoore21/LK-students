@@ -57,7 +57,7 @@ class SurveyController extends Controller
 
         $data = $this->surveyService->getShowData($id, $userId);
 
-        $canModerate = in_array(Auth::user()->role ?? '', ['curator', 'admin']);
+        $canModerate = in_array(Auth::user()->role ?? '', ['curator', 'admin', 'study_office'], true);
 
         return view('survey_and_suggestions.show', [
             'appeal' => $data['survey'],
