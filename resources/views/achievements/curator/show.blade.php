@@ -205,17 +205,13 @@
                             <ol class="relative border-s border-gray-200 ms-2 space-y-4">
                                 @foreach($achievement->history as $entry)
                                     <li class="ms-4 text-sm">
-                                        <span class="absolute -start-1.5 mt-1.5 h-3 w-3 rounded-full border border-white bg-gray-300"></span>
-                                        <div class="text-xs text-gray-400">{{ $entry->created_at?->format('d.m.Y H:i') }}</div>
-                                        <div class="font-medium text-gray-900">
-                                            @switch($entry->action)
-                                                @case('submitted') Отправлена на проверку @break
-                                                @case('reopened') Отправлена повторно @break
-                                                @case('approved') Одобрена @break
-                                                @case('rejected') Отклонена @break
-                                                @default {{ $entry->action }}
-                                            @endswitch
-                                        </div>
+                                        <span class="absolute -start-1.5 mt-1.5 h-3 w-3 rounded-full border border-white {{ $entry->resultStatus()?->dotColor() ?? 'bg-gray-300' }}"></span>
+<div class="text-xs text-gray-400">{{ $entry->created_at?->format('d.m.Y H:i') }}</div>
+<div>
+    <span class="inline-block px-2 py-0.5 rounded text-xs font-medium {{ $entry->resultStatus()?->color() ?? 'bg-gray-100 text-gray-800' }}">
+        {{ $entry->actionLabel() }}
+    </span>
+</div>
                                         <div class="text-gray-500">{{ $entry->reviewer?->name }}</div>
                                         @if($entry->reason)
                                             <div class="mt-1 text-red-700">Причина: {{ $entry->reason }}</div>
