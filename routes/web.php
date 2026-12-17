@@ -3,7 +3,6 @@
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Curator\StudentProfileController;
 use App\Http\Controllers\Sergeant\AvatarModerationController;
-use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\StudentRequestController;
 use App\Http\Controllers\StudyOfficeRequestController;
 use App\Http\Controllers\Bells\BellScheduleController;
@@ -40,33 +39,8 @@ Route::middleware(['auth'])->group(function () {
     // Загрузка аватарки
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
 
-    // =========================================================================
-    // РАСПИСАНИЕ ЭКЗАМЕНОВ И ДИФ. ЗАЧЁТОВ (CRUD)
-    // =========================================================================
-    Route::get('/schedules/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
-
-    Route::prefix('schedules')->name('schedules.')->group(function () {
-
-        // Просмотр — всем авторизованным
-        Route::get('/', [ScheduleController::class, 'index'])->name('index');
-
-        // Управление — ТОЛЬКО admin (всё) и teacher (свои diff_cert)
-        Route::middleware('role:admin,teacher')->group(function () {
-            Route::get('/create', [ScheduleController::class, 'create'])->name('create');
-            Route::post('/', [ScheduleController::class, 'store'])->name('store');
-            Route::get('/{schedule}/edit', [ScheduleController::class, 'edit'])
-                ->whereNumber('schedule')
-                ->name('edit');
-            Route::match(['put', 'patch'], '/{schedule}', [ScheduleController::class, 'update'])
-                ->whereNumber('schedule')
-                ->name('update');
-            Route::delete('/{schedule}', [ScheduleController::class, 'destroy'])
-                ->whereNumber('schedule')
-                ->name('destroy');
-        });
-    });
-    // =========================================================================
-
+    // РАСПИСАНИЕ ЭКЗАМЕНОВ И ДИФ. ЗАЧЁТОВ (web)
+    require __DIR__.'/examSchedule/web.php';
     // Учебное расписание: просмотр (все роли), управление — учебная часть
     require __DIR__.'/schedule.php';
 
@@ -145,32 +119,33 @@ Route::middleware(['auth'])->group(function () {
 });
 
 
-// Курсант
-Route::middleware(['auth', 'role:user'])->prefix('student/reports')->group(function () {
-    Route::get('/', [StudentReportController::class, 'index'])->name('student.reports.index');
-    Route::get('/create', [StudentReportController::class, 'create'])->name('student.reports.create');
-    Route::post('/', [StudentReportController::class, 'store'])->name('student.reports.store');
-    Route::get('/{id}', [StudentReportController::class, 'show'])->name('student.reports.show');
-    Route::get('/archive', [StudentReportController::class, 'archive'])->name('student.reports.archive');
+// Курсант — отчёты
+Route::middleware(['auth', 'role:user'])->prefix('student/reports')->name('student.reports.')->group(function () {
+    Route::get('/', [StudentReportController::class, 'index'])->name('index');
+    Route::get('/create', [StudentReportController::class, 'create'])->name('create');
+    Route::post('/', [StudentReportController::class, 'store'])->name('store');
+    Route::get('/archive', [StudentReportController::class, 'archive'])->name('archive');
+    Route::get('/{id}', [StudentReportController::class, 'show'])->name('show');
 });
 
-Route::middleware(['auth', 'role:curator'])->prefix('curator/reports')->group(function () {
-    Route::get('/', [CuratorReportController::class, 'index'])->name('curator.reports.index');
-    Route::get('/{id}', [CuratorReportController::class, 'show'])->name('curator.reports.show');
-    Route::post('/{id}/approve', [CuratorReportController::class, 'approve'])->name('curator.reports.approve');
-    Route::post('/{id}/return', [CuratorReportController::class, 'return'])->name('curator.reports.return');
+// Куратор — отчёты
+Route::middleware(['auth', 'role:curator'])->prefix('curator/reports')->name('curator.reports.')->group(function () {
+    Route::get('/', [CuratorReportController::class, 'index'])->name('index');
+    Route::get('/{id}', [CuratorReportController::class, 'show'])->name('show');
+    Route::post('/{id}/approve', [CuratorReportController::class, 'approve'])->name('approve');
+    Route::post('/{id}/return', [CuratorReportController::class, 'return'])->name('return');
 });
 
-// Командир
-Route::middleware(['auth', 'role:commander'])->prefix('commander/reports')->group(function () {
-    Route::get('/', [CommanderReportController::class, 'index'])->name('commander.reports.index');
-    Route::get('/{id}', [CommanderReportController::class, 'show'])->name('commander.reports.show');
-    Route::post('/{id}/approve', [CommanderReportController::class, 'approve'])->name('commander.reports.approve');
-    Route::post('/{id}/return', [CommanderReportController::class, 'return'])->name('commander.reports.return');
+// Командир — отчёты
+Route::middleware(['auth', 'role:commander'])->prefix('commander/reports')->name('commander.reports.')->group(function () {
+    Route::get('/', [CommanderReportController::class, 'index'])->name('index');
+    Route::get('/{id}', [CommanderReportController::class, 'show'])->name('show');
+    Route::post('/{id}/approve', [CommanderReportController::class, 'approve'])->name('approve');
+    Route::post('/{id}/return', [CommanderReportController::class, 'return'])->name('return');
 });
 
-// Зав. отделением
-Route::middleware(['auth', 'role:admin'])->prefix('study-office/reports')->name('study-office.reports.')->group(function () {
+// Зав. отделением — отчёты
+Route::middleware(['auth', 'role:study_office,admin'])->prefix('study-office/reports')->name('study-office.reports.')->group(function () {
     Route::get('/', [StudyOfficeReportController::class, 'index'])->name('index');
     Route::get('/{id}', [StudyOfficeReportController::class, 'show'])->name('show');
     Route::post('/{id}/decide', [StudyOfficeReportController::class, 'decide'])->name('decide');

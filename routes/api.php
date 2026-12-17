@@ -20,6 +20,9 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/appeals/api.php';
 require __DIR__.'/requests-api.php';
+
 require __DIR__.'/journal/api.php';
 
+require __DIR__.'/examSchedule/api.php';
 require __DIR__.'/journal-grades/api.php';
+

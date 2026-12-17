@@ -48,8 +48,8 @@
                     @endif
 
                     {{-- 2.2. Расписание экзаменов --}}
-                    <a href="{{ route('schedule.index') }}" class="block p-6 bg-amber-100/70 rounded-lg border border-amber-200/90 hover:bg-amber-200/60 hover:border-amber-300 transition">
-                        <h4 class="font-semibold text-lg text-gray-900 mb-2">Расписание экзаменов</h4>
+                    <a href="{{ route('examSchedules.index') }}" class="block p-6 bg-orange-50 rounded-lg hover:bg-orange-100 transition border border-orange-200">
+                        <h4 class="font-semibold text-lg mb-2">Расписание экзаменов</h4>
                         <p class="text-sm text-gray-600">Расписание экзаменов и дифференцированных зачётов</p>
                     </a>
 
@@ -120,6 +120,8 @@
                         <h4 class="font-semibold text-lg text-gray-900 mb-2">Расписание звонков</h4>
                         <p class="text-sm text-gray-600">Управление шаблонами звонков и изменениями на дату</p>
                     </a>
+
+                    <!-- Карточка для модуля рапортов -->
 
                     {{-- Карточка для модуля рапортов --}}
                     @php
