@@ -27,11 +27,36 @@ class AchievementController extends Controller
         private readonly AchievementService $achievementService
     ) {}
     #[OA\Get(
-        path: '/achievements',
-        summary: 'Список достижений и регалий курсанта',
-        tags: ['Достижения'],
-        responses: [new OA\Response(response: 200, description: 'OK')]
-    )]
+    path: '/achievements',
+    operationId: 'cadetAchievementsIndex',
+    summary: 'Список достижений и регалий курсанта',
+    description: 'Показывает достижения текущего курсанта. Список можно отфильтровать по статусу.',
+    tags: ['Достижения'],
+    parameters: [
+        new OA\Parameter(
+            name: 'status',
+            in: 'query',
+            required: false,
+            description: 'Фильтр по статусу заявки',
+            schema: new OA\Schema(
+                type: 'string',
+                enum: ['draft', 'pending', 'approved', 'rejected']
+            )
+        ),
+        new OA\Parameter(
+            name: 'page',
+            in: 'query',
+            required: false,
+            description: 'Номер страницы',
+            schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)
+        ),
+    ],
+    responses: [
+        new OA\Response(response: 200, description: 'Список заявок курсанта'),
+        new OA\Response(response: 302, description: 'Перенаправление на страницу входа'),
+        new OA\Response(response: 403, description: 'Доступ разрешён только курсанту'),
+    ]
+)]
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -62,12 +87,25 @@ class AchievementController extends Controller
         ));
     }
     #[OA\Get(
-        path: '/achievements/create',
-        summary: 'Форма создания достижения / черновика',
-        tags: ['Достижения'],
-        responses: [new OA\Response(response: 200, description: 'OK')]
-    )]
-
+    path: '/achievements/create',
+    operationId: 'cadetAchievementsCreate',
+    summary: 'Форма создания или повторной подачи достижения',
+    tags: ['Достижения'],
+    parameters: [
+        new OA\Parameter(
+            name: 'resubmit',
+            in: 'query',
+            required: false,
+            description: 'ID отклонённой заявки для повторной подачи',
+            schema: new OA\Schema(type: 'integer', example: 12)
+        ),
+    ],
+    responses: [
+        new OA\Response(response: 200, description: 'Форма и справочники категорий и уровней'),
+        new OA\Response(response: 302, description: 'Перенаправление на страницу входа'),
+        new OA\Response(response: 403, description: 'Доступ разрешён только курсанту'),
+    ]
+)]
 
     public function create(Request $request): View
     {
@@ -98,12 +136,39 @@ class AchievementController extends Controller
         ));
     }
     #[OA\Post(
-        path: '/achievements',
-        summary: 'Сохранение или отправка достижения на модерацию',
-        tags: ['Достижения'],
-        responses: [new OA\Response(response: 302, description: 'Достижение сохранено')]
-    )]
-
+    path: '/achievements',
+    operationId: 'cadetAchievementsStore',
+    summary: 'Сохранить черновик или отправить достижение на проверку',
+    description: 'Для action=pending требуется подтверждающий документ, если он не унаследован при повторной подаче.',
+    tags: ['Достижения'],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\MediaType(
+            mediaType: 'multipart/form-data',
+            schema: new OA\Schema(
+                required: ['title', 'category_id', 'level_id', 'achieved_at', 'action'],
+                properties: [
+                    new OA\Property(property: 'title', type: 'string', maxLength: 255),
+                    new OA\Property(property: 'category_id', type: 'integer'),
+                    new OA\Property(property: 'level_id', type: 'integer'),
+                    new OA\Property(property: 'achieved_at', type: 'string', format: 'date'),
+                    new OA\Property(property: 'student_comment', type: 'string', maxLength: 500),
+                    new OA\Property(property: 'show_in_profile', type: 'boolean'),
+                    new OA\Property(property: 'parent_id', type: 'integer', description: 'ID отклонённой заявки при повторной подаче'),
+                    new OA\Property(property: 'document', type: 'string', format: 'binary', description: 'PDF, JPG или PNG, до 5 МБ'),
+                    new OA\Property(property: 'action', type: 'string', enum: ['draft', 'pending']),
+                ]
+            )
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Заявка сохранена; выполняется перенаправление'),
+        new OA\Response(response: 403, description: 'Нет прав на создание заявки'),
+        new OA\Response(response: 404, description: 'Исходная заявка для повторной подачи не найдена'),
+        new OA\Response(response: 422, description: 'Ошибка проверки полей или документа для JSON-запроса'),
+        new OA\Response(response: 429, description: 'Превышен лимит отправки заявок'),
+    ]
+)]
 
     public function store(StoreAchievementRequest $request): RedirectResponse
     {
@@ -116,13 +181,26 @@ class AchievementController extends Controller
         return redirect()->route('achievements.index');
     }
     #[OA\Get(
-        path: '/achievements/{achievement}/edit',
-        summary: 'Форма редактирования черновика достижения',
-        tags: ['Достижения'],
-        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
-        responses: [new OA\Response(response: 200, description: 'OK')]
-    )]
-
+    path: '/achievements/{achievement}/edit',
+    operationId: 'cadetAchievementsEdit',
+    summary: 'Форма редактирования черновика',
+    tags: ['Достижения'],
+    parameters: [
+        new OA\Parameter(
+            name: 'achievement',
+            in: 'path',
+            required: true,
+            description: 'ID черновика',
+            schema: new OA\Schema(type: 'integer')
+        ),
+    ],
+    responses: [
+        new OA\Response(response: 200, description: 'Форма редактирования черновика'),
+        new OA\Response(response: 302, description: 'Перенаправление на страницу входа'),
+        new OA\Response(response: 403, description: 'Заявка чужая или уже не является черновиком'),
+        new OA\Response(response: 404, description: 'Заявка не найдена'),
+    ]
+)]
 
     public function edit(Request $request, StudentAchievement $achievement): View
     {
@@ -154,13 +232,46 @@ class AchievementController extends Controller
         ));
     }
     #[OA\Put(
-        path: '/achievements/{achievement}',
-        summary: 'Обновление достижения',
-        tags: ['Достижения'],
-        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
-        responses: [new OA\Response(response: 302, description: 'Обновлено')]
-    )]
-
+    path: '/achievements/{achievement}',
+    operationId: 'cadetAchievementsUpdate',
+    summary: 'Обновить черновик или отправить его на проверку',
+    tags: ['Достижения'],
+    parameters: [
+        new OA\Parameter(
+            name: 'achievement',
+            in: 'path',
+            required: true,
+            description: 'ID черновика',
+            schema: new OA\Schema(type: 'integer')
+        ),
+    ],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\MediaType(
+            mediaType: 'multipart/form-data',
+            schema: new OA\Schema(
+                required: ['title', 'category_id', 'level_id', 'achieved_at', 'action'],
+                properties: [
+                    new OA\Property(property: 'title', type: 'string', maxLength: 255),
+                    new OA\Property(property: 'category_id', type: 'integer'),
+                    new OA\Property(property: 'level_id', type: 'integer'),
+                    new OA\Property(property: 'achieved_at', type: 'string', format: 'date'),
+                    new OA\Property(property: 'student_comment', type: 'string', maxLength: 500),
+                    new OA\Property(property: 'show_in_profile', type: 'boolean'),
+                    new OA\Property(property: 'document', type: 'string', format: 'binary', description: 'Новый файл: PDF, JPG или PNG, до 5 МБ'),
+                    new OA\Property(property: 'action', type: 'string', enum: ['draft', 'pending']),
+                ]
+            )
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Черновик обновлён; выполняется перенаправление'),
+        new OA\Response(response: 403, description: 'Заявка чужая или уже не является черновиком'),
+        new OA\Response(response: 404, description: 'Заявка не найдена'),
+        new OA\Response(response: 422, description: 'Ошибка проверки полей или документа для JSON-запроса'),
+        new OA\Response(response: 429, description: 'Превышен лимит изменения заявок'),
+    ]
+)]
 
     public function update(StoreAchievementRequest $request, StudentAchievement $achievement): RedirectResponse
     {
@@ -177,13 +288,25 @@ class AchievementController extends Controller
         return redirect()->route('achievements.index');
     }
     #[OA\Delete(
-        path: '/achievements/{achievement}',
-        summary: 'Удаление черновика достижения',
-        tags: ['Достижения'],
-        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
-        responses: [new OA\Response(response: 302, description: 'Удалено')]
-    )]
-
+    path: '/achievements/{achievement}',
+    operationId: 'cadetAchievementsDestroy',
+    summary: 'Удалить черновик достижения',
+    tags: ['Достижения'],
+    parameters: [
+        new OA\Parameter(
+            name: 'achievement',
+            in: 'path',
+            required: true,
+            description: 'ID черновика',
+            schema: new OA\Schema(type: 'integer')
+        ),
+    ],
+    responses: [
+        new OA\Response(response: 302, description: 'Черновик удалён; выполняется перенаправление'),
+        new OA\Response(response: 403, description: 'Заявка чужая или уже не является черновиком'),
+        new OA\Response(response: 404, description: 'Заявка не найдена'),
+    ]
+)]
 
     public function destroy(Request $request, StudentAchievement $achievement): RedirectResponse
     {
@@ -195,12 +318,34 @@ class AchievementController extends Controller
         return redirect()->route('achievements.index');
     }
     #[OA\Get(
-        path: '/achievements/{achievement}/document',
-        summary: 'Скачивание подтверждающего документа достижения',
-        tags: ['Достижения'],
-        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
-        responses: [new OA\Response(response: 200, description: 'Файл документа')]
-    )]
+    path: '/achievements/{achievement}/document',
+    operationId: 'cadetAchievementsDocument',
+    summary: 'Открыть документ достижения',
+    tags: ['Достижения'],
+    parameters: [
+        new OA\Parameter(
+            name: 'achievement',
+            in: 'path',
+            required: true,
+            description: 'ID заявки',
+            schema: new OA\Schema(type: 'integer')
+        ),
+    ],
+    responses: [
+        new OA\Response(
+            response: 200,
+            description: 'Файл документа',
+            content: [
+                new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary')),
+                new OA\MediaType(mediaType: 'image/jpeg', schema: new OA\Schema(type: 'string', format: 'binary')),
+                new OA\MediaType(mediaType: 'image/png', schema: new OA\Schema(type: 'string', format: 'binary')),
+            ]
+        ),
+        new OA\Response(response: 302, description: 'Перенаправление на страницу входа'),
+        new OA\Response(response: 403, description: 'Нет доступа к заявке'),
+        new OA\Response(response: 404, description: 'Заявка или документ не найдены'),
+    ]
+)]
 
 
     public function downloadDocument(StudentAchievement $achievement): BinaryFileResponse
@@ -231,12 +376,38 @@ class AchievementController extends Controller
         return $response;
     }
     #[OA\Patch(
-        path: '/achievements/{achievement}/profile-visibility',
-        summary: 'Изменение видимости достижения в профиле курсанта',
-        tags: ['Достижения'],
-        parameters: [new OA\Parameter(name: 'achievement', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
-        responses: [new OA\Response(response: 302, description: 'Видимость обновлена')]
-    )]
+    path: '/achievements/{achievement}/profile-visibility',
+    operationId: 'cadetAchievementsVisibility',
+    summary: 'Изменить видимость одобренного достижения в профиле',
+    tags: ['Достижения'],
+    parameters: [
+        new OA\Parameter(
+            name: 'achievement',
+            in: 'path',
+            required: true,
+            description: 'ID одобренного достижения',
+            schema: new OA\Schema(type: 'integer')
+        ),
+    ],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\MediaType(
+            mediaType: 'application/x-www-form-urlencoded',
+            schema: new OA\Schema(
+                required: ['show_in_profile'],
+                properties: [
+                    new OA\Property(property: 'show_in_profile', type: 'boolean'),
+                ]
+            )
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Настройка сохранена; выполняется перенаправление'),
+        new OA\Response(response: 403, description: 'Заявка чужая или не одобрена'),
+        new OA\Response(response: 404, description: 'Заявка не найдена'),
+        new OA\Response(response: 422, description: 'Значение show_in_profile должно быть логическим'),
+    ]
+)]
 
 
     public function updateProfileVisibility(

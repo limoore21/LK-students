@@ -225,6 +225,14 @@ class JournalController extends Controller
             $data['date'],
         );
 
+        // Связь отметки с документом (справкой, рапортом) при правке сохраняется:
+        // без этого setAttendance() сбросил бы document_id в null
+        $existingRecord = JournalRecord::query()
+            ->where('user_id', (int) $data['user_id'])
+            ->whereDate('date', $data['date'])
+            ->where('lesson_number', (int) $data['lesson_number'])
+            ->first();
+
         $this->journalService->setAttendance(
             actor: $request->user(),
             cadetId: (int) $data['user_id'],
@@ -233,6 +241,7 @@ class JournalController extends Controller
             lessonNumber: (int) $data['lesson_number'],
             subjectName: $data['subject_name'],
             statusId: isset($data['status_id']) ? (int) $data['status_id'] : null,
+            documentId: $existingRecord?->document_id,
         );
 
         return back()->with('status', 'Отметка сохранена.');
