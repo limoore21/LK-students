@@ -13,6 +13,7 @@ use App\Models\SurveyAndSuggestions\AppealSuggestion;
 use App\Services\SurveyAndSuggestions\SuggestionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
 
 class SuggestionController extends Controller
 {
@@ -27,6 +28,27 @@ class SuggestionController extends Controller
     /**
      * Создание предложения.
      */
+    #[OA\Post(
+        path: '/v1/appeals/suggestions',
+        summary: 'Создание нового предложения по улучшению',
+        description: 'Доступно любому авторизованному пользователю. Автором становится текущий пользователь.',
+        tags: ['Опросы и предложения'],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/AppealSuggestionCreateRequest')),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Предложение создано',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Предложение создано'),
+                        new OA\Property(property: 'suggestion', ref: '#/components/schemas/AppealSuggestion'),
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
+        ]
+    )]
     public function create(CreateSuggestionRequest $request): JsonResponse
     {
         $payload = $request->validated();
@@ -54,6 +76,32 @@ class SuggestionController extends Controller
     /**
      * Добавление комментария (ответа) к предложению.
      */
+    #[OA\Post(
+        path: '/v1/appeals/suggestions/{suggestion_id}/comments',
+        summary: 'Добавление комментария к предложению',
+        description: 'Доступно ролям sergeant, curator, admin. Вместе с комментарием можно изменить статус предложения.',
+        tags: ['Опросы и предложения'],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/AppealCommentCreateRequest')),
+        parameters: [
+            new OA\Parameter(name: 'suggestion_id', description: 'Идентификатор предложения', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Комментарий добавлен',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Комментарий добавлен'),
+                        new OA\Property(property: 'comment', ref: '#/components/schemas/AppealComment'),
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
+        ]
+    )]
     public function create_comment(CreateAppealCommentRequest $request): JsonResponse
     {
         $payload = $request->validated();
@@ -77,6 +125,31 @@ class SuggestionController extends Controller
     /**
      * Просмотр карточки предложения с комментариями.
      */
+    #[OA\Get(
+        path: '/v1/appeals/suggestions/{id}',
+        summary: 'Просмотр карточки предложения',
+        description: 'Возвращает предложение и комментарии к нему (сначала новые). Требуется авторизация (сессия).',
+        tags: ['Опросы и предложения'],
+        parameters: [
+            new OA\Parameter(name: 'id', description: 'Идентификатор предложения', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Карточка предложения',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'suggestion', ref: '#/components/schemas/AppealSuggestion'),
+                        new OA\Property(property: 'status_label', description: 'Название статуса для отображения', type: 'string', example: 'Новое / Активно'),
+                        new OA\Property(property: 'comments', type: 'array', items: new OA\Items(ref: '#/components/schemas/AppealComment')),
+                        new OA\Property(property: 'can_moderate', description: 'Пользователь может удалить предложение (curator, admin)', type: 'boolean', example: false),
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+        ]
+    )]
     public function show(Request $request, int $id): JsonResponse
     {
         $data = $this->suggestionService->getShowData($id);
@@ -94,6 +167,21 @@ class SuggestionController extends Controller
     /**
      * Удаление предложения (только admin/curator).
      */
+    #[OA\Delete(
+        path: '/v1/appeals/suggestions/{id}',
+        summary: 'Удаление предложения',
+        description: 'Доступно ролям curator и admin.',
+        tags: ['Опросы и предложения'],
+        parameters: [
+            new OA\Parameter(name: 'id', description: 'Идентификатор предложения', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Предложение удалено', content: new OA\JsonContent(ref: '#/components/schemas/ApiMessage', example: ['message' => 'Предложение удалено'])),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+        ]
+    )]
     public function delete(ValidateRoleRequest $request, int $id): JsonResponse
     {
         AppealSuggestion::findOrFail($id)->delete();
