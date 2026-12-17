@@ -3,8 +3,8 @@
 namespace Database\Seeders\Structure;
 
 use App\Models\SurveyAndSuggestions\AppealCategory;
-use App\Models\BellScheduleSlot;
-use App\Models\BellScheduleTemplate;
+use App\Models\Bells\BellScheduleSlot;
+use App\Models\Bells\BellScheduleTemplate;
 use App\Models\DocumentType;
 use App\Models\Room;
 use App\Models\Schedule;
