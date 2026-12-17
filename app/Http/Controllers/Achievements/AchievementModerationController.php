@@ -140,7 +140,11 @@ class AchievementModerationController extends Controller
             'history' => fn ($query) => $query->with('reviewer')->orderBy('created_at')->orderBy('id'),
         ]);
 
-        return view('achievements.curator.show', compact('achievement'));
+        // Файл может отсутствовать на диске (например, удалён вручную) — тогда вместо предпросмотра заглушка
+        $documentAvailable = $achievement->document_path !== null
+            && Storage::disk('local')->exists($achievement->document_path);
+
+        return view('achievements.curator.show', compact('achievement', 'documentAvailable'));
     }
 
     /**
