@@ -143,7 +143,7 @@ Route::middleware(['auth', 'role:commander'])->prefix('commander/reports')->name
 });
 
 // Зав. отделением — отчёты
-Route::middleware(['auth', 'role:study_office'])->prefix('study-office/reports')->name('study-office.reports.')->group(function () {
+Route::middleware(['auth', 'role:study_office,admin'])->prefix('study-office/reports')->name('study-office.reports.')->group(function () {
     Route::get('/', [StudyOfficeReportController::class, 'index'])->name('index');
     Route::get('/{id}', [StudyOfficeReportController::class, 'show'])->name('show');
     Route::post('/{id}/decide', [StudyOfficeReportController::class, 'decide'])->name('decide');

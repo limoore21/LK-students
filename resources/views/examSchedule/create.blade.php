@@ -10,18 +10,14 @@
             </h2>
 
             <div class="flex flex-wrap items-center gap-2">
-
-                <a href="{{ route('dashboard') }}" class="px-4 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300">← На главную</a>
-                <a href="{{ route('examSchedules.index') }}" class="px-4 py-2 bg-blue-100 text-blue-800 text-sm rounded-md hover:bg-blue-200">К списку расписания</a>
                 <a href="{{ route('dashboard') }}"
                    class="px-4 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300">
                     ← На главную
                 </a>
-                <a href="{{ route('schedules.index') }}"
-                   class="px-4 py-2 bg-indigo-50 text-indigo-700 text-sm rounded-md hover:bg-indigo-100">
+                <a href="{{ route('examSchedules.index') }}"
+                   class="px-4 py-2 bg-blue-100 text-blue-800 text-sm rounded-md hover:bg-blue-200">
                     К списку расписания
                 </a>
-
             </div>
         </div>
     </x-slot>
@@ -153,8 +149,6 @@
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Семестр</th>
                         <td class="px-6 py-4 text-sm">
-
-                            <input type="number" name="semester" min="1" max="12" required value="{{ old('semester', 5) }}">
                             <input type="number" name="semester" min="1" max="12" required
                                    value="{{ old('semester', 5) }}"
                                    class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
@@ -169,13 +163,9 @@
                                 <span>Нет</span>
                             @else
                                 <input type="hidden" name="is_consultation" value="0">
-
-                                <input type="checkbox" name="is_consultation" value="1" @checked(old('is_consultation'))>
-
                                 <input type="checkbox" name="is_consultation" value="1"
-                                    @checked(old('is_consultation'))
-                                    class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shadow-sm">
-
+                                       @checked(old('is_consultation'))
+                                       class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 shadow-sm">
                             @endif
                         </td>
                     </tr>
@@ -183,13 +173,10 @@
                 </table>
 
                 <div class="mt-4 space-x-2">
-
-                    <button type="submit" class="px-4 py-2 bg-green-600 text-white text-sm rounded-md">Сохранить</button>
-                    <a href="{{ route('examSchedules.index') }}" class="px-4 py-2 bg-gray-200 text-gray-800 text-sm rounded-md">Отмена</a>
                     <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
                         {{ $currentTeacher ? 'Добавить дату диф. зачёта' : 'Добавить запись' }}
                     </button>
-                    <a href="{{ route('schedules.index') }}"
+                    <a href="{{ route('examSchedules.index') }}"
                        class="px-4 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300">
                         Отмена
                     </a>
