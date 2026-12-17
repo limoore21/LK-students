@@ -9,16 +9,24 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReportResolution extends Model
 {
-     use HasFactory;
+    use HasFactory;
+
     protected $table = 'report_resolutions';
-    
+
+    // В таблице нет столбца updated_at — отключаем авто- timestamps
+    public $timestamps = false;
+
     protected $fillable = [
-        'report_id', 'resolved_by', 'resolution_type',
-        'comment', 'resolved_at',
+        'report_id',
+        'attempt',
+        'resolution_type',
+        'resolution_text',
+        'resolution_file_path',
+        'resolved_by',
     ];
 
     protected $casts = [
-        'resolved_at' => 'datetime',
+        'created_at' => 'datetime',
     ];
 
     public function report(): BelongsTo

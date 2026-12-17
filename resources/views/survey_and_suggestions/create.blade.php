@@ -12,7 +12,7 @@
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
 
-                @if(in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']))
+                @if(in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin', 'study_office'], true))
                     <div class="mb-6">
                         <label class="block text-sm font-medium text-gray-700 mb-2">Тип обращения</label>
                         <div class="grid grid-cols-2 gap-3">
@@ -83,7 +83,7 @@
                 </form>
 
                 {{-- Форма опроса --}}
-                @if(in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin']))
+                @if(in_array(Auth::user()->role ?? '', ['sergeant', 'curator', 'admin', 'study_office'], true))
                     <form id="form-poll" method="POST" action="{{ route('appeals.surveys.create') }}" class="hidden space-y-5">
                         @csrf
 

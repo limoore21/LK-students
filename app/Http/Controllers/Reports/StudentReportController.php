@@ -35,65 +35,100 @@ class StudentReportController extends Controller
 
     public function store(Request $request)
 {
-    $validated = $request->validate([
+    $request->validate([
         'report_type_id' => 'required|exists:report_document_types,id',
-        'subject' => 'required|string|max:500',
-        'body' => 'required|string',
-        'desired_date' => 'nullable|date',
+        'subject'        => 'required|string|max:255',
+        'body'           => 'required|string',
+        'desired_date'   => 'nullable|date',
+        'files.*'        => 'nullable|file|mimes:pdf,jpg,png,docx|max:2048',
     ]);
 
     $user = auth()->user();
+    $profile = DB::table('student_profiles')->where('user_id', $user->id)->first();
 
-    // Находим группу и куратора
-    $profile = StudentProfile::where('user_id', $user->id)->first();
-    if (!$profile || !$profile->group_id) {
-        return back()->with('error', 'Профиль не заполнен или группа не назначена.');
-    }
-
-    $group = Group::find($profile->group_id);
-    if (!$group || !$group->curator_id) {
-        return back()->with('error', 'У вашей группы не назначен куратор.');
-    }
-
-    // Генерация номера рапорта
+    // Генерируем регистрационный номер
     $today = now()->format('Ymd');
     $count = ReportSubmission::whereDate('created_at', today())->count() + 1;
     $regNumber = 'REP-' . $today . '-' . str_pad($count, 3, '0', STR_PAD_LEFT);
 
-    // Создаём рапорт
-    $report = ReportSubmission::create([
-        'user_id' => $user->id,
-        'report_type_id' => $validated['report_type_id'],
-        'registration_number' => $regNumber,
-        'subject' => $validated['subject'],
-        'body' => $validated['body'],
-        'desired_date' => $validated['desired_date'] ?? null,
-        'status' => 'pending_approval',
-        'current_attempt' => 1,
-    ]);
+    DB::beginTransaction();
+    try {
+        // Создаём рапорт
+        $report = ReportSubmission::create([
+            'user_id'             => $user->id,
+            'report_type_id'      => $request->report_type_id,
+            'registration_number' => $regNumber,
+            'subject'             => $request->subject,
+            'body'                => $request->body,
+            'desired_date'        => $request->desired_date,
+            'status'              => 'pending_approval',
+            'current_attempt'     => 1,
+        ]);
 
-    // СОЗДАЁМ СОГЛАСОВАНИЕ ДЛЯ КУРАТОРА АВТОМАТИЧЕСКИ
-    ReportApproval::create([
-        'report_id' => $report->id,
-        'approver_id' => $group->curator_id,
-        'approver_role' => 'curator',
-        'attempt' => 1,
-        'status' => 'pending',
-    ]);
+        // Загружаем файлы (если есть)
+        if ($request->hasFile('files')) {
+            foreach ($request->file('files') as $file) {
+                $path = $file->store('reports/attachments', 'public');
+                ReportAttachment::create([
+                    'report_id' => $report->id,
+                    'file_name' => $file->getClientOriginalName(),
+                    'file_path' => $path,
+                    'file_size' => $file->getSize(),
+                ]);
+            }
+        }
 
-    // Лог
-    ReportSubmissionLog::create([
-        'report_id' => $report->id,
-        'actor_id' => $user->id,
-        'action_type' => 'created',
-        'new_status' => 'pending_approval',
-        'comment' => 'Рапорт подан',
-    ]);
+        // Создаём согласование для КУРАТОРА
+        $curatorId = DB::table('study_groups')
+            ->where('id', $profile->group_id)
+            ->value('curator_id');
 
-    return redirect()->route('student.reports.index')
-        ->with('success', 'Рапорт отправлен на согласование куратору');
+        if ($curatorId) {
+            ReportApproval::create([
+                'report_id'     => $report->id,
+                'approver_id'   => $curatorId,
+                'approver_role' => 'curator',
+                'attempt'       => 1,
+                'status'        => 'pending',
+            ]);
+        }
+
+        // Создаём согласование для КОМАНДИРА (через компанию группы)
+        $companyId = DB::table('study_groups')
+            ->where('id', $profile->group_id)
+            ->value('company_id');
+
+        $commanderId = $companyId
+            ? DB::table('companies')->where('id', $companyId)->value('commander_id')
+            : null;
+
+        if ($commanderId) {
+            ReportApproval::create([
+                'report_id'     => $report->id,
+                'approver_id'   => $commanderId,
+                'approver_role' => 'commander',
+                'attempt'       => 1,
+                'status'        => 'pending',
+            ]);
+        }
+
+        // Лог подачи
+        ReportSubmissionLog::create([
+            'report_id'   => $report->id,
+            'actor_id'    => $user->id,
+            'action_type' => 'created',
+            'new_status'  => 'pending_approval',
+            'comment'     => 'Рапорт подан',
+        ]);
+
+        DB::commit();
+        return redirect()->route('student.reports.index')
+            ->with('success', 'Рапорт №' . $regNumber . ' успешно подан');
+    } catch (\Exception $e) {
+        DB::rollBack();
+        return back()->with('error', 'Ошибка при подаче рапорта: ' . $e->getMessage());
+    }
 }
-
     public function show($id)
     {
         $report = ReportSubmission::where('id', $id)

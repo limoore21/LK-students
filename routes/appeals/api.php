@@ -1,4 +1,6 @@
 <?php
+// use App\Http\Controllers\SurveyAndSuggestion\*;
+// usrtise App\Http\Controllers\SurveyAndSuggestion\*;
 
 use App\Http\Controllers\SurveyAndSuggestions\Api\SuggestionController;
 use App\Http\Controllers\SurveyAndSuggestions\Api\SurveyAndSuggestionController;
@@ -16,7 +18,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware('auth')->name('api')->group(function () {
+Route::prefix('v1')->middleware('auth')->name('api.')->group(function () {
+    // Получить список всех категорий
+    Route::get('appeals/categories', [SurveyAndSuggestionController::class, 'fetch_all_categories'])    
+        ->name('appeals.fetch.categories');
+
     // Список обращений (предложения / опросы) с фильтрами
     Route::get('appeals', [SurveyAndSuggestionController::class, 'index'])
         ->name('appeals.index');
@@ -38,7 +44,7 @@ Route::middleware('auth')->name('api')->group(function () {
         ->whereNumber('id')
         ->name('appeals.suggestions.show');
 
-    // Удаление предложения (admin/curator)
+    // Удаление предложения (admin/curator/study_office)
     Route::delete('appeals/suggestions/{id}', [SuggestionController::class, 'delete'])
         ->whereNumber('id')
         ->name('appeals.suggestions.delete');
@@ -53,7 +59,7 @@ Route::middleware('auth')->name('api')->group(function () {
         ->whereNumber('id')
         ->name('appeals.surveys.show');
 
-    // Удаление опроса (admin/curator)
+    // Удаление опроса (admin/curator/study_office)
     Route::delete('appeals/surveys/{id}', [SurveyController::class, 'delete'])
         ->whereNumber('id')
         ->name('appeals.surveys.delete');
