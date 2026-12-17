@@ -64,17 +64,41 @@ class CuratorReportControllerTest extends TestCase
         $this->actingAs($this->curator)->get('/curator/reports')->assertDontSee($report->registration_number);
     }
 
-    public function test_can_approve(): void
-    {
-        $report = ReportSubmission::factory()->create(['user_id' => $this->student->id, 'status' => 'pending_approval']);
-        ReportApproval::factory()->create([
-            'report_id' => $report->id, 'approver_id' => $this->curator->id,
-            'approver_role' => 'curator', 'status' => 'pending',
-        ]);
-        $this->actingAs($this->curator)->post("/curator/reports/{$report->id}/approve", ['comment' => 'Ок'])->assertRedirect();
-        $this->assertDatabaseHas('report_approvals', ['report_id' => $report->id, 'status' => 'approved']);
-        $this->assertEquals('pending_head_approval', $report->fresh()->status);
-    }
+   public function test_can_approve(): void
+{
+    $report = ReportSubmission::factory()->create(['user_id' => $this->student->id]);
+
+    // Создаём согласование куратора (pending)
+    ReportApproval::factory()->create([
+        'report_id' => $report->id,
+        'approver_id' => $this->curator->id,
+        'approver_role' => 'curator',
+        'status' => 'pending',
+    ]);
+
+    // Создаём согласование командира (уже approved)
+    $commander = User::factory()->create(['role' => 'commander']);
+    ReportApproval::factory()->create([
+        'report_id' => $report->id,
+        'approver_id' => $commander->id,
+        'approver_role' => 'commander',
+        'status' => 'approved',
+    ]);
+
+    // Куратор одобряет
+    $this->actingAs($this->curator)
+        ->post("/curator/reports/{$report->id}/approve", ['comment' => 'Ок'])
+        ->assertRedirect();
+
+    // Проверяем что согласование куратора стало approved
+    $this->assertDatabaseHas('report_approvals', [
+        'report_id' => $report->id,
+        'status' => 'approved',
+    ]);
+
+    // Проверяем что рапорт ушёл к зав. отделением
+    $this->assertEquals('pending_head_approval', $report->fresh()->status);
+}
 
     public function test_can_return(): void
     {
