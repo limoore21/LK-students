@@ -28,9 +28,9 @@
 @endif
 
 @if (session('import_error'))
-    <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+    <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
         <div class="flex items-start gap-3">
-            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white">✕</span>
+            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-700 text-xs font-bold text-white">✕</span>
             <div>
                 <p class="font-semibold">Ошибка при импорте файла</p>
                 <p class="mt-1">{{ session('import_error') }}</p>
@@ -54,7 +54,7 @@
 @endif
 
 @if ($errors->any() && ! session('import_error'))
-    <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+    <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
         <p class="font-semibold">Проверьте данные формы</p>
         <ul class="mt-2 list-disc space-y-1 pl-5">
             @foreach ($errors->all() as $error)

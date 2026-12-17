@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Http\Controllers\Reports;
+
+use App\Http\Controllers\Controller;
+use App\Models\Reports\ReportSubmission;
+use App\Models\Reports\ReportResolution;
+use App\Models\Reports\ReportSubmissionLog;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class StudyOfficeReportController extends Controller
+{
+    public function index()
+    {
+        $reports = ReportSubmission::where('status', 'pending_head_approval')
+            ->with(['user', 'reportType', 'approvals'])
+            ->latest()
+            ->get();
+
+        return view('study-office.reports.index', compact('reports'));
+    }
+
+   public function show($id)
+{
+    $report = ReportSubmission::with([
+        'user', 'reportType', 'approvals', 'logs', 'attachments'
+    ])->findOrFail($id);
+
+    // Загружаем решение отдельно
+    $resolution = \App\Models\Reports\ReportResolution::where('report_id', $id)
+        ->where('attempt', $report->current_attempt)
+        ->first();
+
+    return view('study-office.reports.show', compact('report', 'resolution'));
+}
+
+    public function decide(Request $request, $id)
+{
+    $request->validate([
+        'resolution_type' => 'required|in:approved,rejected,needs_clarification',
+        'resolution_text' => 'required|string|max:2000',
+        'file'            => 'nullable|file|mimes:pdf,docx,jpg,png|max:5120',
+    ]);
+
+    $report = ReportSubmission::findOrFail($id);
+
+    // Определяем новый статус рапорта
+    $newStatus = match ($request->resolution_type) {
+        'approved'            => 'approved',
+        'rejected'            => 'rejected',
+        'needs_clarification' => 'clarification_requested',
+    };
+
+    DB::beginTransaction();
+    try {
+        // Сохраняем файл решения (если есть)
+        $filePath = null;
+        if ($request->hasFile('file')) {
+            $filePath = $request->file('file')->store('reports/resolutions', 'public');
+        }
+
+        // Создаём запись решения в таблице report_resolutions
+        ReportResolution::create([
+            'report_id'            => $id,
+            'attempt'              => $report->current_attempt ?? 1,
+            'resolution_type'      => $request->resolution_type,
+            'resolution_text'      => $request->resolution_text,
+            'resolution_file_path' => $filePath,
+            'resolved_by'          => auth()->id(),
+        ]);
+
+        // Определяем тип действия для лога
+        $actionType = match ($request->resolution_type) {
+            'approved'            => 'approved_by_head',
+            'rejected'            => 'rejected_by_head',
+            'needs_clarification' => 'clarification_requested',
+        };
+
+        // Создаём запись в логе
+        ReportSubmissionLog::create([
+            'report_id'   => $id,
+            'actor_id'    => auth()->id(),
+            'action_type' => $actionType,
+            'old_status'  => $report->status,
+            'new_status'  => $newStatus,
+            'comment'     => $request->resolution_text,
+        ]);
+
+        // Обновляем статус рапорта
+        $report->update(['status' => $newStatus]);
+
+        DB::commit();
+        return redirect()->route('study-office.reports.index')
+            ->with('success', 'Решение по рапорту сохранено');
+    } catch (\Exception $e) {
+        DB::rollBack();
+        return back()->with('error', 'Ошибка: ' . $e->getMessage());
+    }
+}
+    }
+

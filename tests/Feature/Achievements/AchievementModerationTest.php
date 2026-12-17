@@ -5,15 +5,18 @@ namespace Tests\Feature\Achievements;
 use App\Enums\Achievements\AchievementStatus;
 use App\Models\Achievements\AchievementCategory;
 use App\Models\Achievements\AchievementLevel;
+use App\Models\Achievements\AchievementNotification;
 use App\Models\Achievements\StudentAchievement;
 use App\Models\Group;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Database\Seeders\Achievements\AchievementCategorySeeder;
 use Database\Seeders\Achievements\AchievementLevelSeeder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -424,6 +427,144 @@ class AchievementModerationTest extends TestCase
     }
 
     /**
+     * При удалении куратора история проверок остаётся, проверяющий становится NULL
+     */
+    public function test_review_history_is_kept_when_curator_is_deleted(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $achievement = $this->createAchievement($cadet);
+
+        $this->actingAs($this->curator)
+            ->post(route('curator.achievements.decide', $achievement), ['decision' => 'approved'])
+            ->assertSessionHasNoErrors();
+
+        $this->curator->delete();
+
+        $this->assertDatabaseHas('achievement_review_history', [
+            'achievement_id' => $achievement->id,
+            'action' => 'approved',
+            'reviewer_id' => null,
+        ]);
+    }
+
+    /**
+     * Отправка заявок и решения куратора ограничены по частоте (20 запросов в минуту)
+     */
+    public function test_achievement_write_routes_are_throttled(): void
+    {
+        foreach (['achievements.store', 'achievements.update', 'curator.achievements.decide'] as $name) {
+            $this->assertContains(
+                'throttle:20,1',
+                Route::getRoutes()->getByName($name)->gatherMiddleware(),
+                "Маршрут {$name} без ограничения частоты"
+            );
+        }
+    }
+
+    /**
+     * Страницы куратора не делают лишних запросов к БД (N+1): ленивая загрузка запрещена
+     */
+    public function test_curator_pages_have_no_lazy_loading(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $pending = $this->createAchievement($cadet);
+        $this->createAchievement($cadet);
+        $reviewed = $this->createAchievement($cadet);
+
+        $this->actingAs($this->curator)
+            ->post(route('curator.achievements.decide', $reviewed), ['decision' => 'approved']);
+
+        Model::preventLazyLoading();
+
+        try {
+            $this->actingAs($this->curator)->get(route('curator.achievements.index'))->assertOk();
+            $this->actingAs($this->curator)->get(route('curator.achievements.index', ['tab' => 'history']))->assertOk();
+            $this->actingAs($this->curator)->get(route('curator.achievements.show', $pending))->assertOk();
+            $this->actingAs($this->curator)->get(route('curator.achievements.show', $reviewed))->assertOk();
+            $this->actingAs($this->curator)->get(route('dashboard'))->assertOk();
+        } finally {
+            Model::preventLazyLoading(false);
+        }
+    }
+
+    /**
+     * Заголовок главной страницы зависит от роли: куратор не видит «Личный кабинет курсанта»
+     */
+    public function test_dashboard_title_depends_on_role(): void
+    {
+        $this->actingAs($this->curator)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Кабинет куратора')
+            ->assertDontSee('Личный кабинет курсанта');
+
+        $this->actingAs($this->createCadet($this->group))
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Личный кабинет курсанта');
+    }
+
+    /**
+     * Куратор видит уведомление о новой заявке в колокольчике на странице модерации
+     */
+    public function test_curator_sees_submitted_notification_in_bell(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $achievement = $this->createAchievement($cadet);
+
+        AchievementNotification::create([
+            'user_id' => $this->curator->id,
+            'achievement_id' => $achievement->id,
+            'type' => 'submitted',
+            'message' => 'Курсант подал заявку на проверку',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index'))
+            ->assertOk()
+            ->assertSee('Уведомления')
+            ->assertSee('Курсант подал заявку на проверку')
+            ->assertSee('Непрочитано: 1');
+    }
+
+    /**
+     * Куратор отмечает своё уведомление прочитанным, чужое — нельзя
+     */
+    public function test_curator_can_mark_only_own_notification_as_read(): void
+    {
+        $cadet = $this->createCadet($this->group);
+        $achievement = $this->createAchievement($cadet);
+
+        $own = AchievementNotification::create([
+            'user_id' => $this->curator->id,
+            'achievement_id' => $achievement->id,
+            'type' => 'submitted',
+            'message' => 'Своё уведомление',
+            'is_read' => false,
+        ]);
+
+        $foreign = AchievementNotification::create([
+            'user_id' => $cadet->id,
+            'achievement_id' => $achievement->id,
+            'type' => 'approved',
+            'message' => 'Чужое уведомление',
+            'is_read' => false,
+        ]);
+
+        $this->actingAs($this->curator)
+            ->post(route('achievements.notifications.read', $own))
+            ->assertRedirect();
+
+        $this->actingAs($this->curator)
+            ->post(route('achievements.notifications.read', $foreign))
+            ->assertForbidden();
+
+        $this->assertTrue($own->fresh()->is_read);
+        $this->assertFalse($foreign->fresh()->is_read);
+    }
+
+    /**
      * Неверная категория в URL — редирект на очередь без параметров с ошибкой
      */
     public function test_invalid_category_filter_redirects_to_clean_queue(): void
@@ -433,6 +574,106 @@ class AchievementModerationTest extends TestCase
             ->assertRedirect(route('curator.achievements.index'))
             ->assertSessionHasErrors('category');
     }
+
+    /**
+     * Фильтр по группе: показывается куратору с несколькими группами и сужает очередь
+     */
+    public function test_queue_can_be_filtered_by_group(): void
+    {
+        $secondGroup = $this->createGroup('ИСП-33', $this->curator);
+
+        $this->createAchievement($this->createCadet($this->group), ['title' => 'Заявка ИСП-31']);
+        $this->createAchievement($this->createCadet($secondGroup), ['title' => 'Заявка ИСП-33']);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index'))
+            ->assertOk()
+            ->assertSee('Все группы')
+            ->assertSee('Заявка ИСП-31')
+            ->assertSee('Заявка ИСП-33');
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index', ['group' => $secondGroup->id]))
+            ->assertOk()
+            ->assertSee('Заявка ИСП-33')
+            ->assertDontSee('Заявка ИСП-31');
+    }
+
+    /**
+     * С одной группой фильтр не нужен — он скрыт
+     */
+    public function test_group_filter_is_hidden_for_curator_with_one_group(): void
+    {
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index'))
+            ->assertOk()
+            ->assertDontSee('Все группы');
+    }
+
+    /**
+     * Чужую группу нельзя подставить в фильтр через URL
+     */
+    public function test_other_curator_group_filter_is_rejected(): void
+    {
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index', ['group' => $this->otherGroup->id]))
+            ->assertRedirect(route('curator.achievements.index'))
+            ->assertSessionHasErrors('group');
+    }
+
+    /**
+     * В карточке — имя, формат и размер документа
+     */
+    public function test_card_shows_document_name_format_and_size(): void
+    {
+        $achievement = $this->createAchievement($this->createCadet($this->group), [], withDocument: true);
+        $achievement->update(['document_size' => 1572864]);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.show', $achievement))
+            ->assertOk()
+            ->assertSee('Диплом.pdf')
+            ->assertSee('PDF')
+            ->assertSee('1,5 МБ');
+    }
+
+    /**
+     * Файл пропал с диска — заглушка вместо предпросмотра и без ссылки на документ
+     */
+    public function test_card_shows_placeholder_when_document_file_is_missing(): void
+    {
+        $achievement = $this->createAchievement($this->createCadet($this->group), [], withDocument: true);
+        Storage::disk('local')->delete($achievement->document_path);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.show', $achievement))
+            ->assertOk()
+            ->assertSee('Файл документа не найден в хранилище.')
+            ->assertDontSee(route('curator.achievements.document', $achievement));
+    }
+
+    /**
+     * История проверки: подписи на русском и цвет по статусу
+     */
+    public function test_review_history_has_russian_labels_and_status_colors(): void
+    {
+        $achievement = $this->createAchievement($this->createCadet($this->group), [
+            'status' => 'rejected',
+            'reviewed_by' => $this->curator->id,
+            'reviewed_at' => now(),
+            'rejection_reason' => 'Нечитаемый скан',
+        ]);
+        $achievement->history()->create(['reviewer_id' => $achievement->user_id, 'action' => 'submitted', 'created_at' => now()->subHour()]);
+        $achievement->history()->create(['reviewer_id' => $this->curator->id, 'action' => 'rejected', 'reason' => 'Нечитаемый скан', 'created_at' => now()]);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.show', $achievement))
+            ->assertOk()
+            ->assertSeeInOrder(['Отправлена на проверку', 'Отклонена'])
+            ->assertSee(AchievementStatus::Pending->dotColor())
+            ->assertSee(AchievementStatus::Rejected->dotColor());
+    }
+
     // ----------------------------------------------------------------- helpers
 
     private function createGroup(string $name, User $curator): Group

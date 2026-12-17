@@ -16,7 +16,7 @@ class CreateSurveyRequest extends FormRequest
 
         if (!$user) { return false; } 
 
-        return in_array($user->role, ['admin', 'sergeant', 'curator']);
+        return in_array($user->role, ['admin', 'sergeant', 'curator', 'study_office'], true);
     }
 
     /**
