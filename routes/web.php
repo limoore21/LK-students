@@ -141,7 +141,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Модуль оценок и посещаемости
-    require __DIR__.'/journal-grades.php';
+    require __DIR__.'/journal-grades/journal-grades.php';
 });
 
 
