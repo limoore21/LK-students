@@ -42,12 +42,26 @@
                         История проверок
                     </a>
                 </div>
-                {{-- Фильтр по категории и поиск --}}
+                {{-- Фильтры по группе и категории, поиск --}}
                 <form method="GET" action="{{ route('curator.achievements.index') }}" class="flex flex-col sm:flex-row sm:items-end gap-3 mb-6">
                     @if($tab === 'history')
                         <input type="hidden" name="tab" value="history">
                     @endif
-
+                    @if($groups->count() > 1)
+                        <div class="sm:w-48">
+                            <label for="group" class="block text-xs font-medium text-gray-500 mb-1">Группа</label>
+                            <select id="group" name="group"
+                                    class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                                <option value="">Все группы</option>
+                                @foreach($groups as $studyGroup)
+                                    <option value="{{ $studyGroup->id }}" @selected(($filters['group'] ?? null) === $studyGroup->id)>
+                                        {{ $studyGroup->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <x-input-error :messages="$errors->get('group')" class="mt-1" />
+                        </div>
+                    @endif
                     <div class="sm:w-64">
                         <label for="category" class="block text-xs font-medium text-gray-500 mb-1">Категория</label>
                         <select id="category" name="category"
