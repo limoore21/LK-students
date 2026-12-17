@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Api;
+namespace Tests\Feature\Bells\Api;
 
 use App\Models\Bells\BellScheduleTemplate;
 use App\Models\User;
