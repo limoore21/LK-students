@@ -49,7 +49,7 @@ class StudyOfficeReportController extends Controller
     $newStatus = match ($request->resolution_type) {
         'approved'            => 'approved',
         'rejected'            => 'rejected',
-        'needs_clarification' => 'clarification_requested',
+        'needs_clarification' => 'needs_clarification',
     };
 
     DB::beginTransaction();
@@ -74,7 +74,7 @@ class StudyOfficeReportController extends Controller
         $actionType = match ($request->resolution_type) {
             'approved'            => 'approved_by_head',
             'rejected'            => 'rejected_by_head',
-            'needs_clarification' => 'clarification_requested',
+            'needs_clarification' => 'needs_clarification',
         };
 
         // Создаём запись в логе

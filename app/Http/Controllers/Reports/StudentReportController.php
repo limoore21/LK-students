@@ -33,14 +33,14 @@ class StudentReportController extends Controller
     return view('student.reports.create', compact('reportTypes'));
 }
 
-    public function store(Request $request)
+   public function store(Request $request)
 {
-    $request->validate([
+    $validated = $request->validate([
         'report_type_id' => 'required|exists:report_document_types,id',
-        'subject'        => 'required|string|max:255',
-        'body'           => 'required|string',
-        'desired_date'   => 'nullable|date',
-        'files.*'        => 'nullable|file|mimes:pdf,jpg,png,docx|max:2048',
+        'subject' => 'required|string|max:500',
+        'body' => 'required|string',
+        'desired_date' => 'nullable|date',
+        'addressee_type' => 'nullable|in:curator,commander',
     ]);
 
     $user = auth()->user();
@@ -78,38 +78,56 @@ class StudentReportController extends Controller
             }
         }
 
-        // Создаём согласование для КУРАТОРА
-        $curatorId = DB::table('study_groups')
-            ->where('id', $profile->group_id)
-            ->value('curator_id');
-
-        if ($curatorId) {
-            ReportApproval::create([
-                'report_id'     => $report->id,
-                'approver_id'   => $curatorId,
-                'approver_role' => 'curator',
-                'attempt'       => 1,
-                'status'        => 'pending',
-            ]);
-        }
-
-        // Создаём согласование для КОМАНДИРА (через компанию группы)
-        $companyId = DB::table('study_groups')
-            ->where('id', $profile->group_id)
-            ->value('company_id');
-
+        // Загружаем данные группы и командира
+        $group = DB::table('study_groups')->where('id', $profile->group_id)->first();
+        $companyId = $group->company_id;
         $commanderId = $companyId
             ? DB::table('companies')->where('id', $companyId)->value('commander_id')
             : null;
 
-        if ($commanderId) {
-            ReportApproval::create([
-                'report_id'     => $report->id,
-                'approver_id'   => $commanderId,
-                'approver_role' => 'commander',
-                'attempt'       => 1,
-                'status'        => 'pending',
-            ]);
+        // Проверяем, является ли тип объяснительной
+        $type = ReportDocumentType::find($validated['report_type_id']);
+        $isExplanatory = $type->is_explanatory ?? false;
+
+        if ($isExplanatory) {
+            // Объяснительная: ОДНО согласование у выбранного адресата
+            $addresseeType = $validated['addressee_type'] ?? 'curator';
+
+            $approverId = match ($addresseeType) {
+                'curator' => $group->curator_id,
+                'commander' => $commanderId,
+            };
+
+            if ($approverId) {
+                ReportApproval::create([
+                    'report_id' => $report->id,
+                    'approver_id' => $approverId,
+                    'approver_role' => $addresseeType,
+                    'attempt' => 1,
+                    'status' => 'pending',
+                ]);
+            }
+        } else {
+            // Обычный рапорт: ДВА согласования (куратор + командир)
+            if ($group->curator_id) {
+                ReportApproval::create([
+                    'report_id' => $report->id,
+                    'approver_id' => $group->curator_id,
+                    'approver_role' => 'curator',
+                    'attempt' => 1,
+                    'status' => 'pending',
+                ]);
+            }
+
+            if ($commanderId) {
+                ReportApproval::create([
+                    'report_id' => $report->id,
+                    'approver_id' => $commanderId,
+                    'approver_role' => 'commander',
+                    'attempt' => 1,
+                    'status' => 'pending',
+                ]);
+            }
         }
 
         // Лог подачи
@@ -128,25 +146,17 @@ class StudentReportController extends Controller
         DB::rollBack();
         return back()->with('error', 'Ошибка при подаче рапорта: ' . $e->getMessage());
     }
+    
 }
-    public function show($id)
-    {
-        $report = ReportSubmission::where('id', $id)
-            ->where('user_id', auth()->id())
-            ->with(['reportType', 'attachments', 'approvals', 'logs'])
-            ->firstOrFail();
 
-        return view('student.reports.show', compact('report'));
-    }
+public function show($id)
+{
+    $report = ReportSubmission::where('id', $id)
+        ->where('user_id', auth()->id())
+        ->with(['reportType', 'attachments', 'approvals', 'logs'])
+        ->firstOrFail();
 
-    public function archive()
-    {
-        $reports = ReportSubmission::where('user_id', auth()->id())
-            ->where('status', 'approved')
-            ->with('reportType')
-            ->latest()
-            ->get();
+    return view('student.reports.show', compact('report'));
+}
 
-        return view('student.reports.archive', compact('reports'));
-    }
 }
