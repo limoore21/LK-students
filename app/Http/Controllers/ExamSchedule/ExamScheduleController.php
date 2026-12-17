@@ -25,8 +25,15 @@ class ExamScheduleController extends Controller
             ->when($request->filled('group_id'), fn ($q) => $q->where('group_id', $request->group_id))
             ->when($request->filled('teacher_id'), fn ($q) => $q->where('teacher_id', $request->teacher_id))
             ->when($request->filled('room_id'), fn ($q) => $q->where('room_id', $request->room_id))
-            ->when($request->filled('semester') && is_numeric($request->semester),
-                fn ($q) => $q->where('semester', (int) $request->semester));
+            ->when($request->filled('semester'), function ($q) use ($request) {
+                $semester = trim((string) $request->semester);
+
+                if (ctype_digit($semester)) {
+                    $q->where('semester', (int) $semester);
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            });
 
         $examSchedules = $query->paginate(15)->withQueryString();
         $currentTeacher = $this->resolveTeacher();
