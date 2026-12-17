@@ -121,32 +121,7 @@
                         <p class="text-sm text-gray-600">Управление шаблонами звонков и изменениями на дату</p>
                     </a>
 
-                    <!-- Карточка для модуля рапартов -->
-<<<<<<< HEAD
-                    <a href="
-                        @if(auth()->user()->role === 'curator')
-                            {{ route('curator.reports.index') }}
-                        @elseif(auth()->user()->role === 'commander')
-                            {{ route('commander.reports.index') }}
-                        @elseif(auth()->user()->role === 'study_office')
-                            {{ route('study_office.reports.index') }}
-                        @else
-                            {{ route('student.reports.index') }}
-                        @endif
-                    " class="block p-6 bg-violet-100/70 rounded-lg border border-violet-200/90 hover:bg-violet-200/60 hover:border-violet-300 transition">
-                        <h4 class="font-semibold text-lg text-gray-900 mb-2">Рапорты</h4>
-                        <p class="text-sm text-gray-600">
-                            @if(auth()->user()->role === 'curator')
-                                Согласование рапортов курсантов
-                            @elseif(auth()->user()->role === 'commander')
-                                Утверждение рапортов роты
-                            @elseif(auth()->user()->role === 'study_office')
-                                Финальное согласование рапортов
-                            @else
-                                Подача рапортов и отслеживание статуса согласования
-                            @endif
-                        </p>
-=======
+                    {{-- Карточка для модуля рапортов --}}
                     @php
                         $reportsRoute = match(auth()->user()->role) {
                             'curator' => route('curator.reports.index'),
@@ -165,10 +140,9 @@
                     <a href="{{ $reportsRoute }}" class="block p-6 bg-purple-50 rounded-lg border border-purple-200 hover:bg-purple-100 transition">
                         <h3 class="text-lg font-semibold text-gray-900 mb-2">Рапорты</h3>
                         <p class="text-sm text-gray-600">{{ $reportsText }}</p>
->>>>>>> develop
                     </a>
 
-                    {{--9. ЗАДОЛЖЕННОСТИ --}}
+                    {{-- 9. ЗАДОЛЖЕННОСТИ --}}
                     <a href="{{ route('debts.index') }}" class="block p-6 bg-amber-100/70 rounded-lg border border-amber-200/90 hover:bg-amber-200/60 hover:border-amber-300 transition">
                         <h4 class="font-semibold text-lg text-gray-900 mb-2">Задолженности</h4>
                         <p class="text-sm text-gray-600">Список задолженностей и управление ими</p>
