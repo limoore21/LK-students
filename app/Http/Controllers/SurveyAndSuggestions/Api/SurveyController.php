@@ -15,10 +15,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use OpenApi\Attributes as OA;
 
 class SurveyController extends Controller
 {
-    private const MODERATOR_ROLES = ['curator', 'admin'];
+    private const MODERATOR_ROLES = ['curator', 'admin', 'study_office'];
 
     public function __construct(
         protected SurveyService $surveyService,
@@ -27,6 +28,40 @@ class SurveyController extends Controller
     /**
      * Создание опроса вместе с вариантами ответа.
      */
+    #[OA\Post(
+        path: '/v1/appeals/surveys',
+        summary: 'Создание нового опроса',
+        description: 'Доступно ролям sergeant, curator, admin. Опрос создаётся вместе с вариантами ответа.',
+        tags: ['Опросы и предложения'],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/AppealSurveyCreateRequest')),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Опрос создан',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'Опрос создан'),
+                        new OA\Property(property: 'survey', ref: '#/components/schemas/AppealSurvey'),
+                        new OA\Property(
+                            property: 'variations',
+                            description: 'Созданные варианты ответа',
+                            type: 'array',
+                            items: new OA\Items(
+                                properties: [
+                                    new OA\Property(property: 'id', type: 'integer', example: 21),
+                                    new OA\Property(property: 'content', type: 'string', example: 'Очно'),
+                                ],
+                                type: 'object'
+                            )
+                        ),
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
+        ]
+    )]
     public function create(CreateSurveyRequest $request): JsonResponse
     {
         $payload = $request->validated();
@@ -63,6 +98,20 @@ class SurveyController extends Controller
     /**
      * Просмотр опроса: варианты, результаты и текущий голос пользователя.
      */
+    #[OA\Get(
+        path: '/v1/appeals/surveys/{id}',
+        summary: 'Просмотр карточки опроса и результатов',
+        description: 'Результаты голосования раскрываются после того, как пользователь проголосовал или опрос завершился. Требуется авторизация (сессия).',
+        tags: ['Опросы и предложения'],
+        parameters: [
+            new OA\Parameter(name: 'id', description: 'Идентификатор опроса', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Карточка опроса', content: new OA\JsonContent(ref: '#/components/schemas/AppealSurveyDetails')),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+        ]
+    )]
     public function show(Request $request, int $id): JsonResponse
     {
         $data = $this->surveyService->getShowData($id, $request->user()->id);
@@ -75,6 +124,38 @@ class SurveyController extends Controller
     /**
      * Голосование в опросе.
      */
+    #[OA\Post(
+        path: '/v1/appeals/surveys/{id}/vote',
+        summary: 'Голосование в опросе',
+        description: 'Каждый пользователь может проголосовать в опросе один раз, пока опрос не завершён. В ответе возвращается карточка опроса с результатами.',
+        tags: ['Опросы и предложения'],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/AppealSurveyVoteRequest')),
+        parameters: [
+            new OA\Parameter(name: 'id', description: 'Идентификатор опроса', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Голос учтён',
+                content: new OA\JsonContent(
+                    allOf: [
+                        new OA\Schema(properties: [
+                            new OA\Property(property: 'message', type: 'string', example: 'Ваш голос учтён.'),
+                        ]),
+                        new OA\Schema(ref: '#/components/schemas/AppealSurveyDetails'),
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+            new OA\Response(
+                response: 409,
+                description: 'Голосование невозможно: опрос завершён или пользователь уже голосовал',
+                content: new OA\JsonContent(ref: '#/components/schemas/ApiMessage', example: ['message' => 'Вы уже голосовали в этом опросе.'])
+            ),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
+        ]
+    )]
     public function vote(VoteSurveyRequest $request, int $id): JsonResponse
     {
         $userId = $request->user()->id;
@@ -101,6 +182,24 @@ class SurveyController extends Controller
     /**
      * Экспорт результатов опроса в PDF.
      */
+    #[OA\Get(
+        path: '/v1/appeals/surveys/{id}/export-pdf',
+        summary: 'Экспорт результатов опроса в PDF',
+        description: 'Возвращает файл survey_and_suggestions.pdf для скачивания. Требуется авторизация (сессия).',
+        tags: ['Опросы и предложения'],
+        parameters: [
+            new OA\Parameter(name: 'id', description: 'Идентификатор опроса', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'PDF-файл с результатами опроса',
+                content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))
+            ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+        ]
+    )]
     public function export_to_pdf(Request $request, int $surveyId): Response
     {
         $data = $this->surveyService->getShowData($surveyId, $request->user()->id);
@@ -115,8 +214,23 @@ class SurveyController extends Controller
     }
 
     /**
-     * Удаление опроса (только admin/curator).
+     * Удаление опроса (admin, curator или study_office).
      */
+    #[OA\Delete(
+        path: '/v1/appeals/surveys/{id}',
+        summary: 'Удаление опроса',
+        description: 'Доступно ролям curator и admin.',
+        tags: ['Опросы и предложения'],
+        parameters: [
+            new OA\Parameter(name: 'id', description: 'Идентификатор опроса', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Опрос удалён', content: new OA\JsonContent(ref: '#/components/schemas/ApiMessage', example: ['message' => 'Опрос удалён'])),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+        ]
+    )]
     public function delete(ValidateRoleRequest $request, int $id): JsonResponse
     {
         AppealSurvey::findOrFail($id)->delete();

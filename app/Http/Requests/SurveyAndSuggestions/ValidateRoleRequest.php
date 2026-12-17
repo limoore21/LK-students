@@ -16,7 +16,7 @@ class ValidateRoleRequest extends FormRequest
 
         if (!$user) { return false; } 
 
-        return in_array($user->role, ['admin', 'curator']);
+        return in_array($user->role, ['admin', 'curator', 'study_office'], true);
     }
 
     /**

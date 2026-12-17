@@ -3,8 +3,8 @@
 namespace Database\Seeders\Structure;
 
 use App\Models\SurveyAndSuggestions\AppealCategory;
-use App\Models\BellScheduleSlot;
-use App\Models\BellScheduleTemplate;
+use App\Models\Bells\BellScheduleSlot;
+use App\Models\Bells\BellScheduleTemplate;
 use App\Models\DocumentType;
 use App\Models\Room;
 use App\Models\Schedule;
@@ -121,12 +121,25 @@ class TestEnvironmentSeeder extends Seeder
             ]
         );
 
+        $commander = User::updateOrCreate(
+            ['email' => 'commander@eit.ru'],
+            [
+                'name' => 'Василий Васильевич',
+                'password' => bcrypt('CommanderEiT2026!'),
+                'role' => 'commander',
+                'email_verified_at' => now(),
+            ]
+        );
+
         $dept = Department::updateOrCreate(
             ['name' => 'Эксплуатация и технологии'],
             ['head_user_id' => $admin->id]
         );
 
-        $company = Company::updateOrCreate(['department_id' => $dept->id]);
+        $company = Company::updateOrCreate(
+            ['department_id' => $dept->id],
+            ['commander_id' => $commander->id]
+        );
 
         $curator = User::updateOrCreate(
             ['email' => 'kabbasova@eit.ru'],

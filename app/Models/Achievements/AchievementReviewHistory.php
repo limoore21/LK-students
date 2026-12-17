@@ -2,6 +2,7 @@
 
 namespace App\Models\Achievements;
 
+use App\Enums\Achievements\AchievementStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,5 +28,28 @@ class AchievementReviewHistory extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewer_id');
+    }
+
+    /**
+     * Статус, к которому привело действие: отправка — «На проверке», решение — «Одобрена» / «Отклонена».
+     */
+    public function resultStatus(): ?AchievementStatus
+    {
+        return match ($this->action) {
+            'submitted', 'reopened' => AchievementStatus::Pending,
+            default => AchievementStatus::tryFrom((string) $this->action),
+        };
+    }
+
+    /**
+     * Подпись действия на русском для истории проверки.
+     */
+    public function actionLabel(): string
+    {
+        return match ($this->action) {
+            'submitted' => 'Отправлена на проверку',
+            'reopened' => 'Отправлена повторно',
+            default => $this->resultStatus()?->label() ?? (string) $this->action,
+        };
     }
 }

@@ -67,7 +67,7 @@ class AppealSuggestion extends Model
             return $query;
         }
 
-        if ($userRole === 'curator') {
+        if (in_array($userRole, ['curator', 'study_office'], true)) {
             $curatorGroupId = Group::where('curator_id', $userId)->value('id');
 
             $stats = $query->where(
