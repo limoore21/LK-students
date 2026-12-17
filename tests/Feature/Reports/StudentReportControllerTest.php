@@ -16,6 +16,7 @@ class StudentReportControllerTest extends TestCase
     private User $student;
     private User $curator;
     private ReportDocumentType $type;
+    private User $commander;
 
     protected function setUp(): void
     {
@@ -23,10 +24,16 @@ class StudentReportControllerTest extends TestCase
 
         $this->curator = User::factory()->create(['role' => 'curator']);
         $this->student = User::factory()->create(['role' => 'user']);
-
+        $this->commander = User::factory()->create(['role' => 'commander']);
         // departments → companies → study_groups → student_profiles
         $deptId = DB::table('departments')->insertGetId(['name' => 'Тестовое отделение']);
-        $compId = DB::table('companies')->insertGetId(['department_id' => $deptId]);
+        $compId = DB::table('companies')->insertGetId([
+            'department_id' => $deptId,
+            'commander_id' => $this->commander->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         DB::table('study_groups')->insert([
             'id' => 1,
             'name' => 'ИС-31',
@@ -95,4 +102,30 @@ class StudentReportControllerTest extends TestCase
         $report = ReportSubmission::factory()->create(['user_id' => $other->id]);
         $this->actingAs($this->student)->get("/student/reports/{$report->id}")->assertStatus(404);
     }
+
+    public function test_store_creates_two_approvals_for_regular_report(): void
+{
+    $response = $this->actingAs($this->student)->post('/student/reports', [
+        'report_type_id' => $this->type->id,
+        'subject' => 'Тема',
+        'body' => 'Содержание',
+    ]);
+
+    $response->assertRedirect();
+
+    $report = ReportSubmission::latest()->first();
+    $this->assertNotNull($report);
+
+    // Два согласования: куратору и командиру
+    $this->assertDatabaseHas('report_approvals', [
+        'report_id' => $report->id,
+        'approver_role' => 'curator',
+        'status' => 'pending',
+    ]);
+    $this->assertDatabaseHas('report_approvals', [
+        'report_id' => $report->id,
+        'approver_role' => 'commander',
+        'status' => 'pending',
+    ]);
+}
 }
