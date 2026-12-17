@@ -10,7 +10,7 @@
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     
-                    <a href="{{ route('bells.templates.index') }}" class="text-blue-500 hover:underline mb-4 inline-block">← Назад к списку</a>
+                    <a href="{{ route('bells.templates.index') }}" class="text-indigo-600 hover:underline mb-4 inline-block">← Назад к списку</a>
 
                     @if(session('success'))
                         <div class="mb-4 text-green-600 font-bold">{{ session('success') }}</div>
@@ -26,11 +26,11 @@
                         </div>
                         <div class="mb-4">
                             <label class="inline-flex items-center">
-                                <input type="checkbox" name="is_default" value="1" {{ $template->is_default ? 'checked' : '' }} class="form-checkbox h-5 w-5 text-blue-600">
+                                <input type="checkbox" name="is_default" value="1" {{ $template->is_default ? 'checked' : '' }} class="form-checkbox h-5 w-5 text-indigo-600">
                                 <span class="ml-2 text-gray-700">По умолчанию</span>
                             </label>
                         </div>
-                        <button type="submit" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded">Обновить шаблон</button>
+                        <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-4 rounded">Обновить шаблон</button>
                     </form>
 
                     <h3 class="text-xl font-bold mb-4">Звонки в этом шаблоне:</h3>
@@ -55,7 +55,7 @@
                                     <form action="{{ route('bells.slots.destroy', $slot) }}" method="POST" style="display:inline;">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" onclick="return confirm('Удалить?')" class="text-red-600 hover:text-red-900">Удалить</button>
+                                        <button type="submit" onclick="return confirm('Удалить?')" class="text-rose-700 hover:text-rose-900">Удалить</button>
                                     </form>
                                 </td>
                             </tr>
@@ -104,7 +104,7 @@
                             <label class="block text-gray-700 text-sm font-bold mb-2">Перерыв (мин):</label>
                             <input type="number" name="break_minutes" value="10" min="0" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                         </div>
-                        <button type="submit" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">Добавить звонок</button>
+                        <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 px-4 rounded">Добавить звонок</button>
                     </form>
 
                 </div>

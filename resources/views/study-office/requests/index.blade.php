@@ -86,13 +86,13 @@
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">
                                             @if($request->is_urgent)
-                                                <span class="text-red-600 font-bold">Да</span>
+                                                <span class="text-rose-700 font-bold">Да</span>
                                             @else
                                                 Нет
                                             @endif
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                            <a href="{{ route('study-office.requests.show', $request->id) }}" class="text-blue-600 hover:text-blue-900">Открыть карточку</a>
+                                            <a href="{{ route('study-office.requests.show', $request->id) }}" class="text-indigo-600 hover:text-indigo-900">Открыть карточку</a>
                                         </td>
                                     </tr>
                                 @empty

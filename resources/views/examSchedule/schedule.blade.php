@@ -43,42 +43,42 @@
                 <input type="hidden" name="is_consultation" value="{{ $consultationFilter }}">
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <select name="type" class="border-gray-300 rounded-md shadow-sm text-sm">
+                    <select name="type" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                         <option value="">Тип: все</option>
                         @foreach ($typeLabels as $value => $label)
                             <option value="{{ $value }}" @selected(request('type') === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
 
-                    <select name="format_type" class="border-gray-300 rounded-md shadow-sm text-sm">
+                    <select name="format_type" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                         <option value="">Формат: все</option>
                         @foreach ($formatLabels as $value => $label)
                             <option value="{{ $value }}" @selected(request('format_type') === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
 
-                    <select name="subject_id" class="border-gray-300 rounded-md shadow-sm text-sm">
+                    <select name="subject_id" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                         <option value="">Предмет: все</option>
                         @foreach ($subjects as $subject)
                             <option value="{{ $subject->id }}" @selected(request('subject_id') == $subject->id)>{{ $subject->name }}</option>
                         @endforeach
                     </select>
 
-                    <select name="group_id" class="border-gray-300 rounded-md shadow-sm text-sm">
+                    <select name="group_id" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                         <option value="">Группа: все</option>
                         @foreach ($groups as $group)
                             <option value="{{ $group->id }}" @selected(request('group_id') == $group->id)>{{ $group->name }}</option>
                         @endforeach
                     </select>
 
-                    <select name="teacher_id" class="border-gray-300 rounded-md shadow-sm text-sm">
+                    <select name="teacher_id" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                         <option value="">Преподаватель: все</option>
                         @foreach ($teachers as $teacher)
                             <option value="{{ $teacher->id }}" @selected(request('teacher_id') == $teacher->id)>{{ $teacher->full_name }}</option>
                         @endforeach
                     </select>
 
-                    <select name="room_id" class="border-gray-300 rounded-md shadow-sm text-sm">
+                    <select name="room_id" class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                         <option value="">Аудитория: все</option>
                         @foreach ($rooms as $room)
                             <option value="{{ $room->id }}" @selected(request('room_id') == $room->id)>{{ $room->number }}</option>
@@ -87,12 +87,12 @@
 
                     <input type="number" name="semester" min="1" max="12"
                            value="{{ request('semester') }}" placeholder="Семестр"
-                           class="border-gray-300 rounded-md shadow-sm text-sm">
+                           class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
 
                     <div class="flex gap-2">
-                        <button type="submit" class="px-4 py-2 bg-gray-800 text-white text-sm rounded-md">Применить</button>
+                        <button type="submit" class="px-4 py-2 bg-gray-800 text-white text-sm rounded-md hover:bg-gray-700">Применить</button>
                         <a href="{{ route('examSchedules.index', ['is_consultation' => $consultationFilter]) }}"
-                           class="px-4 py-2 bg-gray-200 text-gray-800 text-sm rounded-md">Сбросить</a>
+                           class="px-4 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300">Сбросить</a>
                     </div>
                 </div>
             </form>
@@ -102,7 +102,7 @@
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             @if (session('success'))
-                <div class="mb-4 p-4 bg-green-100 text-green-800 rounded">{{ session('success') }}</div>
+                <div class="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded">{{ session('success') }}</div>
             @endif
 
             <div class="overflow-x-auto bg-white shadow-sm sm:rounded-lg">
@@ -159,7 +159,7 @@
                                           onsubmit="return confirm('Удалить запись?')">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-red-600 hover:underline">Удалить</button>
+                                        <button type="submit" class="text-rose-700 hover:underline">Удалить</button>
                                     </form>
                                 @endif
                             </td>

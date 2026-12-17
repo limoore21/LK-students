@@ -12,7 +12,7 @@
                     Справки и рапорты
                 </a>
                 @if ($selectedGroupId !== null)
-                    <a href="{{ route('journal.export', ['group_id' => $selectedGroupId, 'week' => $weekStart->toDateString()]) }}" class="px-3 py-1.5 bg-emerald-600 text-white text-sm rounded-md hover:bg-emerald-700">
+                    <a href="{{ route('journal.export', ['group_id' => $selectedGroupId, 'week' => $weekStart->toDateString()]) }}" class="px-3 py-1.5 bg-emerald-700 text-white text-sm rounded-md hover:bg-emerald-800">
                         Скачать Excel
                     </a>
                 @endif
@@ -77,7 +77,7 @@
                         <label class="block text-sm font-medium text-gray-700">Учебный день для подписи</label>
                         <input type="date" name="date" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border-gray-300 text-sm">
                     </div>
-                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm rounded-md hover:bg-emerald-700">
+                    <button type="submit" class="px-4 py-2 bg-emerald-700 text-white text-sm rounded-md hover:bg-emerald-800">
                         Подписать день
                     </button>
                     <span class="text-xs text-gray-500">Старшина подписывает день первым, затем командир роты.</span>
@@ -242,10 +242,10 @@
                     <div>Наряд (Н): <strong>{{ $weeklySummary['Н'] }}</strong></div>
                     <div>Болезнь (Б): <strong>{{ $weeklySummary['Б'] }}</strong></div>
                     <div>Рапорт (Р): <strong>{{ $weeklySummary['Р'] }}</strong></div>
-                    <div>Прогул (П): <strong class="text-red-600">{{ $weeklySummary['П'] }}</strong></div>
+                    <div>Прогул (П): <strong class="text-rose-700">{{ $weeklySummary['П'] }}</strong></div>
                     <div>Всего отметок: <strong>{{ $weekTotals['total'] }}</strong></div>
                     <div>Всего уваж.: <strong class="text-green-700">{{ $weekTotals['excused'] }}</strong></div>
-                    <div>Всего неуваж.: <strong class="text-red-600">{{ $weekTotals['unexcused'] }}</strong></div>
+                    <div>Всего неуваж.: <strong class="text-rose-700">{{ $weekTotals['unexcused'] }}</strong></div>
                 </div>
             </div>
 

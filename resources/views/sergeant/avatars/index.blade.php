@@ -48,13 +48,13 @@
                                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                                         <form action="{{ route('sergeant.avatars.approve', $user) }}" method="POST" class="inline">
                                             @csrf
-                                            <button type="submit" class="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 text-xs">
+                                            <button type="submit" class="bg-emerald-700 text-white px-3 py-1 rounded hover:bg-emerald-800 text-xs">
                                                 Одобрить
                                             </button>
                                         </form>
                                         <form action="{{ route('sergeant.avatars.reject', $user) }}" method="POST" class="inline">
                                             @csrf
-                                            <button type="submit" class="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700 text-xs" onclick="return confirm('Отклонить и удалить аватарку?')">
+                                            <button type="submit" class="bg-rose-700 text-white px-3 py-1 rounded hover:bg-rose-800 text-xs" onclick="return confirm('Отклонить и удалить аватарку?')">
                                                 Отклонить
                                             </button>
                                         </form>
@@ -67,7 +67,7 @@
                 @endif
 
                 <div class="mt-6">
-                    <a href="{{ route('dashboard') }}" class="text-blue-600 hover:underline">← Назад на главную</a>
+                    <a href="{{ route('dashboard') }}" class="text-indigo-600 hover:underline">← Назад на главную</a>
                 </div>
             </div>
         </div>

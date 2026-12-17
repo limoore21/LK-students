@@ -15,8 +15,8 @@
             <p class="text-sm text-gray-500 mt-2">
                 Статус:
                 @if(auth()->user()->avatar_status === 'pending') <span class="text-yellow-600">На модерации</span>
-                @elseif(auth()->user()->avatar_status === 'approved') <span class="text-green-600">Одобрена</span>
-                @elseif(auth()->user()->avatar_status === 'rejected') <span class="text-red-600">Отклонена</span>
+                @elseif(auth()->user()->avatar_status === 'approved') <span class="text-emerald-700">Одобрена</span>
+                @elseif(auth()->user()->avatar_status === 'rejected') <span class="text-rose-700">Отклонена</span>
                 @endif
             </p>
         </div>
@@ -31,7 +31,7 @@
                 file:text-sm file:font-semibold
                 file:bg-indigo-50 file:text-indigo-700
                 hover:file:bg-indigo-100" required>
-            @error('avatar') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
+            @error('avatar') <p class="text-rose-700 text-sm mt-1">{{ $message }}</p> @enderror
         </div>
 
         <div class="mt-4">
