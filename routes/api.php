@@ -15,4 +15,6 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:curator');
 });
 
-require __DIR__.'/appeals/appeals-api.php';
+require __DIR__.'/appeals/api.php';
+
+require __DIR__.'/journal/api.php';

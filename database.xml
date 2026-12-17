@@ -543,7 +543,7 @@
 <mxCell id="arh_ach" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 achievement_id : bigint (FK → student_achievements, cascade)" vertex="1">
 <mxGeometry height="26" width="480" y="56" as="geometry"/>
 </mxCell>
-<mxCell id="arh_reviewer" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 reviewer_id : bigint (FK → users, cascade)" vertex="1">
+<mxCell id="arh_reviewer" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 reviewer_id : bigint? (FK → users, set null)" vertex="1">
 <mxGeometry height="26" width="480" y="82" as="geometry"/>
 </mxCell>
 <mxCell id="arh_action" parent="ach_history" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="action : enum(submitted,approved,rejected,reopened)" vertex="1">
