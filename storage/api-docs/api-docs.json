@@ -1194,6 +1194,262 @@
                 }
             }
         },
+        "/api/schedules": {
+            "get": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Список записей расписания",
+                "operationId": "e072463d106348657ab2a2a0b2595e1a",
+                "parameters": [
+                    {
+                        "name": "is_consultation",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "exam",
+                                "diff_cert"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "format_type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "oral",
+                                "written",
+                                "computer"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "subject_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "group_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "teacher_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "room_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "semester",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Создать запись расписания",
+                "operationId": "ab3190ae7c1e8a8d00f82b282b9cbc39",
+                "responses": {
+                    "201": {
+                        "description": "Создано"
+                    },
+                    "403": {
+                        "description": "Нет прав"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/schedules/meta": {
+            "get": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Справочники для фильтров и форм",
+                "operationId": "48a6fb331bf295ed8dc38d0f8cebe86d",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/schedules/{schedule}": {
+            "get": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Получить запись расписания",
+                "operationId": "9c4d0797e666e412ae15a52a93114985",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Не найдено"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Обновить запись расписания",
+                "operationId": "22d15925d8d1ae0ada642efbfa0751c2",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Обновлено"
+                    },
+                    "403": {
+                        "description": "Нет прав"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Частично обновить запись расписания",
+                "operationId": "d8c4b103bc2ddb2ed934a617b700b609",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Обновлено"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Удалить запись расписания",
+                "operationId": "57b0d709283f2ffb92ce5e44d6487f5e",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Удалено"
+                    },
+                    "403": {
+                        "description": "Нет прав"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/v1/journal/groups": {
             "get": {
                 "tags": [
@@ -2171,13 +2427,13 @@
                 }
             }
         },
-        "/schedules/schedule": {
+        "/examSchedule/schedule": {
             "get": {
                 "tags": [
                     "Расписание и звонки"
                 ],
                 "summary": "Расписание экзаменов",
-                "operationId": "4eba0f30c64e1a356b9bdb53546c83d8",
+                "operationId": "2dce27e7126e84f19cb9d56655a39605",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -3103,9 +3359,20 @@
                     "errors"
                 ]
             }
+        },
+        "securitySchemes": {
+            "sanctum": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "Token"
+            }
         }
     },
     "tags": [
+        {
+            "name": "Расписание экзаменов",
+            "description": "API расписания экзаменов и диф. зачётов"
+        },
         {
             "name": "API журнала",
             "description": "JSON-методы модуля «Журнал старшины»: группы, статусы, отметки за неделю, документы, замечания, личный кабинет и выгрузка в Excel"

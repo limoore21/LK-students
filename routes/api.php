@@ -10,3 +10,5 @@ Route::get('/user', function (Request $request) {
 require __DIR__.'/appeals/api.php';
 
 require __DIR__.'/journal/api.php';
+
+require __DIR__.'/examSchedule/api.php';

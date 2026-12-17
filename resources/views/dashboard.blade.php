@@ -48,7 +48,7 @@
                     @endif
 
                     {{-- 2.2. Расписание экзаменов --}}
-                    <a href="{{ route('schedule.index') }}" class="block p-6 bg-orange-50 rounded-lg hover:bg-orange-100 transition border border-orange-200">
+                    <a href="{{ route('examSchedules.index') }}" class="block p-6 bg-orange-50 rounded-lg hover:bg-orange-100 transition border border-orange-200">
                         <h4 class="font-semibold text-lg mb-2">Расписание экзаменов</h4>
                         <p class="text-sm text-gray-600">Расписание экзаменов и дифференцированных зачётов</p>
                     </a>
