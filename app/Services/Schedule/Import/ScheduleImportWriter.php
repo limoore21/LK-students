@@ -3,7 +3,7 @@
 namespace App\Services\Schedule\Import;
 
 use App\Models\Room;
-use App\Models\ScheduleLesson;
+use App\Models\Schedule\ScheduleLesson;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;

@@ -2,7 +2,7 @@
 
 namespace App\Services\Schedule;
 
-use App\Models\ScheduleWriteLock;
+use App\Models\Schedule\ScheduleWriteLock;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 

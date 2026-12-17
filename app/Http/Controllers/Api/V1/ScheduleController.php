@@ -10,7 +10,7 @@ use App\Http\Requests\Schedule\ScheduleApiManagementRequest;
 use App\Http\Requests\Schedule\StoreScheduleLessonRequest;
 use App\Http\Requests\Schedule\UpdateScheduleLessonRequest;
 use App\Http\Resources\ScheduleLessonResource;
-use App\Models\ScheduleLesson;
+use App\Models\Schedule\ScheduleLesson;
 use App\Services\Schedule\ScheduleAccessService;
 use App\Services\Schedule\ScheduleImportService;
 use App\Services\Schedule\ScheduleService;

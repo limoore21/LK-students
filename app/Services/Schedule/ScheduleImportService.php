@@ -2,7 +2,7 @@
 
 namespace App\Services\Schedule;
 
-use App\Models\ScheduleImport;
+use App\Models\Schedule\ScheduleImport;
 use App\Models\User;
 use App\Services\Schedule\Import\ScheduleGroupRegistrar;
 use App\Services\Schedule\Import\ScheduleImportListParser;

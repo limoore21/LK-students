@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Group;
-use App\Models\ScheduleLesson;
+use App\Models\Schedule\ScheduleLesson;
 use App\Models\Subject;
 use App\Models\Teacher;
 use Illuminate\Database\Eloquent\Factories\Factory;
