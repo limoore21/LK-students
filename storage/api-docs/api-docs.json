@@ -18,10 +18,45 @@
                     "Достижения"
                 ],
                 "summary": "Список достижений и регалий курсанта",
-                "operationId": "004464efb2d3424e8e6d60a25c7268ee",
+                "description": "Показывает достижения текущего курсанта. Список можно отфильтровать по статусу.",
+                "operationId": "cadetAchievementsIndex",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Фильтр по статусу заявки",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "draft",
+                                "pending",
+                                "approved",
+                                "rejected"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Номер страницы",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "example": 1
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Список заявок курсанта"
+                    },
+                    "302": {
+                        "description": "Перенаправление на страницу входа"
+                    },
+                    "403": {
+                        "description": "Доступ разрешён только курсанту"
                     }
                 }
             },
@@ -29,11 +64,80 @@
                 "tags": [
                     "Достижения"
                 ],
-                "summary": "Сохранение или отправка достижения на модерацию",
-                "operationId": "e178e951c202c892b7dcd9dfdea2a0e7",
+                "summary": "Сохранить черновик или отправить достижение на проверку",
+                "description": "Для action=pending требуется подтверждающий документ, если он не унаследован при повторной подаче.",
+                "operationId": "cadetAchievementsStore",
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "title": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "category_id": {
+                                        "type": "integer"
+                                    },
+                                    "level_id": {
+                                        "type": "integer"
+                                    },
+                                    "achieved_at": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "student_comment": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                    },
+                                    "show_in_profile": {
+                                        "type": "boolean"
+                                    },
+                                    "parent_id": {
+                                        "type": "integer",
+                                        "description": "ID отклонённой заявки при повторной подаче"
+                                    },
+                                    "document": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "PDF, JPG или PNG, до 5 МБ"
+                                    },
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "draft",
+                                            "pending"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "title",
+                                    "category_id",
+                                    "level_id",
+                                    "achieved_at",
+                                    "action"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
                     "302": {
-                        "description": "Достижение сохранено"
+                        "description": "Заявка сохранена; выполняется перенаправление"
+                    },
+                    "403": {
+                        "description": "Нет прав на создание заявки"
+                    },
+                    "404": {
+                        "description": "Исходная заявка для повторной подачи не найдена"
+                    },
+                    "422": {
+                        "description": "Ошибка проверки полей или документа для JSON-запроса"
+                    },
+                    "429": {
+                        "description": "Превышен лимит отправки заявок"
                     }
                 }
             }
@@ -43,11 +147,29 @@
                 "tags": [
                     "Достижения"
                 ],
-                "summary": "Форма создания достижения / черновика",
-                "operationId": "2f5cc1a5df1e7cc9d00015d8b785c9d2",
+                "summary": "Форма создания или повторной подачи достижения",
+                "operationId": "cadetAchievementsCreate",
+                "parameters": [
+                    {
+                        "name": "resubmit",
+                        "in": "query",
+                        "description": "ID отклонённой заявки для повторной подачи",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 12
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Форма и справочники категорий и уровней"
+                    },
+                    "302": {
+                        "description": "Перенаправление на страницу входа"
+                    },
+                    "403": {
+                        "description": "Доступ разрешён только курсанту"
                     }
                 }
             }
@@ -57,12 +179,13 @@
                 "tags": [
                     "Достижения"
                 ],
-                "summary": "Форма редактирования черновика достижения",
-                "operationId": "4cbbca4a260f40ef0633eb5d3518d124",
+                "summary": "Форма редактирования черновика",
+                "operationId": "cadetAchievementsEdit",
                 "parameters": [
                     {
                         "name": "achievement",
                         "in": "path",
+                        "description": "ID черновика",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -71,7 +194,16 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Форма редактирования черновика"
+                    },
+                    "302": {
+                        "description": "Перенаправление на страницу входа"
+                    },
+                    "403": {
+                        "description": "Заявка чужая или уже не является черновиком"
+                    },
+                    "404": {
+                        "description": "Заявка не найдена"
                     }
                 }
             }
@@ -81,21 +213,86 @@
                 "tags": [
                     "Достижения"
                 ],
-                "summary": "Обновление достижения",
-                "operationId": "d0a4ef5c3a08e0842ef98fbf9ed7ea83",
+                "summary": "Обновить черновик или отправить его на проверку",
+                "operationId": "cadetAchievementsUpdate",
                 "parameters": [
                     {
                         "name": "achievement",
                         "in": "path",
+                        "description": "ID черновика",
                         "required": true,
                         "schema": {
                             "type": "integer"
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "title": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "category_id": {
+                                        "type": "integer"
+                                    },
+                                    "level_id": {
+                                        "type": "integer"
+                                    },
+                                    "achieved_at": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "student_comment": {
+                                        "type": "string",
+                                        "maxLength": 500
+                                    },
+                                    "show_in_profile": {
+                                        "type": "boolean"
+                                    },
+                                    "document": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "Новый файл: PDF, JPG или PNG, до 5 МБ"
+                                    },
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "draft",
+                                            "pending"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "title",
+                                    "category_id",
+                                    "level_id",
+                                    "achieved_at",
+                                    "action"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
                     "302": {
-                        "description": "Обновлено"
+                        "description": "Черновик обновлён; выполняется перенаправление"
+                    },
+                    "403": {
+                        "description": "Заявка чужая или уже не является черновиком"
+                    },
+                    "404": {
+                        "description": "Заявка не найдена"
+                    },
+                    "422": {
+                        "description": "Ошибка проверки полей или документа для JSON-запроса"
+                    },
+                    "429": {
+                        "description": "Превышен лимит изменения заявок"
                     }
                 }
             },
@@ -103,12 +300,13 @@
                 "tags": [
                     "Достижения"
                 ],
-                "summary": "Удаление черновика достижения",
-                "operationId": "a5026c588135cc23af014fdc08966680",
+                "summary": "Удалить черновик достижения",
+                "operationId": "cadetAchievementsDestroy",
                 "parameters": [
                     {
                         "name": "achievement",
                         "in": "path",
+                        "description": "ID черновика",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -117,7 +315,13 @@
                 ],
                 "responses": {
                     "302": {
-                        "description": "Удалено"
+                        "description": "Черновик удалён; выполняется перенаправление"
+                    },
+                    "403": {
+                        "description": "Заявка чужая или уже не является черновиком"
+                    },
+                    "404": {
+                        "description": "Заявка не найдена"
                     }
                 }
             }
@@ -127,12 +331,13 @@
                 "tags": [
                     "Достижения"
                 ],
-                "summary": "Скачивание подтверждающего документа достижения",
-                "operationId": "4e5ecf01e3d81799a718c4419bd165ca",
+                "summary": "Открыть документ достижения",
+                "operationId": "cadetAchievementsDocument",
                 "parameters": [
                     {
                         "name": "achievement",
                         "in": "path",
+                        "description": "ID заявки",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -141,7 +346,36 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Файл документа"
+                        "description": "Файл документа",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            },
+                            "image/jpeg": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            },
+                            "image/png": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "302": {
+                        "description": "Перенаправление на страницу входа"
+                    },
+                    "403": {
+                        "description": "Нет доступа к заявке"
+                    },
+                    "404": {
+                        "description": "Заявка или документ не найдены"
                     }
                 }
             }
@@ -151,21 +385,49 @@
                 "tags": [
                     "Достижения"
                 ],
-                "summary": "Изменение видимости достижения в профиле курсанта",
-                "operationId": "264e51b347d27490d48d91bb41c603db",
+                "summary": "Изменить видимость одобренного достижения в профиле",
+                "operationId": "cadetAchievementsVisibility",
                 "parameters": [
                     {
                         "name": "achievement",
                         "in": "path",
+                        "description": "ID одобренного достижения",
                         "required": true,
                         "schema": {
                             "type": "integer"
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "show_in_profile": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "show_in_profile"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
                     "302": {
-                        "description": "Видимость обновлена"
+                        "description": "Настройка сохранена; выполняется перенаправление"
+                    },
+                    "403": {
+                        "description": "Заявка чужая или не одобрена"
+                    },
+                    "404": {
+                        "description": "Заявка не найдена"
+                    },
+                    "422": {
+                        "description": "Значение show_in_profile должно быть логическим"
                     }
                 }
             }
@@ -175,12 +437,66 @@
                 "tags": [
                     "Достижения: Модерация"
                 ],
-                "summary": "Очередь модерации достижений своей группы (куратор)",
-                "description": "Вкладки «На проверке» (от ранних к поздним) и «История проверок»\nс фильтром по категории и поиском по фамилии курсанта или номеру заявки.",
-                "operationId": "75b23a14284190a035ca2eda00f48903",
+                "summary": "Очередь модерации и история проверок (куратор)",
+                "description": "Заявки курсантов только из групп текущего куратора, по 15 на странице. Вкладка pending — заявки «На проверке» от ранних к поздним, history — одобренные и отклонённые заявки с проверяющим.",
+                "operationId": "curatorAchievementsIndex",
+                "parameters": [
+                    {
+                        "name": "tab",
+                        "in": "query",
+                        "description": "Вкладка",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "history"
+                            ],
+                            "default": "pending"
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "description": "ID категории достижения",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Фамилия курсанта или номер заявки",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "example": "Иванов"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Номер страницы",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "example": 1
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Страница очереди модерации"
+                    },
+                    "302": {
+                        "description": "Не авторизован — редирект на вход; неверный фильтр — редирект на очередь с ошибкой"
+                    },
+                    "403": {
+                        "description": "Пользователь не является куратором"
                     }
                 }
             }
@@ -190,22 +506,33 @@
                 "tags": [
                     "Достижения: Модерация"
                 ],
-                "summary": "Просмотр заявки на достижение куратором",
-                "description": "Карточка заявки со встроенным предпросмотром документа.",
-                "operationId": "976cc51ea9a03e6bf918f24bac70a2d7",
+                "summary": "Карточка заявки и история проверок (куратор)",
+                "description": "Данные курсанта и заявки, предпросмотр документа, история решений (кто, когда, результат). Черновики куратору недоступны.",
+                "operationId": "curatorAchievementsShow",
                 "parameters": [
                     {
                         "name": "achievement",
                         "in": "path",
+                        "description": "ID заявки на достижение",
                         "required": true,
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "example": 1
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "OK"
+                        "description": "Страница карточки заявки"
+                    },
+                    "302": {
+                        "description": "Не авторизован — редирект на вход"
+                    },
+                    "403": {
+                        "description": "Заявка курсанта не из группы куратора или черновик"
+                    },
+                    "404": {
+                        "description": "Заявка не найдена"
                     }
                 }
             }
@@ -215,22 +542,53 @@
                 "tags": [
                     "Достижения: Модерация"
                 ],
-                "summary": "Просмотр документа достижения куратором",
-                "description": "Безопасная отдача файла из закрытого хранилища storage/app/private.\nПрямой ссылки на файл нет — только через этот маршрут с проверкой прав.",
-                "operationId": "422239337890938a81b397df171d4478",
+                "summary": "Подтверждающий документ заявки (куратор)",
+                "description": "Файл отдаётся из закрытого хранилища только через этот маршрут после проверки прав. Открывается в браузере (inline).",
+                "operationId": "curatorAchievementsDocument",
                 "parameters": [
                     {
                         "name": "achievement",
                         "in": "path",
+                        "description": "ID заявки на достижение",
                         "required": true,
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "example": 1
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Файл документа"
+                        "description": "Файл документа",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            },
+                            "image/jpeg": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            },
+                            "image/png": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "302": {
+                        "description": "Не авторизован — редирект на вход"
+                    },
+                    "403": {
+                        "description": "Заявка курсанта не из группы куратора или черновик"
+                    },
+                    "404": {
+                        "description": "Заявка или файл документа не найдены"
                     }
                 }
             }
@@ -240,22 +598,76 @@
                 "tags": [
                     "Достижения: Модерация"
                 ],
-                "summary": "Одобрение или отклонение достижения куратором",
-                "description": "Одобрение или отклонение заявки.\nПрава и статус проверяет ModerateAchievementRequest (через AchievementPolicy).",
-                "operationId": "28d804f58c1a2e4d4219b701751421aa",
+                "summary": "Одобрить или отклонить заявку (куратор)",
+                "description": "Решение принимается только по заявке «На проверке» курсанта своей группы. При отклонении причина обязательна. Решение записывается в историю, курсант получает уведомление. Не более 20 запросов в минуту.",
+                "operationId": "curatorAchievementsDecide",
                 "parameters": [
                     {
                         "name": "achievement",
                         "in": "path",
+                        "description": "ID заявки на достижение",
                         "required": true,
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "example": 1
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "decision": {
+                                        "type": "string",
+                                        "description": "Решение куратора",
+                                        "enum": [
+                                            "approved",
+                                            "rejected"
+                                        ],
+                                        "example": "rejected"
+                                    },
+                                    "rejection_reason": {
+                                        "type": "string",
+                                        "description": "Причина отклонения — обязательна при decision=rejected",
+                                        "maxLength": 1000,
+                                        "example": "Документ нечитаемый, загрузите скан лучшего качества."
+                                    },
+                                    "reviewer_comment": {
+                                        "type": "string",
+                                        "description": "Комментарий проверяющего (необязательно)",
+                                        "nullable": true,
+                                        "maxLength": 1000,
+                                        "example": "После исправления подайте заявку повторно."
+                                    }
+                                },
+                                "required": [
+                                    "decision"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
                     "302": {
-                        "description": "Решение принято"
+                        "description": "Решение сохранено — редирект на очередь; заявка уже обработана — редирект на карточку с ошибкой"
+                    },
+                    "403": {
+                        "description": "Заявка не из группы куратора или не в статусе «На проверке»"
+                    },
+                    "404": {
+                        "description": "Заявка не найдена"
+                    },
+                    "419": {
+                        "description": "Нет или устарел CSRF-токен"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации: нет решения или причины отклонения (в браузере — редирект назад с ошибками)"
+                    },
+                    "429": {
+                        "description": "Превышен лимит: более 20 запросов в минуту"
                     }
                 }
             }
@@ -266,11 +678,12 @@
                     "Достижения"
                 ],
                 "summary": "Отметить уведомление о достижении прочитанным",
-                "operationId": "d753a725c46e9a86edfc4fb41c17784f",
+                "operationId": "cadetAchievementNotificationRead",
                 "parameters": [
                     {
                         "name": "notification",
                         "in": "path",
+                        "description": "ID уведомления",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -279,7 +692,13 @@
                 ],
                 "responses": {
                     "302": {
-                        "description": "Прочитано"
+                        "description": "Уведомление отмечено прочитанным; выполняется перенаправление"
+                    },
+                    "403": {
+                        "description": "Уведомление принадлежит другому пользователю"
+                    },
+                    "404": {
+                        "description": "Уведомление не найдено"
                     }
                 }
             }
@@ -1550,7 +1969,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Создание нового предложения по улучшению",
-                "operationId": "149c99e1dc7956751edc82634bdcc435",
+                "operationId": "8a6981091803ca6c3e30b32921d1061d",
                 "responses": {
                     "302": {
                         "description": "Предложение создано"
@@ -1564,7 +1983,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Добавление комментария к предложению",
-                "operationId": "5f5305a236c40fbdd171683e33585526",
+                "operationId": "2178cbdefc7ee51234b106d63ce9e79a",
                 "parameters": [
                     {
                         "name": "suggestion_id",
@@ -1588,7 +2007,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Просмотр карточки предложения",
-                "operationId": "78d0196cfba5c4e32033ff56d0a3fa9f",
+                "operationId": "b22d7b11ed43c2ccece8025977e0d6aa",
                 "parameters": [
                     {
                         "name": "id",
@@ -1612,7 +2031,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Удаление предложения",
-                "operationId": "8cfc17564cbcf01271bcd4128fa56364",
+                "operationId": "ba4692949ff8f001bb2d18f9898f16f7",
                 "parameters": [
                     {
                         "name": "id",
@@ -1636,7 +2055,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Лента опросов и предложений по улучшению",
-                "operationId": "87352a8f4b41c1f207c4796236ed6aa1",
+                "operationId": "a64d9a9f37520cb49e0da9d80b2de60d",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -1650,7 +2069,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Форма создания опроса или предложения",
-                "operationId": "32002b74a2321550bbcf130e1df94149",
+                "operationId": "c5452f4fe28356b352e14469170f67eb",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -1664,7 +2083,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Создание нового опроса",
-                "operationId": "bf3f0d7f0d9f8770f3c08579e8985650",
+                "operationId": "92fd30717c341685e394814326eefa02",
                 "responses": {
                     "302": {
                         "description": "Опрос создан"
@@ -1678,7 +2097,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Просмотр карточки опроса и результатов",
-                "operationId": "a5bdb309a45ab89fb650d8f0c754430e",
+                "operationId": "55c7c47f81b667d2d524415ae4083f84",
                 "parameters": [
                     {
                         "name": "id",
@@ -1702,7 +2121,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Голосование в опросе",
-                "operationId": "f1516c2a8bbcd0db1eb997a33b67312c",
+                "operationId": "91333fd799642277d4f866a58dc8a0d0",
                 "parameters": [
                     {
                         "name": "id",
@@ -1726,7 +2145,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Экспорт результатов опроса в PDF",
-                "operationId": "c042e0f0f96a61396d966e3fb1e90af1",
+                "operationId": "c28aaf3e4b6c871320b5117224d39586",
                 "parameters": [
                     {
                         "name": "id",
@@ -1750,7 +2169,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Удаление опроса",
-                "operationId": "82da6756a5d5d88155752bd8f1f92f33",
+                "operationId": "754516ddcf12022b4e1646583019f8f0",
                 "parameters": [
                     {
                         "name": "id",
