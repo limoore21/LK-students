@@ -96,7 +96,7 @@
                             <div class="p-8 text-center text-gray-500 bg-gray-50 border border-dashed border-gray-300 rounded">
                                 Документ не приложен.
                             </div>
-                         @elseif(! $documentAvailable)
+                        @elseif(! $documentAvailable)
                             <div class="p-8 text-center text-gray-500 bg-gray-50 border border-dashed border-gray-300 rounded">
                                 Файл документа не найден в хранилище. Отклоните заявку с причиной — курсант подаст её повторно с новым файлом.
                             </div>
