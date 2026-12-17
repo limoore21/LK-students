@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\JournalGradesAndAttendance;
 
-use App\Models\Journal\JournalRecord;
 use App\Models\Journal\Status;
 use App\Models\Structure\Group;
 use App\Models\StudentProfile;
@@ -15,9 +14,7 @@ class ExportTest extends TestCase
 {
     use RefreshDatabase;
 
-    private static int $groupCounter = 1;
-
-    private function makeGroup(?int $curatorId = null): Group
+    private function makeGroup(?User $curator = null): Group
     {
         $departmentId = DB::table('departments')->insertGetId([
             'name' => 'Отдел '.uniqid(),
@@ -33,13 +30,13 @@ class ExportTest extends TestCase
 
         return Group::create([
             'company_id' => $companyId,
-            'name' => 'ИС-'.self::$groupCounter++,
+            'name' => 'ИС-'.rand(10, 99),
             'course' => 2,
-            'curator_id' => $curatorId,
+            'curator_id' => $curator?->id,
         ]);
     }
 
-    private function makeStudentInGroup(Group $group, string $name = 'Иванов Иван'): User
+    private function makeStudent(Group $group, string $name = 'Иванов Иван'): User
     {
         $student = User::factory()->create(['role' => 'user', 'name' => $name]);
 
@@ -57,17 +54,7 @@ class ExportTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $group = $this->makeGroup();
-        $student = $this->makeStudentInGroup($group);
-        $status = Status::firstOrCreate(['code' => 'НБ'], ['name' => 'Неуважительная', 'is_excused' => false]);
-
-        JournalRecord::create([
-            'group_id' => $group->id,
-            'user_id' => $student->id,
-            'status_id' => $status->id,
-            'date' => '2026-12-15',
-            'lesson_number' => 1,
-            'subject_name' => 'Математика',
-        ]);
+        $student = $this->makeStudent($group);
 
         $response = $this->actingAs($admin)
             ->get("/journal-grades/journal/monthly/export?group_id={$group->id}&month=12&year=2026");
@@ -81,8 +68,8 @@ class ExportTest extends TestCase
     public function test_curator_can_export_monthly_for_own_group(): void
     {
         $curator = User::factory()->create(['role' => 'curator']);
-        $group = $this->makeGroup($curator->id);
-        $this->makeStudentInGroup($group);
+        $group = $this->makeGroup($curator);
+        $this->makeStudent($group);
 
         $response = $this->actingAs($curator)
             ->get("/journal-grades/journal/monthly/export?group_id={$group->id}&month=12&year=2026");
@@ -97,7 +84,7 @@ class ExportTest extends TestCase
         $foreignGroup = $this->makeGroup();
 
         $this->actingAs($curator)
-            ->get("/journal-grades/journal/monthly/export?group_id={$foreignGroup->id}")
+            ->get("/journal-grades/journal/monthly/export?group_id={$foreignGroup->id}&month=12&year=2026")
             ->assertForbidden();
     }
 
@@ -107,14 +94,16 @@ class ExportTest extends TestCase
         $group = $this->makeGroup();
 
         $this->actingAs($student)
-            ->get("/journal-grades/journal/monthly/export?group_id={$group->id}")
+            ->get("/journal-grades/journal/monthly/export?group_id={$group->id}&month=12&year=2026")
             ->assertForbidden();
     }
 
     public function test_unauthenticated_gets_redirect_on_monthly_export(): void
     {
-        $this->get('/journal-grades/journal/monthly/export?group_id=1')
-            ->assertRedirect();
+        $group = $this->makeGroup();
+
+        $this->get("/journal-grades/journal/monthly/export?group_id={$group->id}&month=12&year=2026")
+            ->assertRedirect(route('login'));
     }
 
     public function test_monthly_export_requires_group_id(): void
@@ -122,7 +111,9 @@ class ExportTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($admin)
-            ->get('/journal-grades/journal/monthly/export')->assertStatus(422);
+            ->getJson('/journal-grades/journal/monthly/export')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['group_id']);
     }
 
     public function test_monthly_export_validates_group_id(): void
@@ -130,7 +121,7 @@ class ExportTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($admin)
-            ->get('/journal-grades/journal/monthly/export?group_id=999999')
-            ->assertStatus(422);
+            ->getJson('/journal-grades/journal/monthly/export?group_id=999999')
+            ->assertStatus(422)->assertJsonValidationErrors(['group_id']);
     }
 }
