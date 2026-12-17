@@ -6,7 +6,7 @@
 <div class="container mx-auto px-4 py-8">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold">Список задолженностей</h1>
-        <a href="{{ route('debts.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+        <a href="{{ route('debts.create') }}" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">
             Добавить задолженность
         </a>
     </div>
@@ -46,12 +46,12 @@
                             @endif
                         </td>
                         <td class="px-4 py-2 flex space-x-2">
-                            <a href="{{ route('debts.edit', $debt->id) }}" class="text-blue-600 hover:underline">Редактировать</a>
+                            <a href="{{ route('debts.edit', $debt->id) }}" class="text-indigo-600 hover:underline">Редактировать</a>
 
                             <form action="{{ route('debts.destroy', $debt->id) }}" method="POST" onsubmit="return confirm('Вы уверены, что хотите удалить эту задолженность?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:underline">Удалить</button>
+                                <button type="submit" class="text-rose-700 hover:underline">Удалить</button>
                             </form>
                         </td>
                     </tr>

@@ -141,14 +141,14 @@
                                     <label class="cursor-pointer">
                                         <input type="radio" name="decision" value="approved" x-model="decision" class="sr-only">
                                         <div class="p-3 text-center rounded border-2 text-sm font-medium transition"
-                                             :class="decision === 'approved' ? 'border-green-600 bg-green-50 text-green-800' : 'border-gray-200 text-gray-600 hover:border-green-300'">
+                                             :class="decision === 'approved' ? 'border-emerald-700 bg-emerald-50 text-emerald-800' : 'border-gray-200 text-gray-600 hover:border-emerald-200'">
                                             Одобрить
                                         </div>
                                     </label>
                                     <label class="cursor-pointer">
                                         <input type="radio" name="decision" value="rejected" x-model="decision" class="sr-only">
                                         <div class="p-3 text-center rounded border-2 text-sm font-medium transition"
-                                             :class="decision === 'rejected' ? 'border-red-600 bg-red-50 text-red-800' : 'border-gray-200 text-gray-600 hover:border-red-300'">
+                                             :class="decision === 'rejected' ? 'border-rose-700 bg-rose-50 text-rose-800' : 'border-gray-200 text-gray-600 hover:border-rose-200'">
                                             Отклонить
                                         </div>
                                     </label>
@@ -157,7 +157,7 @@
 
                                 <div x-show="decision === 'rejected'" x-cloak>
                                     <label for="rejection_reason" class="block text-sm font-medium text-gray-700">
-                                        Причина отклонения <span class="text-red-600">*</span>
+                                        Причина отклонения <span class="text-rose-700">*</span>
                                     </label>
                                     <textarea id="rejection_reason" name="rejection_reason" rows="4" maxlength="1000"
                                               :required="decision === 'rejected'"
@@ -178,7 +178,7 @@
                                 <button type="submit"
                                         :disabled="decision === '' || submitting"
                                         class="w-full px-4 py-2 rounded-md text-sm font-semibold text-white transition disabled:opacity-50 disabled:cursor-not-allowed"
-                                        :class="decision === 'rejected' ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'"
+                                        :class="decision === 'rejected' ? 'bg-rose-700 hover:bg-rose-800' : 'bg-emerald-700 hover:bg-emerald-800'"
                                         x-text="submitting ? 'Сохранение…' : (decision === 'rejected' ? 'Отклонить заявку' : (decision === 'approved' ? 'Одобрить заявку' : 'Выберите решение'))">
                                     Сохранить решение
                                 </button>
@@ -236,7 +236,7 @@
             </div>
 
             <div>
-                <a href="{{ route('curator.achievements.index') }}" class="text-blue-600 hover:underline">← К списку заявок</a>
+                <a href="{{ route('curator.achievements.index') }}" class="text-indigo-600 hover:underline">← К списку заявок</a>
             </div>
         </div>
     </div>

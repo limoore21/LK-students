@@ -9,7 +9,7 @@
                     {{ __('Мои заявки на справки') }}
                 </h2>
             </div>
-            <a href="{{ route('student.requests.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded text-sm">
+            <a href="{{ route('student.requests.create') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded text-sm">
                 + Заказать справку
             </a>
         </div>
@@ -71,16 +71,16 @@
                                             </td>
                                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                                 @if($request->status === 'ready' && $request->format === 'pdf' && $request->file_path)
-                                                    <a href="{{ route('student.requests.download', $request->id) }}" class="text-blue-600 hover:text-blue-900 mr-3 font-bold">Скачать PDF</a>
+                                                    <a href="{{ route('student.requests.download', $request->id) }}" class="text-indigo-600 hover:text-indigo-900 mr-3 font-bold">Скачать PDF</a>
                                                 @elseif($request->status === 'ready' && $request->format === 'paper')
-                                                    <span class="text-green-600 text-xs font-semibold">Можно забрать в отделении</span>
+                                                    <span class="text-emerald-700 text-xs font-semibold">Можно забрать в отделении</span>
                                                 @endif
 
                                                 @if($request->status === 'pending')
                                                     <form action="{{ route('student.requests.cancel', $request->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Вы уверены, что хотите отменить заявку?');">
                                                         @csrf
                                                         @method('PATCH')
-                                                        <button type="submit" class="text-red-600 hover:text-red-900">Отменить</button>
+                                                        <button type="submit" class="text-rose-700 hover:text-rose-900">Отменить</button>
                                                     </form>
                                                 @endif
                                             </td>

@@ -121,7 +121,7 @@
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Решение</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Проверена</th>
                                     @endif
-                                    <th class="px-4 py-3"></th>
+                                    <th class="px-4 py-3 text-right"></th>
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-gray-200">
@@ -176,7 +176,7 @@
                 @endif
 
                 <div class="mt-6">
-                    <a href="{{ route('dashboard') }}" class="text-blue-600 hover:underline">← Назад на главную</a>
+                    <a href="{{ route('dashboard') }}" class="text-indigo-600 hover:underline">← Назад на главную</a>
                 </div>
             </div>
         </div>

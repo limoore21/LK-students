@@ -33,7 +33,7 @@
                             <li><strong>Формат:</strong> {{ $request->format === 'pdf' ? 'Электронный (PDF)' : 'Бумажный' }}</li>
                             <li><strong>Срочность:</strong> 
                                 @if($request->is_urgent)
-                                    <span class="text-red-600 font-bold">Да</span>
+                                    <span class="text-rose-700 font-bold">Да</span>
                                 @else
                                     Нет
                                 @endif
@@ -87,11 +87,11 @@
                         <div class="mb-4">
                             <label class="block text-sm font-medium text-green-800">Загрузить PDF-файл</label>
                             <input type="file" name="file" accept=".pdf" required class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-green-100 file:text-green-700 hover:file:bg-green-200">
-                            @error('file') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                            @error('file') <span class="text-rose-700 text-sm">{{ $message }}</span> @enderror
                         </div>
                         @endif
 
-                        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded w-full">
+                        <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 px-4 rounded w-full">
                             Подтвердить и выдать
                         </button>
                     </form>
@@ -99,19 +99,19 @@
 
                 {{-- Форма Отклонения --}}
                 <div class="bg-red-50 border border-red-200 rounded-lg p-6">
-                    <h3 class="text-lg font-bold text-red-800 mb-4">Отклонить заявку</h3>
+                    <h3 class="text-lg font-bold text-rose-700 mb-4">Отклонить заявку</h3>
                     <form action="{{ route('study-office.requests.update-status', $request->id) }}" method="POST">
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="action" value="reject">
                         
                         <div class="mb-4">
-                            <label class="block text-sm font-medium text-red-800">Причина отклонения</label>
-                            <textarea name="rejection_reason" rows="3" required class="mt-1 block w-full border-red-300 rounded-md shadow-sm focus:border-red-500 focus:ring-red-500" placeholder="Укажите причину..."></textarea>
-                            @error('rejection_reason') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                            <label class="block text-sm font-medium text-rose-700">Причина отклонения</label>
+                            <textarea name="rejection_reason" rows="3" required class="mt-1 block w-full border-rose-300 rounded-md shadow-sm focus:border-rose-500 focus:ring-rose-500" placeholder="Укажите причину..."></textarea>
+                            @error('rejection_reason') <span class="text-rose-700 text-sm">{{ $message }}</span> @enderror
                         </div>
 
-                        <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded w-full">
+                        <button type="submit" class="bg-rose-700 hover:bg-rose-800 text-white font-bold py-2 px-4 rounded w-full">
                             Отклонить
                         </button>
                     </form>

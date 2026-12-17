@@ -14,7 +14,7 @@
                 </div>
                 <div class="flex space-x-2">
                     <a href="{{ route('journal-grades.journal.index') }}" class="px-4 py-2 text-sm rounded-md bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Недельная матрица</a>
-                    <a href="{{ route('journal-grades.journal.monthly') }}" class="px-4 py-2 text-sm rounded-md bg-blue-600 text-white font-medium">Сводка за месяц</a>
+                    <a href="{{ route('journal-grades.journal.monthly') }}" class="px-4 py-2 text-sm rounded-md bg-indigo-600 text-white font-medium">Сводка за месяц</a>
                 </div>
             </div>
 
@@ -44,7 +44,7 @@
                             @endfor
                         </select>
                     </div>
-                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700">Показать</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">Показать</button>
                 </form>
             </div>
 
@@ -64,7 +64,7 @@
                                 <th class="border border-gray-400 px-3 py-2 text-center">Всего занятий</th>
                                 <th class="border border-gray-400 px-3 py-2 text-center">Всего пропущено</th>
                                 <th class="border border-gray-400 px-3 py-2 text-center text-green-700">По уважительной</th>
-                                <th class="border border-gray-400 px-3 py-2 text-center text-red-700">По неуважительной</th>
+                                <th class="border border-gray-400 px-3 py-2 text-center text-rose-700">По неуважительной</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -73,9 +73,9 @@
                                     <td class="border border-gray-400 px-2 py-1 text-center">{{ $index + 1 }}</td>
                                     <td class="border border-gray-400 px-4 py-1 font-medium whitespace-nowrap">{{ $row['cadet']->name }}</td>
                                     <td class="border border-gray-400 px-3 py-1 text-center">{{ $row['total_lessons'] }}</td>
-                                    <td class="border border-gray-400 px-3 py-1 text-center font-semibold text-orange-600">{{ $row['total_missed'] }}</td>
+                                    <td class="border border-gray-400 px-3 py-1 text-center font-semibold text-amber-700">{{ $row['total_missed'] }}</td>
                                     <td class="border border-gray-400 px-3 py-1 text-center text-green-700">{{ $row['excused'] }}</td>
-                                    <td class="border border-gray-400 px-3 py-1 text-center text-red-700 font-semibold">{{ $row['unexcused'] }}</td>
+                                    <td class="border border-gray-400 px-3 py-1 text-center text-rose-700 font-semibold">{{ $row['unexcused'] }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
