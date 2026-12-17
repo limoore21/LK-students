@@ -122,6 +122,7 @@
                     </a>
 
                     <!-- Карточка для модуля рапартов -->
+<<<<<<< HEAD
                     <a href="
                         @if(auth()->user()->role === 'curator')
                             {{ route('curator.reports.index') }}
@@ -145,6 +146,26 @@
                                 Подача рапортов и отслеживание статуса согласования
                             @endif
                         </p>
+=======
+                    @php
+                        $reportsRoute = match(auth()->user()->role) {
+                            'curator' => route('curator.reports.index'),
+                            'commander' => route('commander.reports.index'),
+                            'study_office', 'admin' => route('study-office.reports.index'),
+                            default => route('student.reports.index'),
+                        };
+                        $reportsText = match(auth()->user()->role) {
+                            'curator' => 'Согласование рапортов курсантов',
+                            'commander' => 'Согласование рапортов роты',
+                            'study_office', 'admin' => 'Итоговое решение по рапортам',
+                            default => 'Подача рапортов и отслеживание статуса',
+                        };
+                    @endphp
+
+                    <a href="{{ $reportsRoute }}" class="block p-6 bg-purple-50 rounded-lg border border-purple-200 hover:bg-purple-100 transition">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">Рапорты</h3>
+                        <p class="text-sm text-gray-600">{{ $reportsText }}</p>
+>>>>>>> develop
                     </a>
 
                     {{--9. ЗАДОЛЖЕННОСТИ --}}

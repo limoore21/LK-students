@@ -84,7 +84,7 @@
                     <div class="bg-white shadow-sm sm:rounded-lg p-6">
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                             <h3 class="text-lg font-semibold text-gray-900">Подтверждающий документ</h3>
-                            @if($achievement->document_path)
+                            @if($documentAvailable)
                                 <a href="{{ route('curator.achievements.document', $achievement) }}" target="_blank" rel="noopener"
                                    class="text-sm text-indigo-600 hover:underline">
                                     Открыть в новой вкладке ↗
@@ -95,6 +95,10 @@
                         @if(! $achievement->document_path)
                             <div class="p-8 text-center text-gray-500 bg-gray-50 border border-dashed border-gray-300 rounded">
                                 Документ не приложен.
+                            </div>
+                        @elseif(! $documentAvailable)
+                            <div class="p-8 text-center text-gray-500 bg-gray-50 border border-dashed border-gray-300 rounded">
+                                Файл документа не найден в хранилище. Отклоните заявку с причиной — курсант подаст её повторно с новым файлом.
                             </div>
                         @elseif($achievement->isPdf())
                             <iframe src="{{ route('curator.achievements.document', $achievement) }}"
@@ -111,8 +115,12 @@
                             </div>
                         @endif
 
-                        @if($achievement->document_original_name)
-                            <p class="mt-2 text-xs text-gray-500">Файл: {{ $achievement->document_original_name }}</p>
+                        @if($achievement->document_path)
+                            <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500">
+                                <div><dt class="inline">Файл:</dt> <dd class="inline font-medium text-gray-700">{{ $achievement->document_original_name ?? '—' }}</dd></div>
+                                <div><dt class="inline">Формат:</dt> <dd class="inline font-medium text-gray-700">{{ $achievement->document_format ?? '—' }}</dd></div>
+                                <div><dt class="inline">Размер:</dt> <dd class="inline font-medium text-gray-700">{{ $achievement->document_size_label ?? '—' }}</dd></div>
+                            </dl>
                         @endif
                     </div>
                 </div>
@@ -205,16 +213,12 @@
                             <ol class="relative border-s border-gray-200 ms-2 space-y-4">
                                 @foreach($achievement->history as $entry)
                                     <li class="ms-4 text-sm">
-                                        <span class="absolute -start-1.5 mt-1.5 h-3 w-3 rounded-full border border-white bg-gray-300"></span>
+                                        <span class="absolute -start-1.5 mt-1.5 h-3 w-3 rounded-full border border-white {{ $entry->resultStatus()?->dotColor() ?? 'bg-gray-300' }}"></span>
                                         <div class="text-xs text-gray-400">{{ $entry->created_at?->format('d.m.Y H:i') }}</div>
-                                        <div class="font-medium text-gray-900">
-                                            @switch($entry->action)
-                                                @case('submitted') Отправлена на проверку @break
-                                                @case('reopened') Отправлена повторно @break
-                                                @case('approved') Одобрена @break
-                                                @case('rejected') Отклонена @break
-                                                @default {{ $entry->action }}
-                                            @endswitch
+                                        <div>
+                                            <span class="inline-block px-2 py-0.5 rounded text-xs font-medium {{ $entry->resultStatus()?->color() ?? 'bg-gray-100 text-gray-800' }}">
+                                                {{ $entry->actionLabel() }}
+                                            </span>
                                         </div>
                                         <div class="text-gray-500">{{ $entry->reviewer?->name }}</div>
                                         @if($entry->reason)

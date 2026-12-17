@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Api\StudentRequestController;
-use App\Http\Controllers\Api\StudyOfficeRequestController;
+use App\Http\Controllers\Requests\Api\StudentRequestController;
+use App\Http\Controllers\Requests\Api\StudyOfficeRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->name('api.')->group(function () {

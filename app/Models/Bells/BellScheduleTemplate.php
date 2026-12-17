@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Bells;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Database\Factories\BellScheduleTemplateFactory;
 
 class BellScheduleTemplate extends Model
 {
@@ -15,9 +16,13 @@ class BellScheduleTemplate extends Model
         'is_default' => 'boolean',
     ];
 
-    // Связь: у шаблона много слотов (звонков)
     public function slots()
     {
         return $this->hasMany(BellScheduleSlot::class, 'template_id');
+    }
+
+    protected static function newFactory()
+    {
+        return BellScheduleTemplateFactory::new();
     }
 }
