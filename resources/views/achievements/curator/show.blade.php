@@ -206,12 +206,12 @@
                                 @foreach($achievement->history as $entry)
                                     <li class="ms-4 text-sm">
                                         <span class="absolute -start-1.5 mt-1.5 h-3 w-3 rounded-full border border-white {{ $entry->resultStatus()?->dotColor() ?? 'bg-gray-300' }}"></span>
-<div class="text-xs text-gray-400">{{ $entry->created_at?->format('d.m.Y H:i') }}</div>
-<div>
-    <span class="inline-block px-2 py-0.5 rounded text-xs font-medium {{ $entry->resultStatus()?->color() ?? 'bg-gray-100 text-gray-800' }}">
-        {{ $entry->actionLabel() }}
-    </span>
-</div>
+                                        <div class="text-xs text-gray-400">{{ $entry->created_at?->format('d.m.Y H:i') }}</div>
+                                        <div>
+                                            <span class="inline-block px-2 py-0.5 rounded text-xs font-medium {{ $entry->resultStatus()?->color() ?? 'bg-gray-100 text-gray-800' }}">
+                                                {{ $entry->actionLabel() }}
+                                            </span>
+                                        </div>
                                         <div class="text-gray-500">{{ $entry->reviewer?->name }}</div>
                                         @if($entry->reason)
                                             <div class="mt-1 text-red-700">Причина: {{ $entry->reason }}</div>

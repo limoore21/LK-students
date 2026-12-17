@@ -2,8 +2,8 @@
 
 namespace App\Models\Achievements;
 
-use App\Models\User;
 use App\Enums\Achievements\AchievementStatus;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -29,7 +29,8 @@ class AchievementReviewHistory extends Model
     {
         return $this->belongsTo(User::class, 'reviewer_id');
     }
-        /**
+
+    /**
      * Статус, к которому привело действие: отправка — «На проверке», решение — «Одобрена» / «Отклонена».
      */
     public function resultStatus(): ?AchievementStatus

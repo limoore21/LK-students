@@ -40,7 +40,8 @@ enum AchievementStatus: string
             self::Rejected => 'bg-red-100 text-red-800',
         };
     }
-        /**
+
+    /**
      * Tailwind-класс цвета точки статуса (история проверки).
      */
     public function dotColor(): string
