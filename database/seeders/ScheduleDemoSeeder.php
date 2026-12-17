@@ -95,7 +95,7 @@ class ScheduleDemoSeeder extends Seeder
 
                     if (! $isFirstGroup) {
                         // Сдвигаем пары второй группы, чтобы занятия не дублировались
-                        $pair = max(1, $pair - 1) + $offset;
+                        $pair += $offset;
                     }
 
                     $subject = Subject::query()->where('name', $subjectName)->first();
@@ -115,20 +115,25 @@ class ScheduleDemoSeeder extends Seeder
                         $roomId = Room::query()->where('number', '215')->value('id');
                     }
 
-                    ScheduleLesson::updateOrCreate(
-                        [
+                    // Compare dates as dates: SQLite may store cast dates with a time component.
+                    $lesson = ScheduleLesson::query()
+                        ->where('group_id', $group->id)
+                        ->whereDate('date', $date->toDateString())
+                        ->where('pair_number', $pair)
+                        ->where('subgroup', 0)
+                        ->first() ?? new ScheduleLesson([
                             'group_id' => $group->id,
                             'date' => $date->toDateString(),
                             'pair_number' => $pair,
                             'subgroup' => 0,
-                        ],
-                        [
-                            'subject_id' => $subject->id,
-                            'teacher_id' => $teacher->id,
-                            'room_id' => $roomId,
-                            'source' => 'manual',
-                        ]
-                    );
+                        ]);
+
+                    $lesson->fill([
+                        'subject_id' => $subject->id,
+                        'teacher_id' => $teacher->id,
+                        'room_id' => $roomId,
+                        'source' => 'manual',
+                    ])->save();
                 }
             }
 
