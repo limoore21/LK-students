@@ -8,6 +8,12 @@ use App\Http\Controllers\StudentRequestController;
 use App\Http\Controllers\StudyOfficeRequestController;
 use App\Http\Controllers\BellScheduleController;
 use App\Http\Controllers\BellChangeController;
+use App\Http\Controllers\Reports\CuratorReportController;
+use App\Http\Controllers\Reports\CommanderReportController;
+use App\Http\Controllers\Reports\StudyOfficeReportController;
+use App\Http\Controllers\Reports\StudentReportController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Debts\DebtController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -32,9 +38,33 @@ Route::middleware(['auth'])->group(function () {
 
     // Загрузка аватарки
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
-    
-    // Таблица расписаний экзаменов
+
+    // =========================================================================
+    // РАСПИСАНИЕ ЭКЗАМЕНОВ И ДИФ. ЗАЧЁТОВ (CRUD)
+    // =========================================================================
     Route::get('/schedules/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
+
+    Route::prefix('schedules')->name('schedules.')->group(function () {
+
+        // Просмотр — всем авторизованным
+        Route::get('/', [ScheduleController::class, 'index'])->name('index');
+
+        // Управление — ТОЛЬКО admin (всё) и teacher (свои diff_cert)
+        Route::middleware('role:admin,teacher')->group(function () {
+            Route::get('/create', [ScheduleController::class, 'create'])->name('create');
+            Route::post('/', [ScheduleController::class, 'store'])->name('store');
+            Route::get('/{schedule}/edit', [ScheduleController::class, 'edit'])
+                ->whereNumber('schedule')
+                ->name('edit');
+            Route::match(['put', 'patch'], '/{schedule}', [ScheduleController::class, 'update'])
+                ->whereNumber('schedule')
+                ->name('update');
+            Route::delete('/{schedule}', [ScheduleController::class, 'destroy'])
+                ->whereNumber('schedule')
+                ->name('destroy');
+        });
+    });
+    // =========================================================================
 
     // Учебное расписание: просмотр (все роли), управление — учебная часть
     require __DIR__.'/schedule.php';
@@ -74,7 +104,8 @@ Route::middleware(['auth'])->group(function () {
 
     // Модуль достижений и регалий курсанта
     require __DIR__.'/achievements.php';
-        // Модуль оценок и посещаемости
+
+    // Модуль оценок и посещаемости
     require __DIR__.'/journal-grades.php';
 });
 
@@ -94,7 +125,7 @@ Route::middleware(['web'])->group(function () {
     // Маршруты для изменения звонков на дату
     Route::get('bells/changes/create', [BellChangeController::class, 'create'])->name('bells.changes.create');
     Route::post('bells/changes', [BellChangeController::class, 'store'])->name('bells.changes.store');
-    
+
     // Временный редирект
     Route::get('bells', function () {
         return redirect()->route('bells.templates.index');
@@ -103,11 +134,11 @@ Route::middleware(['web'])->group(function () {
 
 
 
-use App\Http\Controllers\Reports\CuratorReportController;
-use App\Http\Controllers\Reports\CommanderReportController;
-use App\Http\Controllers\Reports\StudyOfficeReportController;
-use App\Http\Controllers\Reports\StudentReportController;
-use App\Http\Controllers\NotificationController;
+// use App\Http\Controllers\Reports\CuratorReportController;
+// use App\Http\Controllers\Reports\CommanderReportController;
+// use App\Http\Controllers\Reports\StudyOfficeReportController;
+// use App\Http\Controllers\Reports\StudentReportController;
+// use App\Http\Controllers\NotificationController;
 
 // Курсант
 Route::middleware(['auth', 'role:user'])->prefix('student/reports')->group(function () {
