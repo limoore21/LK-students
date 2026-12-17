@@ -2,13 +2,21 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Bells\Api\BellApiController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth');
 
-require __DIR__.'/appeals/api.php';
+Route::middleware('auth')->group(function () {
+    Route::get('bells/templates', [BellApiController::class, 'templates']);
+    Route::get('bells/changes', [BellApiController::class, 'changes']);
+    Route::get('bells/notifications', [BellApiController::class, 'notifications'])
+        ->middleware('role:curator');
+});
 
+require __DIR__.'/appeals/api.php';
+require __DIR__.'/requests-api.php';
 require __DIR__.'/journal/api.php';
 
 require __DIR__.'/journal-grades/api.php';

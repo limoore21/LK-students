@@ -33,7 +33,7 @@
                         {{-- 1. Тип справки --}}
                         <div class="mb-4">
                             <label class="block text-gray-700 font-bold mb-2">Тип документа</label>
-                            <select name="doc_type_id" class="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
+                            <select name="doc_type_id" class="w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required>
                                 <option value="">Выберите тип...</option>
                                 @foreach($documentTypes as $type)
                                     <option value="{{ $type->id }}" {{ old('doc_type_id') == $type->id ? 'selected' : '' }}>
@@ -41,15 +41,15 @@
                                     </option>
                                 @endforeach
                             </select>
-                            @error('doc_type_id') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                            @error('doc_type_id') <span class="text-rose-700 text-sm">{{ $message }}</span> @enderror
                         </div>
 
                         {{-- 2. Количество --}}
                         <div class="mb-4">
                             <label class="block text-gray-700 font-bold mb-2">Количество экземпляров (1–5)</label>
                             <input type="number" name="quantity" min="1" max="5" value="{{ old('quantity', 1) }}" 
-                                   class="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500" required>
-                            @error('quantity') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                                   class="w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required>
+                            @error('quantity') <span class="text-rose-700 text-sm">{{ $message }}</span> @enderror
                         </div>
 
                         {{-- 3. Формат --}}
@@ -57,44 +57,44 @@
                             <label class="block text-gray-700 font-bold mb-2">Формат получения</label>
                             <div class="flex gap-4">
                                 <label class="inline-flex items-center">
-                                    <input type="radio" name="format" value="pdf" {{ old('format') == 'pdf' ? 'checked' : '' }} class="form-radio text-blue-600" required>
+                                    <input type="radio" name="format" value="pdf" {{ old('format') == 'pdf' ? 'checked' : '' }} class="form-radio text-indigo-600" required>
                                     <span class="ml-2">Электронный (PDF)</span>
                                 </label>
                                 <label class="inline-flex items-center">
-                                    <input type="radio" name="format" value="paper" {{ old('format') == 'paper' ? 'checked' : '' }} class="form-radio text-blue-600">
+                                    <input type="radio" name="format" value="paper" {{ old('format') == 'paper' ? 'checked' : '' }} class="form-radio text-indigo-600">
                                     <span class="ml-2">Бумажный</span>
                                 </label>
                             </div>
-                            @error('format') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                            @error('format') <span class="text-rose-700 text-sm">{{ $message }}</span> @enderror
                         </div>
 
                         {{-- 4. Срочность (Alpine.js) --}}
                         <div class="mb-4 p-4 bg-gray-50 rounded border border-gray-200">
                             <label class="inline-flex items-center cursor-pointer">
-                                <input type="checkbox" name="is_urgent" value="1" x-model="isUrgent" class="form-checkbox text-blue-600 rounded">
+                                <input type="checkbox" name="is_urgent" value="1" x-model="isUrgent" class="form-checkbox text-indigo-600 rounded">
                                 <span class="ml-2 font-bold text-gray-700">Срочно</span>
                             </label>
                             <p class="text-sm text-gray-500 mt-1">Требуется указать основание в комментарии</p>
-                            @error('is_urgent') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                            @error('is_urgent') <span class="text-rose-700 text-sm">{{ $message }}</span> @enderror
                         </div>
 
                         {{-- 5. Комментарий --}}
                         <div class="mb-6">
                             <label class="block text-gray-700 font-bold mb-2">
                                 Комментарий 
-                                <span x-show="isUrgent" class="text-red-500" x-cloak>*</span>
+                                <span x-show="isUrgent" class="text-rose-700" x-cloak>*</span>
                             </label>
                             <textarea name="comment" rows="3" 
                                       x-bind:required="isUrgent"
-                                      class="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                                      class="w-full border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                       placeholder="Укажите основание для срочности или другие детали...">{{ old('comment') }}</textarea>
-                            <p x-show="isUrgent" class="text-sm text-red-500 mt-1" x-cloak>Комментарий обязателен, так как заявка срочная.</p>
-                            @error('comment') <span class="text-red-500 text-sm">{{ $message }}</span> @enderror
+                            <p x-show="isUrgent" class="text-sm text-rose-700 mt-1" x-cloak>Комментарий обязателен, так как заявка срочная.</p>
+                            @error('comment') <span class="text-rose-700 text-sm">{{ $message }}</span> @enderror
                         </div>
 
                         {{-- Кнопки внизу --}}
                         <div class="flex justify-end mt-6">
-                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-8 rounded focus:outline-none focus:shadow-outline">
+                            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-8 rounded focus:outline-none focus:shadow-outline">
                                 Отправить заявку
                             </button>
                         </div>

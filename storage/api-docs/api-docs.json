@@ -456,6 +456,16 @@
                         }
                     },
                     {
+                        "name": "group",
+                        "in": "query",
+                        "description": "ID учебной группы куратора",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
                         "name": "category",
                         "in": "query",
                         "description": "ID категории достижения",

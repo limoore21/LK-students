@@ -117,6 +117,37 @@ class StudentAchievement extends Model
         });
     }
 
+    /**
+     * Формат документа для интерфейса: PDF, JPG или PNG.
+     */
+    protected function documentFormat(): Attribute
+    {
+        return Attribute::get(fn (): ?string => match ($this->document_mime) {
+            'application/pdf' => 'PDF',
+            'image/jpeg' => 'JPG',
+            'image/png' => 'PNG',
+            default => null,
+        });
+    }
+
+    /**
+     * Размер документа для интерфейса: «350 КБ» или «1,2 МБ».
+     */
+    protected function documentSizeLabel(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            if ($this->document_size === null) {
+                return null;
+            }
+
+            $kilobytes = $this->document_size / 1024;
+
+            return $kilobytes < 1024
+                ? max(1, (int) round($kilobytes)).' КБ'
+                : number_format($kilobytes / 1024, 1, ',', '').' МБ';
+        });
+    }
+
     public function isPdf(): bool
     {
         return $this->document_mime === 'application/pdf';
