@@ -4,19 +4,47 @@ namespace App\Http\Controllers\JournalGradesAndAttendance\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\JournalGradesAndAttendance\Grade;
+use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\Journal\AccessService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 class GradeController extends Controller
 {
-    public function index()
-    {
-        $students = User::where('role', 'user')->orderBy('name')->get();
-        $subjects = Subject::orderBy('name')->get();
+    public function __construct(
+        private readonly AccessService $accessService,
+    ) {
+    }
 
-        $grades = Grade::where('grade_type', 'semester')->get();
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $subjects = Subject::query()->orderBy('name')->get();
+
+        if ($user->role === 'admin') {
+            $students = User::query()->where('role', 'user')->orderBy('name')->get();
+            $grades = Grade::query()->where('grade_type', 'semester')->get();
+        } else {
+            $groupIds = $this->accessService->accessibleGroupIds($user);
+
+            $students = $groupIds === []
+                ? collect()
+                : User::query()
+                    ->where('role', 'user')
+                    ->whereIn('id', StudentProfile::query()->whereIn('group_id', $groupIds)->select('user_id'))
+                    ->orderBy('name')
+                    ->get();
+
+            $grades = $students->isEmpty()
+                ? collect()
+                : Grade::query()
+                    ->where('grade_type', 'semester')
+                    ->whereIn('student_id', $students->pluck('id'))
+                    ->get();
+        }
 
         $gradesMatrix = [];
         foreach ($grades as $grade) {
@@ -26,39 +54,65 @@ class GradeController extends Controller
         return view('journal-grades-and-attendance.index', compact('students', 'subjects', 'gradesMatrix'));
     }
 
-    public function inlineUpdate(Request $request)
+    public function inlineUpdate(Request $request): JsonResponse
     {
-        if (auth()->user()->role === 'user') {
+        $user = $request->user();
+
+        if (! in_array($user->role, ['curator', 'admin'], true)) {
             return response()->json(['error' => 'Нет прав'], 403);
         }
 
         $validator = Validator::make($request->all(), [
-            'student_id'  => 'required|exists:users,id',
-            'subject_id'  => 'required|exists:subjects,id',
-            'grade_value' => 'nullable|integer|min:2|max:5',
+            'student_id' => ['required', 'exists:users,id'],
+            'subject_id' => ['required', 'exists:subjects,id'],
+            'grade_value' => ['nullable', 'integer', 'min:2', 'max:5'],
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['error' => $validator->errors()->first()], 422);
+            $firstError = $validator->errors()->first();
+
+            return response()->json([
+                'message' => $firstError,
+                'error' => $firstError,
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $studentId = (int) $request->input('student_id');
+        $subjectId = (int) $request->input('subject_id');
+
+        if ($user->role === 'curator') {
+            $groupIds = $this->accessService->accessibleGroupIds($user);
+            $canManageStudent = $groupIds !== [] && StudentProfile::query()
+                ->where('user_id', $studentId)
+                ->whereIn('group_id', $groupIds)
+                ->exists();
+
+            if (! $canManageStudent) {
+                return response()->json(['error' => 'Нет прав на изменение оценок этого курсанта.'], 403);
+            }
         }
 
         $grade = Grade::firstOrNew([
-            'student_id'    => $request->student_id,
-            'subject_id'    => $request->subject_id,
-            'grade_type'    => 'semester',
-            'semester'      => 1,
+            'student_id' => $studentId,
+            'subject_id' => $subjectId,
+            'grade_type' => 'semester',
+            'semester' => 1,
             'academic_year' => '2026/2027',
         ]);
 
-        if ($request->grade_value === '' || $request->grade_value === null) {
+        $gradeValue = $request->input('grade_value');
+
+        if ($gradeValue === '' || $gradeValue === null) {
             if ($grade->exists) {
                 $grade->delete();
             }
+
             return response()->json(['success' => true, 'deleted' => true]);
         }
 
-        $grade->grade_value = $request->grade_value;
-        $grade->entered_by = auth()->id() ?? 1;
+        $grade->grade_value = (int) $gradeValue;
+        $grade->entered_by = $user->id;
         $grade->save();
 
         return response()->json([

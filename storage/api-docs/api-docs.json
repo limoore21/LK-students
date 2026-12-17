@@ -1194,6 +1194,436 @@
                 }
             }
         },
+        "/journal-grades/grades": {
+            "get": {
+                "tags": [
+                    "Оценки и посещаемость"
+                ],
+                "summary": "Семестровые оценки",
+                "description": "Полный адрес: GET /api/journal-grades/grades. Возвращает только семестровые оценки (grade_type = semester). Куратор получает оценки курсантов только своих групп, администратор — всех.",
+                "operationId": "journalGradesApiGradesIndex",
+                "responses": {
+                    "200": {
+                        "description": "Список семестровых оценок",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "grades": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    },
+                                                    "student_id": {
+                                                        "type": "integer",
+                                                        "example": 7
+                                                    },
+                                                    "student_name": {
+                                                        "type": "string",
+                                                        "nullable": true,
+                                                        "example": "Иванов Иван"
+                                                    },
+                                                    "subject_id": {
+                                                        "type": "integer",
+                                                        "example": 3
+                                                    },
+                                                    "subject_name": {
+                                                        "type": "string",
+                                                        "nullable": true,
+                                                        "example": "Математика"
+                                                    },
+                                                    "grade_value": {
+                                                        "type": "integer",
+                                                        "nullable": true,
+                                                        "example": 5
+                                                    },
+                                                    "semester": {
+                                                        "type": "integer",
+                                                        "nullable": true,
+                                                        "example": 1
+                                                    },
+                                                    "academic_year": {
+                                                        "type": "string",
+                                                        "nullable": true,
+                                                        "example": "2026/2027"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Не выполнен вход",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthenticated."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет прав доступа к модулю",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "У вас нет прав для доступа к этой странице."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/journal-grades/journal": {
+            "get": {
+                "tags": [
+                    "Оценки и посещаемость"
+                ],
+                "summary": "Посещаемость группы за неделю",
+                "description": "Полный адрес: GET /api/journal-grades/journal. Возвращает отметки отсутствия за неделю (понедельник — суббота). Доступен только куратору (свои группы) и администратору (все группы).",
+                "operationId": "journalGradesApiJournalIndex",
+                "parameters": [
+                    {
+                        "name": "group_id",
+                        "in": "query",
+                        "description": "ID учебной группы",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "week",
+                        "in": "query",
+                        "description": "Любая дата нужной недели (ГГГГ-ММ-ДД). Если не передана — текущая неделя.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-12-15"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Отметки посещаемости за неделю",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "week_start": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "example": "2026-12-14"
+                                        },
+                                        "week_end": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "example": "2026-12-19"
+                                        },
+                                        "records": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer",
+                                                        "example": 10
+                                                    },
+                                                    "user_id": {
+                                                        "type": "integer",
+                                                        "example": 7
+                                                    },
+                                                    "user_name": {
+                                                        "type": "string",
+                                                        "nullable": true,
+                                                        "example": "Иванов Иван"
+                                                    },
+                                                    "group_id": {
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    },
+                                                    "date": {
+                                                        "type": "string",
+                                                        "format": "date",
+                                                        "nullable": true,
+                                                        "example": "2026-12-15"
+                                                    },
+                                                    "lesson_number": {
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    },
+                                                    "subject_name": {
+                                                        "type": "string",
+                                                        "example": "Математика"
+                                                    },
+                                                    "status_id": {
+                                                        "type": "integer",
+                                                        "example": 2
+                                                    },
+                                                    "status_code": {
+                                                        "type": "string",
+                                                        "nullable": true,
+                                                        "example": "НБ"
+                                                    },
+                                                    "status_name": {
+                                                        "type": "string",
+                                                        "nullable": true,
+                                                        "example": "Неуважительная"
+                                                    },
+                                                    "is_excused": {
+                                                        "type": "boolean",
+                                                        "nullable": true,
+                                                        "example": false
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Не выполнен вход",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthenticated."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет прав доступа к модулю или к выбранной группе",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "У вас нет доступа к выбранной группе."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Ошибка валидации параметров (например, не передан или не существует group_id)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "The group id field is required."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/journal-grades/journal/monthly": {
+            "get": {
+                "tags": [
+                    "Оценки и посещаемость"
+                ],
+                "summary": "Сводка посещаемости группы за месяц",
+                "description": "Полный адрес: GET /api/journal-grades/journal/monthly. Считает по каждому курсанту группы количество записей, всего пропусков, уважительные (is_excused = true) и неуважительные (is_excused = false и code != \"Н\"). Доступен только куратору (свои группы) и администратору (все группы).",
+                "operationId": "journalGradesApiJournalMonthly",
+                "parameters": [
+                    {
+                        "name": "group_id",
+                        "in": "query",
+                        "description": "ID учебной группы",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    },
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "description": "Номер месяца (1–12). Если не передан — текущий месяц.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12,
+                            "example": 12
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "description": "Год (2000–2100). Если не передан — текущий год.",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 2000,
+                            "maximum": 2100,
+                            "example": 2026
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Сводка посещаемости за месяц",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "month": {
+                                            "type": "integer",
+                                            "example": 12
+                                        },
+                                        "year": {
+                                            "type": "integer",
+                                            "example": 2026
+                                        },
+                                        "report": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "user_id": {
+                                                        "type": "integer",
+                                                        "example": 7
+                                                    },
+                                                    "user_name": {
+                                                        "type": "string",
+                                                        "example": "Иванов Иван"
+                                                    },
+                                                    "total_lessons": {
+                                                        "type": "integer",
+                                                        "example": 2
+                                                    },
+                                                    "total_missed": {
+                                                        "type": "integer",
+                                                        "example": 2
+                                                    },
+                                                    "excused": {
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    },
+                                                    "unexcused": {
+                                                        "type": "integer",
+                                                        "example": 1
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Не выполнен вход",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthenticated."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Нет прав доступа к модулю или к выбранной группе",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "У вас нет доступа к выбранной группе."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Ошибка валидации параметров",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "The group id field is required."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/journal/groups": {
             "get": {
                 "tags": [
@@ -3106,6 +3536,10 @@
         }
     },
     "tags": [
+        {
+            "name": "Оценки и посещаемость",
+            "description": "JSON-методы модуля «Оценки и посещаемость»: посещаемость за неделю, сводка за месяц и семестровые оценки (только curator и admin)"
+        },
         {
             "name": "API журнала",
             "description": "JSON-методы модуля «Журнал старшины»: группы, статусы, отметки за неделю, документы, замечания, личный кабинет и выгрузка в Excel"
