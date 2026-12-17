@@ -59,6 +59,20 @@ class ScheduleApiTest extends TestCase
             ->assertJsonStructure(['message']);
     }
 
+    public function test_curator_api_defaults_to_an_allowed_view(): void
+    {
+        $curator = User::factory()->create(['role' => 'curator']);
+
+        $this->actingAs($curator)
+            ->getJson('/api/v1/schedule')
+            ->assertOk()
+            ->assertJsonPath('meta.view', 'two-weeks');
+
+        $this->actingAs($curator)
+            ->getJson('/api/v1/schedule?view=today')
+            ->assertForbidden();
+    }
+
     public function test_cadet_api_response_contains_only_the_cadets_group(): void
     {
         $ownGroup = $this->makeGroup('ИС-31');

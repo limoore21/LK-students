@@ -36,7 +36,7 @@ class ScheduleController extends Controller
     {
         $user = $request->user();
         $validated = $request->validated();
-        $view = $validated['view'] ?? 'today';
+        $view = $validated['view'] ?? ($user->role === 'curator' ? 'two-weeks' : 'today');
 
         if (! in_array($view, $this->accessService->allowedViews($user), true)) {
             return response()->json([

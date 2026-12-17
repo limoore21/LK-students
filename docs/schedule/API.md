@@ -16,7 +16,7 @@ This version is intended for the current site/browser. A mobile or third-party c
 
 Query parameters:
 
-- `view`: `today` (default), `week`, `two-weeks`, or `day`. A role can only request the views allowed to it.
+- `view`: `today`, `week`, `two-weeks`, or `day`. Defaults to `two-weeks` for curators and `today` for other roles. A role can only request the views allowed to it.
 - `date`: `YYYY-MM-DD`; used as the selected day or as the anchor for a week/two-week view. `today` always means the current date.
 - `group_id`: optional. The user must already have access to that group.
 
