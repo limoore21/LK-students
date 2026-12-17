@@ -122,6 +122,8 @@
                     </a>
 
                     <!-- Карточка для модуля рапортов -->
+
+                    {{-- Карточка для модуля рапортов --}}
                     @php
                         $reportsRoute = match(auth()->user()->role) {
                             'curator' => route('curator.reports.index'),
@@ -142,7 +144,7 @@
                         <p class="text-sm text-gray-600">{{ $reportsText }}</p>
                     </a>
 
-                    {{--9. ЗАДОЛЖЕННОСТИ --}}
+                    {{-- 9. ЗАДОЛЖЕННОСТИ --}}
                     <a href="{{ route('debts.index') }}" class="block p-6 bg-amber-100/70 rounded-lg border border-amber-200/90 hover:bg-amber-200/60 hover:border-amber-300 transition">
                         <h4 class="font-semibold text-lg text-gray-900 mb-2">Задолженности</h4>
                         <p class="text-sm text-gray-600">Список задолженностей и управление ими</p>
