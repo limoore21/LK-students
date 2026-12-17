@@ -24,7 +24,7 @@ class Group extends Model
 
     protected static function newFactory()
     {
-        return \Database\Factories\GroupFactory::new();
+        return \Database\Factories\Structure\GroupFactory::new();
     }
 
     public function lessons(): HasMany
