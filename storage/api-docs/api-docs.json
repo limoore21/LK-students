@@ -1261,36 +1261,94 @@
                         }
                     },
                     "401": {
-                        "description": "Не выполнен вход",
+                        "description": "Не выполнен вход"
+                    },
+                    "403": {
+                        "description": "Нет прав доступа к модулю"
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Оценки и посещаемость"
+                ],
+                "summary": "Выставить, изменить или удалить семестровую оценку",
+                "description": "Полный адрес: PATCH /api/journal-grades/grades. Выставляет или обновляет семестровую оценку (2..5). Если grade_value = null или пустая строка — оценка удаляется. Куратор может менять оценки только курсантов своих групп, администратор — любых.",
+                "operationId": "journalGradesApiGradesUpdate",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "student_id": {
+                                        "type": "integer",
+                                        "description": "ID курсанта",
+                                        "example": 7
+                                    },
+                                    "subject_id": {
+                                        "type": "integer",
+                                        "description": "ID предмета",
+                                        "example": 3
+                                    },
+                                    "grade_value": {
+                                        "type": "integer",
+                                        "description": "Оценка (2..5). Передайте null для удаления.",
+                                        "nullable": true,
+                                        "minimum": 2,
+                                        "maximum": 5,
+                                        "example": 5
+                                    }
+                                },
+                                "required": [
+                                    "student_id",
+                                    "subject_id"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Оценка сохранена или удалена",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Unauthenticated."
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "grade_id": {
+                                            "type": "integer",
+                                            "nullable": true,
+                                            "example": 1
+                                        },
+                                        "new_value": {
+                                            "type": "integer",
+                                            "nullable": true,
+                                            "example": 5
+                                        },
+                                        "deleted": {
+                                            "type": "boolean",
+                                            "nullable": true,
+                                            "example": true
                                         }
                                     }
                                 }
                             }
                         }
                     },
+                    "401": {
+                        "description": "Не выполнен вход"
+                    },
                     "403": {
-                        "description": "Нет прав доступа к модулю",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "example": "У вас нет прав для доступа к этой странице."
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        "description": "Нет прав на изменение оценок курсанта"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации параметров"
                     }
                 }
             }
@@ -1408,61 +1466,114 @@
                         }
                     },
                     "401": {
-                        "description": "Не выполнен вход",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Unauthenticated."
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        "description": "Не выполнен вход"
                     },
                     "403": {
-                        "description": "Нет прав доступа к модулю или к выбранной группе",
+                        "description": "Нет доступа к группе"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации параметров"
+                    }
+                }
+            }
+        },
+        "/journal-grades/journal/attendance": {
+            "post": {
+                "tags": [
+                    "Оценки и посещаемость"
+                ],
+                "summary": "Поставить, изменить или снять отметку посещаемости",
+                "description": "Полный адрес: POST /api/journal-grades/journal/attendance. Выставляет или обновляет статус посещаемости курсанта. Если status_id = null или не передан — отметка удаляется (курсант присутствует). Доступно куратору своей группы и администратору.",
+                "operationId": "journalGradesApiJournalStoreAttendance",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "group_id": {
+                                        "type": "integer",
+                                        "description": "ID учебной группы",
+                                        "example": 1
+                                    },
+                                    "user_id": {
+                                        "type": "integer",
+                                        "description": "ID курсанта (должен состоять в этой группе)",
+                                        "example": 7
+                                    },
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "description": "Дата занятия (ГГГГ-ММ-ДД)",
+                                        "example": "2026-12-15"
+                                    },
+                                    "lesson_number": {
+                                        "type": "integer",
+                                        "description": "Номер пары (1..6)",
+                                        "minimum": 1,
+                                        "maximum": 6,
+                                        "example": 1
+                                    },
+                                    "subject_name": {
+                                        "type": "string",
+                                        "description": "Название дисциплины",
+                                        "example": "Математика"
+                                    },
+                                    "status_id": {
+                                        "type": "integer",
+                                        "description": "ID статуса отсутствия. Передайте null для снятия отметки.",
+                                        "nullable": true,
+                                        "example": 2
+                                    },
+                                    "document_id": {
+                                        "type": "integer",
+                                        "description": "ID подтверждающего документа (опционально)",
+                                        "nullable": true,
+                                        "example": null
+                                    }
+                                },
+                                "required": [
+                                    "group_id",
+                                    "user_id",
+                                    "date",
+                                    "lesson_number",
+                                    "subject_name"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Отметка сохранена или удалена",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "example": "У вас нет доступа к выбранной группе."
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "deleted": {
+                                            "type": "boolean",
+                                            "nullable": true,
+                                            "example": true
                                         }
                                     }
                                 }
                             }
                         }
                     },
+                    "401": {
+                        "description": "Не выполнен вход"
+                    },
+                    "403": {
+                        "description": "Нет прав на редактирование группы"
+                    },
                     "422": {
-                        "description": "Ошибка валидации параметров (например, не передан или не существует group_id)",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "example": "The group id field is required."
-                                        },
-                                        "errors": {
-                                            "type": "object",
-                                            "additionalProperties": {
-                                                "type": "array",
-                                                "items": {
-                                                    "type": "string"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        "description": "Ошибка валидации (например, курсант не в группе)"
                     }
                 }
             }
@@ -1565,61 +1676,13 @@
                         }
                     },
                     "401": {
-                        "description": "Не выполнен вход",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Unauthenticated."
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        "description": "Не выполнен вход"
                     },
                     "403": {
-                        "description": "Нет прав доступа к модулю или к выбранной группе",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "example": "У вас нет доступа к выбранной группе."
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        "description": "Нет прав доступа к группе"
                     },
                     "422": {
-                        "description": "Ошибка валидации параметров",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "example": "The group id field is required."
-                                        },
-                                        "errors": {
-                                            "type": "object",
-                                            "additionalProperties": {
-                                                "type": "array",
-                                                "items": {
-                                                    "type": "string"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        "description": "Ошибка валидации параметров"
                     }
                 }
             }
@@ -3743,6 +3806,296 @@
     },
     "components": {
         "schemas": {
+            "JournalGroup": {
+                "type": "object",
+                "description": "Учебная группа",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "ИС-21"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ]
+            },
+            "JournalStatus": {
+                "type": "object",
+                "description": "Статус отсутствия из справочника",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "Б"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Болезнь"
+                    },
+                    "is_excused": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "required": [
+                    "id",
+                    "code",
+                    "name",
+                    "is_excused"
+                ]
+            },
+            "JournalTotals": {
+                "type": "object",
+                "description": "Итоги по отметкам: всего, уважительных, неуважительных",
+                "properties": {
+                    "total": {
+                        "type": "integer",
+                        "example": 5
+                    },
+                    "excused": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "unexcused": {
+                        "type": "integer",
+                        "example": 2
+                    }
+                },
+                "required": [
+                    "total",
+                    "excused",
+                    "unexcused"
+                ]
+            },
+            "JournalRecord": {
+                "type": "object",
+                "description": "Отметка отсутствия за одну пару",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 15
+                    },
+                    "user_id": {
+                        "type": "integer",
+                        "example": 7
+                    },
+                    "user_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Иванов И.И."
+                    },
+                    "group_id": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-14"
+                    },
+                    "lesson_number": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "subject_name": {
+                        "type": "string",
+                        "example": "Тактическая подготовка"
+                    },
+                    "status_id": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "status_code": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Б"
+                    },
+                    "status_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Болезнь"
+                    },
+                    "is_excused": {
+                        "type": "boolean",
+                        "nullable": true,
+                        "example": true
+                    },
+                    "document_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": 4
+                    }
+                },
+                "required": [
+                    "id",
+                    "user_id",
+                    "group_id",
+                    "date",
+                    "lesson_number",
+                    "subject_name",
+                    "status_id"
+                ]
+            },
+            "JournalDocument": {
+                "type": "object",
+                "description": "Справка или рапорт курсанта",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 4
+                    },
+                    "user_id": {
+                        "type": "integer",
+                        "example": 7
+                    },
+                    "user_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Иванов И.И."
+                    },
+                    "status_id": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "status_code": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Б"
+                    },
+                    "status_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Болезнь"
+                    },
+                    "date_from": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-14"
+                    },
+                    "date_to": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-16"
+                    },
+                    "validation_status": {
+                        "type": "string",
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "example": "approved"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "example": "2026-12-14T10:15:00+00:00"
+                    }
+                },
+                "required": [
+                    "id",
+                    "user_id",
+                    "status_id",
+                    "date_from",
+                    "date_to",
+                    "validation_status"
+                ]
+            },
+            "JournalRemark": {
+                "type": "object",
+                "description": "Замечание по дисциплине",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 9
+                    },
+                    "user_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": 7
+                    },
+                    "user_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Иванов И.И."
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-12-14"
+                    },
+                    "text": {
+                        "type": "string",
+                        "example": "Опоздал на построение"
+                    },
+                    "commander_id": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": 12
+                    },
+                    "commander_name": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Петров П.П."
+                    },
+                    "signed_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "example": "2026-12-14T10:20:00+00:00"
+                    }
+                },
+                "required": [
+                    "id",
+                    "date",
+                    "text"
+                ]
+            },
+            "JournalError": {
+                "type": "object",
+                "description": "Ошибка: текст сообщения",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Список групп доступен только сотрудникам."
+                    }
+                },
+                "required": [
+                    "message"
+                ]
+            },
+            "JournalValidationError": {
+                "type": "object",
+                "description": "Ошибка проверки параметров: сообщение и список ошибок по полям",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Поле group_id обязательно."
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "message",
+                    "errors"
+                ]
+            },
             "ApiMessage": {
                 "type": "object",
                 "description": "Ответ с текстовым сообщением",
@@ -4420,304 +4773,10 @@
             }
         }
     },
-    "components": {
-        "schemas": {
-            "JournalGroup": {
-                "type": "object",
-                "description": "Учебная группа",
-                "properties": {
-                    "id": {
-                        "type": "integer",
-                        "example": 3
-                    },
-                    "name": {
-                        "type": "string",
-                        "example": "ИС-21"
-                    }
-                },
-                "required": [
-                    "id",
-                    "name"
-                ]
-            },
-            "JournalStatus": {
-                "type": "object",
-                "description": "Статус отсутствия из справочника",
-                "properties": {
-                    "id": {
-                        "type": "integer",
-                        "example": 2
-                    },
-                    "code": {
-                        "type": "string",
-                        "example": "Б"
-                    },
-                    "name": {
-                        "type": "string",
-                        "example": "Болезнь"
-                    },
-                    "is_excused": {
-                        "type": "boolean",
-                        "example": true
-                    }
-                },
-                "required": [
-                    "id",
-                    "code",
-                    "name",
-                    "is_excused"
-                ]
-            },
-            "JournalTotals": {
-                "type": "object",
-                "description": "Итоги по отметкам: всего, уважительных, неуважительных",
-                "properties": {
-                    "total": {
-                        "type": "integer",
-                        "example": 5
-                    },
-                    "excused": {
-                        "type": "integer",
-                        "example": 3
-                    },
-                    "unexcused": {
-                        "type": "integer",
-                        "example": 2
-                    }
-                },
-                "required": [
-                    "total",
-                    "excused",
-                    "unexcused"
-                ]
-            },
-            "JournalRecord": {
-                "type": "object",
-                "description": "Отметка отсутствия за одну пару",
-                "properties": {
-                    "id": {
-                        "type": "integer",
-                        "example": 15
-                    },
-                    "user_id": {
-                        "type": "integer",
-                        "example": 7
-                    },
-                    "user_name": {
-                        "type": "string",
-                        "nullable": true,
-                        "example": "Иванов И.И."
-                    },
-                    "group_id": {
-                        "type": "integer",
-                        "example": 3
-                    },
-                    "date": {
-                        "type": "string",
-                        "format": "date",
-                        "example": "2026-12-14"
-                    },
-                    "lesson_number": {
-                        "type": "integer",
-                        "example": 2
-                    },
-                    "subject_name": {
-                        "type": "string",
-                        "example": "Тактическая подготовка"
-                    },
-                    "status_id": {
-                        "type": "integer",
-                        "example": 2
-                    },
-                    "status_code": {
-                        "type": "string",
-                        "nullable": true,
-                        "example": "Б"
-                    },
-                    "status_name": {
-                        "type": "string",
-                        "nullable": true,
-                        "example": "Болезнь"
-                    },
-                    "is_excused": {
-                        "type": "boolean",
-                        "nullable": true,
-                        "example": true
-                    },
-                    "document_id": {
-                        "type": "integer",
-                        "nullable": true,
-                        "example": 4
-                    }
-                },
-                "required": [
-                    "id",
-                    "user_id",
-                    "group_id",
-                    "date",
-                    "lesson_number",
-                    "subject_name",
-                    "status_id"
-                ]
-            },
-            "JournalDocument": {
-                "type": "object",
-                "description": "Справка или рапорт курсанта",
-                "properties": {
-                    "id": {
-                        "type": "integer",
-                        "example": 4
-                    },
-                    "user_id": {
-                        "type": "integer",
-                        "example": 7
-                    },
-                    "user_name": {
-                        "type": "string",
-                        "nullable": true,
-                        "example": "Иванов И.И."
-                    },
-                    "status_id": {
-                        "type": "integer",
-                        "example": 2
-                    },
-                    "status_code": {
-                        "type": "string",
-                        "nullable": true,
-                        "example": "Б"
-                    },
-                    "status_name": {
-                        "type": "string",
-                        "nullable": true,
-                        "example": "Болезнь"
-                    },
-                    "date_from": {
-                        "type": "string",
-                        "format": "date",
-                        "example": "2026-12-14"
-                    },
-                    "date_to": {
-                        "type": "string",
-                        "format": "date",
-                        "example": "2026-12-16"
-                    },
-                    "validation_status": {
-                        "type": "string",
-                        "enum": [
-                            "pending",
-                            "approved",
-                            "rejected"
-                        ],
-                        "example": "approved"
-                    },
-                    "created_at": {
-                        "type": "string",
-                        "format": "date-time",
-                        "nullable": true,
-                        "example": "2026-12-14T10:15:00+00:00"
-                    }
-                },
-                "required": [
-                    "id",
-                    "user_id",
-                    "status_id",
-                    "date_from",
-                    "date_to",
-                    "validation_status"
-                ]
-            },
-            "JournalRemark": {
-                "type": "object",
-                "description": "Замечание по дисциплине",
-                "properties": {
-                    "id": {
-                        "type": "integer",
-                        "example": 9
-                    },
-                    "user_id": {
-                        "type": "integer",
-                        "nullable": true,
-                        "example": 7
-                    },
-                    "user_name": {
-                        "type": "string",
-                        "nullable": true,
-                        "example": "Иванов И.И."
-                    },
-                    "date": {
-                        "type": "string",
-                        "format": "date",
-                        "example": "2026-12-14"
-                    },
-                    "text": {
-                        "type": "string",
-                        "example": "Опоздал на построение"
-                    },
-                    "commander_id": {
-                        "type": "integer",
-                        "nullable": true,
-                        "example": 12
-                    },
-                    "commander_name": {
-                        "type": "string",
-                        "nullable": true,
-                        "example": "Петров П.П."
-                    },
-                    "signed_at": {
-                        "type": "string",
-                        "format": "date-time",
-                        "nullable": true,
-                        "example": "2026-12-14T10:20:00+00:00"
-                    }
-                },
-                "required": [
-                    "id",
-                    "date",
-                    "text"
-                ]
-            },
-            "JournalError": {
-                "type": "object",
-                "description": "Ошибка: текст сообщения",
-                "properties": {
-                    "message": {
-                        "type": "string",
-                        "example": "Список групп доступен только сотрудникам."
-                    }
-                },
-                "required": [
-                    "message"
-                ]
-            },
-            "JournalValidationError": {
-                "type": "object",
-                "description": "Ошибка проверки параметров: сообщение и список ошибок по полям",
-                "properties": {
-                    "message": {
-                        "type": "string",
-                        "example": "Поле group_id обязательно."
-                    },
-                    "errors": {
-                        "type": "object",
-                        "additionalProperties": {
-                            "type": "array",
-                            "items": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                },
-                "required": [
-                    "message",
-                    "errors"
-                ]
-            }
-        }
-    },
     "tags": [
         {
             "name": "Оценки и посещаемость",
-            "description": "JSON-методы модуля «Оценки и посещаемость»: посещаемость за неделю, сводка за месяц и семестровые оценки (только curator и admin)"
+            "description": "JSON-методы модуля «Оценки и посещаемость»: посещаемость за неделю, сводка за месяц, выставление отметок и семестровые оценки"
         },
         {
             "name": "API журнала",

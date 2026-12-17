@@ -56,26 +56,8 @@ class GradeApiController extends Controller
                     ]
                 )
             ),
-            new OA\Response(
-                response: 401,
-                description: 'Не выполнен вход',
-                content: new OA\JsonContent(
-                    type: 'object',
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.'),
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 403,
-                description: 'Нет прав доступа к модулю',
-                content: new OA\JsonContent(
-                    type: 'object',
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'У вас нет прав для доступа к этой странице.'),
-                    ]
-                )
-            ),
+            new OA\Response(response: 401, description: 'Не выполнен вход'),
+            new OA\Response(response: 403, description: 'Нет прав доступа к модулю'),
         ]
     )]
     public function index(Request $request): JsonResponse
@@ -109,11 +91,96 @@ class GradeApiController extends Controller
                 'subject_id' => (int) $g->subject_id,
                 'subject_name' => $g->subject?->name,
                 'grade_value' => $g->grade_value,
-                'semester' => $g->semester,
-                'academic_year' => $g->academic_year,
+                'semester' => $g->semester,'academic_year' => $g->academic_year,
             ])
             ->values();
 
         return response()->json(['grades' => $grades]);
+    }
+
+    #[OA\Patch(
+        path: '/journal-grades/grades',
+        operationId: 'journalGradesApiGradesUpdate',
+        summary: 'Выставить, изменить или удалить семестровую оценку',
+        description: 'Полный адрес: PATCH /api/journal-grades/grades. Выставляет или обновляет семестровую оценку (2..5). Если grade_value = null или пустая строка — оценка удаляется. Куратор может менять оценки только курсантов своих групп, администратор — любых.',
+        tags: ['Оценки и посещаемость'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['student_id', 'subject_id'],
+                properties: [
+                    new OA\Property(property: 'student_id', type: 'integer', example: 7, description: 'ID курсанта'),
+                    new OA\Property(property: 'subject_id', type: 'integer', example: 3, description: 'ID предмета'),
+                    new OA\Property(property: 'grade_value', type: 'integer', nullable: true, minimum: 2, maximum: 5, example: 5, description: 'Оценка (2..5). Передайте null для удаления.'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Оценка сохранена или удалена',
+                content: new OA\JsonContent(
+                    type: 'object',
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'grade_id', type: 'integer', example: 1, nullable: true),
+                        new OA\Property(property: 'new_value', type: 'integer', example: 5, nullable: true),
+                        new OA\Property(property: 'deleted', type: 'boolean', example: true, nullable: true),
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, description: 'Не выполнен вход'),
+            new OA\Response(response: 403, description: 'Нет прав на изменение оценок курсанта'),
+            new OA\Response(response: 422, description: 'Ошибка валидации параметров'),
+        ]
+    )]
+    public function update(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'student_id' => ['required', 'integer', 'exists:users,id'],
+            'subject_id' => ['required', 'integer', 'exists:subjects,id'],
+            'grade_value' => ['nullable', 'integer', 'min:2', 'max:5'],
+        ]);
+
+        $user = $request->user();
+        $studentId = (int) $validated['student_id'];
+        $subjectId = (int) $validated['subject_id'];
+
+        if ($user->role === 'curator') {
+            $groupIds = $this->accessService->accessibleGroupIds($user);
+            $canManageStudent = $groupIds !== [] && StudentProfile::query()
+                ->where('user_id', $studentId)
+                ->whereIn('group_id', $groupIds)
+                ->exists();
+
+            abort_unless($canManageStudent, 403, 'Нет прав на изменение оценок этого курсанта.');
+        }
+
+        $grade = Grade::firstOrNew([
+            'student_id' => $studentId,
+            'subject_id' => $subjectId,
+            'grade_type' => 'semester',
+            'semester' => 1,
+            'academic_year' => '2026/2027',
+        ]);
+
+        $gradeValue = $request->input('grade_value');
+
+        if ($gradeValue === '' || $gradeValue === null) {
+            if ($grade->exists) {
+                $grade->delete();
+            }
+
+            return response()->json(['success' => true, 'deleted' => true]);
+        }
+
+        $grade->grade_value = (int) $gradeValue;
+        $grade->entered_by = $user->id;
+        $grade->save();
+
+        return response()->json([
+            'success' => true,
+            'grade_id' => (int) $grade->id,'new_value' => (int) $grade->grade_value,
+        ]);
     }
 }

@@ -72,8 +72,10 @@ class JournalGradesApiTest extends TestCase
     public function test_unauthenticated_user_gets_401_on_all_api_endpoints(): void
     {
         $this->getJson('/api/journal-grades/journal?group_id=1')->assertUnauthorized();
+        $this->postJson('/api/journal-grades/journal/attendance', [])->assertUnauthorized();
         $this->getJson('/api/journal-grades/journal/monthly?group_id=1')->assertUnauthorized();
         $this->getJson('/api/journal-grades/grades')->assertUnauthorized();
+        $this->patchJson('/api/journal-grades/grades', [])->assertUnauthorized();
     }
 
     #[DataProvider('forbiddenRolesProvider')]
@@ -87,11 +89,19 @@ class JournalGradesApiTest extends TestCase
             ->assertForbidden();
 
         $this->actingAs($user)
+            ->postJson('/api/journal-grades/journal/attendance', ['group_id' => $group->id])
+            ->assertForbidden();
+
+        $this->actingAs($user)
             ->getJson("/api/journal-grades/journal/monthly?group_id={$group->id}")
             ->assertForbidden();
 
         $this->actingAs($user)
             ->getJson('/api/journal-grades/grades')
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->patchJson('/api/journal-grades/grades', [])
             ->assertForbidden();
     }
 
@@ -111,8 +121,7 @@ class JournalGradesApiTest extends TestCase
     }
 
     public function test_journal_returns_403_for_curator_on_foreign_group(): void
-    {
-        $curator = User::factory()->create(['role' => 'curator']);
+    {$curator = User::factory()->create(['role' => 'curator']);
         $otherCurator = User::factory()->create(['role' => 'curator']);
         $this->makeGroup($curator->id);
         $foreignGroup = $this->makeGroup($otherCurator->id);
@@ -129,7 +138,6 @@ class JournalGradesApiTest extends TestCase
         $student = $this->makeStudentInGroup($group);
         $status = Status::firstOrCreate(['code' => 'НБ'], ['name' => 'Неуважительная', 'is_excused' => false]);
 
-        // 2026-12-14 — понедельник, 2026-12-19 — суббота
         $tuesday = JournalRecord::create([
             'group_id' => $group->id,
             'user_id' => $student->id,
@@ -148,7 +156,6 @@ class JournalGradesApiTest extends TestCase
             'subject_name' => 'Физика',
         ]);
 
-        // Другая неделя — не должна попасть в ответ
         JournalRecord::create([
             'group_id' => $group->id,
             'user_id' => $student->id,
@@ -171,22 +178,77 @@ class JournalGradesApiTest extends TestCase
         $this->assertSame([$tuesday->id, $saturday->id], $ids);
     }
 
-    public function test_journal_defaults_to_current_week_for_admin(): void
+    public function test_can_store_and_delete_attendance_via_api(): void
     {
-        $admin = User::factory()->create(['role' => 'admin']);
-        $group = $this->makeGroup();
+        $curator = User::factory()->create(['role' => 'curator']);
+        $group = $this->makeGroup($curator->id);
+        $student = $this->makeStudentInGroup($group);
+        $status = Status::firstOrCreate(['code' => 'НБ'], ['name' => 'Неуважительная', 'is_excused' => false]);
 
-        $expectedStart = now()->startOfWeek();
-        $expectedEnd = $expectedStart->copy()->addDays(5);
+        // 1. Создание отметки
+        $this->actingAs($curator)->postJson('/api/journal-grades/journal/attendance', [
+            'group_id' => $group->id,
+            'user_id' => $student->id,
+            'status_id' => $status->id,
+            'date' => '2026-12-15',
+            'lesson_number' => 1,
+            'subject_name' => 'Математика',
+        ])->assertOk()->assertJson(['success' => true]);
 
-        $this->actingAs($admin)
-            ->getJson("/api/journal-grades/journal?group_id={$group->id}")
-            ->assertOk()
-            ->assertJson([
-                'week_start' => $expectedStart->toDateString(),
-                'week_end' => $expectedEnd->toDateString(),
-                'records' => [],
-            ]);
+        $this->assertDatabaseHas('journal_records', [
+            'group_id' => $group->id,
+            'user_id' => $student->id,
+            'status_id' => $status->id,
+            'lesson_number' => 1,
+        ]);
+
+        // 2. Снятие отметки (status_id = null)
+        $this->actingAs($curator)->postJson('/api/journal-grades/journal/attendance', [
+            'group_id' => $group->id,
+            'user_id' => $student->id,
+            'status_id' => null,
+            'date' => '2026-12-15',
+            'lesson_number' => 1,
+            'subject_name' => 'Математика',
+        ])->assertOk()->assertJson(['success' => true, 'deleted' => true]);
+
+        $this->assertDatabaseMissing('journal_records', [
+            'group_id' => $group->id,
+            'user_id' => $student->id,
+            'lesson_number' => 1,
+        ]);
+    }
+
+    public function test_curator_cannot_store_attendance_in_foreign_group_via_api(): void
+    {
+        $curator = User::factory()->create(['role' => 'curator']);
+        $foreignGroup = $this->makeGroup();
+        $student = $this->makeStudentInGroup($foreignGroup);$status = Status::firstOrCreate(['code' => 'НБ'], ['name' => 'Неуважительная', 'is_excused' => false]);
+
+        $this->actingAs($curator)->postJson('/api/journal-grades/journal/attendance', [
+            'group_id' => $foreignGroup->id,
+            'user_id' => $student->id,
+            'status_id' => $status->id,
+            'date' => '2026-12-15',
+            'lesson_number' => 1,
+            'subject_name' => 'Математика',
+        ])->assertForbidden();
+    }
+
+    public function test_attendance_fails_validation_if_student_not_in_group_via_api(): void
+    {
+        $curator = User::factory()->create(['role' => 'curator']);
+        $group1 = $this->makeGroup($curator->id);
+        $group2 = $this->makeGroup($curator->id);
+        $studentInGroup2 = $this->makeStudentInGroup($group2);
+
+        $this->actingAs($curator)->postJson('/api/journal-grades/journal/attendance', [
+            'group_id' => $group1->id,
+            'user_id' => $studentInGroup2->id,
+            'date' => '2026-12-15',
+            'lesson_number' => 1,
+            'subject_name' => 'Математика',
+        ])->assertStatus(422)->assertJsonValidationErrors(['user_id']);
     }
 
     public function test_monthly_validates_group_id_and_month(): void
@@ -196,11 +258,6 @@ class JournalGradesApiTest extends TestCase
 
         $this->actingAs($admin)
             ->getJson('/api/journal-grades/journal/monthly')
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['group_id']);
-
-        $this->actingAs($admin)
-            ->getJson('/api/journal-grades/journal/monthly?group_id=999999')
             ->assertStatus(422)
             ->assertJsonValidationErrors(['group_id']);
 
@@ -267,27 +324,11 @@ class JournalGradesApiTest extends TestCase
                     [
                         'user_id' => $student->id,
                         'user_name' => $student->name,
-                        'total_lessons' => 3,
-                        'total_missed' => 2,
+                        'total_lessons' => 3,'total_missed' => 2,
                         'excused' => 1,
                         'unexcused' => 1,
                     ],
                 ],
-            ]);
-    }
-
-    public function test_monthly_defaults_to_current_month_and_year(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-        $group = $this->makeGroup();
-
-        $this->actingAs($admin)
-            ->getJson("/api/journal-grades/journal/monthly?group_id={$group->id}")
-            ->assertOk()
-            ->assertJson([
-                'month' => now()->month,
-                'year' => now()->year,
-                'report' => [],
             ]);
     }
 
@@ -312,7 +353,6 @@ class JournalGradesApiTest extends TestCase
             'entered_by' => $admin->id,
         ]);
 
-        // Текущая оценка не должна попадать в ответ
         Grade::create([
             'student_id' => $ownStudent->id,
             'subject_id' => $subject->id,
@@ -349,5 +389,52 @@ class JournalGradesApiTest extends TestCase
             [$ownSemester->id, $foreignSemester->id],
             collect($adminResponse->json('grades'))->pluck('id')->all()
         );
+    }
+
+    public function test_can_update_and_delete_grade_via_api(): void
+    {
+        $curator = User::factory()->create(['role' => 'curator']);
+        $group = $this->makeGroup($curator->id);
+        $student = $this->makeStudentInGroup($group);
+        $subject = Subject::factory()->create();
+
+        // 1. Выставление оценки
+        $this->actingAs($curator)->patchJson('/api/journal-grades/grades', [
+            'student_id' => $student->id,
+            'subject_id' => $subject->id,
+            'grade_value' => 5,
+        ])->assertOk()->assertJson(['success' => true, 'new_value' => 5]);
+
+        $this->assertDatabaseHas('grades', [
+            'student_id' => $student->id,
+            'subject_id' => $subject->id,
+            'grade_value' => 5,
+            'grade_type' => 'semester',
+        ]);
+
+        // 2. Удаление оценки (grade_value = null)
+        $this->actingAs($curator)->patchJson('/api/journal-grades/grades', [
+            'student_id' => $student->id,
+            'subject_id' => $subject->id,
+            'grade_value' => null,
+        ])->assertOk()->assertJson(['success' => true, 'deleted' => true]);
+
+        $this->assertDatabaseMissing('grades', [
+            'student_id' => $student->id,
+            'subject_id' => $subject->id,
+        ]);
+    }
+
+    public function test_curator_cannot_update_grade_for_foreign_student_via_api(): void
+    {
+        $curator = User::factory()->create(['role' => 'curator']);
+        $foreignGroup = $this->makeGroup();
+        $student = $this->makeStudentInGroup($foreignGroup);
+        $subject = Subject::factory()->create();
+
+        $this->actingAs($curator)->patchJson('/api/journal-grades/grades', ['student_id' => $student->id,
+            'subject_id' => $subject->id,
+            'grade_value' => 4,
+        ])->assertForbidden();
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\JournalGradesAndAttendance\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\JournalGradesAndAttendance\JournalRecordRequest;
 use App\Models\Journal\JournalRecord;
 use App\Models\StudentProfile;
 use App\Models\User;
@@ -20,7 +21,7 @@ use OpenApi\Attributes as OA;
  */
 #[OA\Tag(
     name: 'Оценки и посещаемость',
-    description: 'JSON-методы модуля «Оценки и посещаемость»: посещаемость за неделю, сводка за месяц и семестровые оценки (только curator и admin)'
+    description: 'JSON-методы модуля «Оценки и посещаемость»: посещаемость за неделю, сводка за месяц, выставление отметок и семестровые оценки'
 )]
 class JournalApiController extends Controller
 {
@@ -75,8 +76,7 @@ class JournalApiController extends Controller
                                     new OA\Property(property: 'lesson_number', type: 'integer', example: 1),
                                     new OA\Property(property: 'subject_name', type: 'string', example: 'Математика'),
                                     new OA\Property(property: 'status_id', type: 'integer', example: 2),
-                                    new OA\Property(property: 'status_code', type: 'string', nullable: true, example: 'НБ'),
-                                    new OA\Property(property: 'status_name', type: 'string', nullable: true, example: 'Неуважительная'),
+                                    new OA\Property(property: 'status_code', type: 'string', nullable: true, example: 'НБ'),new OA\Property(property: 'status_name', type: 'string', nullable: true, example: 'Неуважительная'),
                                     new OA\Property(property: 'is_excused', type: 'boolean', nullable: true, example: false),
                                 ]
                             )
@@ -84,44 +84,9 @@ class JournalApiController extends Controller
                     ]
                 )
             ),
-            new OA\Response(
-                response: 401,
-                description: 'Не выполнен вход',
-                content: new OA\JsonContent(
-                    type: 'object',
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.'),
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 403,
-                description: 'Нет прав доступа к модулю или к выбранной группе',
-                content: new OA\JsonContent(
-                    type: 'object',
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'У вас нет доступа к выбранной группе.'),
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 422,
-                description: 'Ошибка валидации параметров (например, не передан или не существует group_id)',
-                content: new OA\JsonContent(
-                    type: 'object',
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'The group id field is required.'),
-                        new OA\Property(
-                            property: 'errors',
-                            type: 'object',
-                            additionalProperties: new OA\AdditionalProperties(
-                                type: 'array',
-                                items: new OA\Items(type: 'string')
-                            )
-                        ),
-                    ]
-                )
-            ),
+            new OA\Response(response: 401, description: 'Не выполнен вход'),
+            new OA\Response(response: 403, description: 'Нет доступа к группе'),
+            new OA\Response(response: 422, description: 'Ошибка валидации параметров'),
         ]
     )]
     public function index(Request $request): JsonResponse
@@ -168,6 +133,96 @@ class JournalApiController extends Controller
         ]);
     }
 
+    #[OA\Post(
+        path: '/journal-grades/journal/attendance',
+        operationId: 'journalGradesApiJournalStoreAttendance',
+        summary: 'Поставить, изменить или снять отметку посещаемости',
+        description: 'Полный адрес: POST /api/journal-grades/journal/attendance. Выставляет или обновляет статус посещаемости курсанта. Если status_id = null или не передан — отметка удаляется (курсант присутствует). Доступно куратору своей группы и администратору.',
+        tags: ['Оценки и посещаемость'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['group_id', 'user_id', 'date', 'lesson_number', 'subject_name'],
+                properties: [
+                    new OA\Property(property: 'group_id', type: 'integer', example: 1, description: 'ID учебной группы'),
+                    new OA\Property(property: 'user_id', type: 'integer', example: 7, description: 'ID курсанта (должен состоять в этой группе)'),
+                    new OA\Property(property: 'date', type: 'string', format: 'date', example: '2026-12-15', description: 'Дата занятия (ГГГГ-ММ-ДД)'),
+                    new OA\Property(property: 'lesson_number', type: 'integer', minimum: 1, maximum: 6, example: 1, description: 'Номер пары (1..6)'),
+                    new OA\Property(property: 'subject_name', type: 'string', example: 'Математика', description: 'Название дисциплины'),
+                    new OA\Property(property: 'status_id', type: 'integer', nullable: true, example: 2, description: 'ID статуса отсутствия. Передайте null для снятия отметки.'),new OA\Property(property: 'document_id', type: 'integer', nullable: true, example: null, description: 'ID подтверждающего документа (опционально)'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Отметка сохранена или удалена',
+                content: new OA\JsonContent(
+                    type: 'object',
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'deleted', type: 'boolean', example: true, nullable: true),
+                    ]
+                )
+            ),
+            new OA\Response(response: 401, description: 'Не выполнен вход'),
+            new OA\Response(response: 403, description: 'Нет прав на редактирование группы'),
+            new OA\Response(response: 422, description: 'Ошибка валидации (например, курсант не в группе)'),
+        ]
+    )]
+    public function store(JournalRecordRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $actor = $request->user();
+        $groupId = (int) $data['group_id'];
+        $cadetId = (int) $data['user_id'];
+        $lessonNumber = (int) $data['lesson_number'];
+        $statusId = isset($data['status_id']) ? (int) $data['status_id'] : null;
+
+        abort_unless(
+            $this->accessService->canEditGroup($actor, $groupId),
+            403,
+            'У вас нет прав на редактирование журнала этой группы.'
+        );
+
+        $this->journalService->assertDayEditable(
+            actor: $actor,
+            groupId: $groupId,
+            date: $data['date'],
+        );
+
+        $documentId = null;
+        if (array_key_exists('document_id', $data)) {
+            $documentId = $data['document_id'] !== null ? (int) $data['document_id'] : null;
+        } elseif ($statusId !== null) {
+            $existingDocumentId = JournalRecord::query()
+                ->where('user_id', $cadetId)
+                ->whereDate('date', $data['date'])
+                ->where('lesson_number', $lessonNumber)
+                ->value('document_id');
+
+            $documentId = $existingDocumentId !== null ? (int) $existingDocumentId : null;
+        }
+
+        $this->journalService->setAttendance(
+            actor: $actor,
+            cadetId: $cadetId,
+            groupId: $groupId,
+            date: $data['date'],
+            lessonNumber: $lessonNumber,
+            subjectName: $data['subject_name'],
+            statusId: $statusId,
+            documentId: $documentId,
+        );
+
+        $response = ['success' => true];
+        if ($statusId === null) {
+            $response['deleted'] = true;
+        }
+
+        return response()->json($response);
+    }
+
     #[OA\Get(
         path: '/journal-grades/journal/monthly',
         operationId: 'journalGradesApiJournalMonthly',
@@ -190,8 +245,7 @@ class JournalApiController extends Controller
                 schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 12, example: 12)
             ),
             new OA\Parameter(
-                name: 'year',
-                in: 'query',
+                name: 'year',in: 'query',
                 required: false,
                 description: 'Год (2000–2100). Если не передан — текущий год.',
                 schema: new OA\Schema(type: 'integer', minimum: 2000, maximum: 2100, example: 2026)
@@ -224,44 +278,9 @@ class JournalApiController extends Controller
                     ]
                 )
             ),
-            new OA\Response(
-                response: 401,
-                description: 'Не выполнен вход',
-                content: new OA\JsonContent(
-                    type: 'object',
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.'),
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 403,
-                description: 'Нет прав доступа к модулю или к выбранной группе',
-                content: new OA\JsonContent(
-                    type: 'object',
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'У вас нет доступа к выбранной группе.'),
-                    ]
-                )
-            ),
-            new OA\Response(
-                response: 422,
-                description: 'Ошибка валидации параметров',
-                content: new OA\JsonContent(
-                    type: 'object',
-                    properties: [
-                        new OA\Property(property: 'message', type: 'string', example: 'The group id field is required.'),
-                        new OA\Property(
-                            property: 'errors',
-                            type: 'object',
-                            additionalProperties: new OA\AdditionalProperties(
-                                type: 'array',
-                                items: new OA\Items(type: 'string')
-                            )
-                        ),
-                    ]
-                )
-            ),
+            new OA\Response(response: 401, description: 'Не выполнен вход'),
+            new OA\Response(response: 403, description: 'Нет прав доступа к группе'),
+            new OA\Response(response: 422, description: 'Ошибка валидации параметров'),
         ]
     )]
     public function monthly(Request $request): JsonResponse
@@ -317,8 +336,7 @@ class JournalApiController extends Controller
             $report[] = [
                 'user_id' => (int) $cadet->id,
                 'user_name' => $cadet->name,
-                'total_lessons' => $records->count(),
-                'total_missed' => $excused + $unexcused,
+                'total_lessons' => $records->count(),'total_missed' => $excused + $unexcused,
                 'excused' => $excused,
                 'unexcused' => $unexcused,
             ];
