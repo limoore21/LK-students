@@ -9,6 +9,7 @@ use App\Models\Journal\Status;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +19,9 @@ class JournalService
 {
     /** Количество пар в день по умолчанию, если расписание не заполнено */
     public const DEFAULT_LESSONS = 6;
+
+    /** Коды статусов, по которым считается сводка за период */
+    public const SUMMARY_CODES = ['Н', 'Б', 'Р', 'П'];
 
     /**
      * Поставить, изменить или снять отметку отсутствия за конкретную пару.
@@ -204,5 +208,76 @@ class JournalService
         }
 
         return now()->startOfWeek();
+    }
+
+    /**
+     * Первый день месяца из параметра ?month= (ГГГГ-ММ).
+     * Если месяц не передан или неверный — берётся текущий месяц.
+     */
+    public function monthStartFromRequest(Request $request): Carbon
+    {
+        $value = $request->query('month');
+
+        if (is_string($value) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $value) === 1) {
+            return Carbon::createFromFormat('Y-m', $value)->startOfMonth();
+        }
+
+        return now()->startOfMonth();
+    }
+
+    /**
+     * Итоги по группе за период: по каждому курсанту, по дням, за весь период
+     * и по кодам статусов. Считает и страница журнала, и ответ на сохранение
+     * отметки без перезагрузки, поэтому итоги всегда сходятся.
+     *
+     * @param  Collection<int, JournalRecord>  $records  отметки группы за период со связью status
+     * @param  Collection<int, User>  $cadets  курсанты группы
+     * @param  Collection<int, Carbon>  $days  дни периода
+     * @return array{
+     *     cadetTotals: array<int, array{total: int, excused: int, unexcused: int}>,
+     *     dailySummary: array<string, array{total: int, excused: int, unexcused: int}>,
+     *     weekTotals: array{total: int, excused: int, unexcused: int},
+     *     weeklySummary: array<string, int>
+     * }
+     */
+    public function summarize(Collection $records, Collection $cadets, Collection $days): array
+    {
+        $totals = static fn (Collection $items): array => [
+            'total' => $items->count(),
+            'excused' => $items->filter(fn (JournalRecord $r) => $r->status?->is_excused === true)->count(),
+            'unexcused' => $items->filter(fn (JournalRecord $r) => $r->status?->is_excused === false)->count(),
+        ];
+
+        $cadetTotals = [];
+
+        foreach ($cadets as $cadet) {
+            $cadetTotals[$cadet->id] = $totals($records->where('user_id', $cadet->id));
+        }
+
+        $dailySummary = [];
+
+        foreach ($days as $day) {
+            $date = $day->toDateString();
+            $dailySummary[$date] = $totals(
+                $records->filter(fn (JournalRecord $r) => $r->date->toDateString() === $date)
+            );
+        }
+
+        $weekTotals = $totals($records);
+
+        $weeklySummary = [];
+
+        foreach (self::SUMMARY_CODES as $code) {
+            $weeklySummary[$code] = $records->filter(fn (JournalRecord $r) => $r->status?->code === $code)->count();
+        }
+
+        $weeklySummary['excused'] = $weekTotals['excused'];
+
+        return [
+            'cadetTotals' => $cadetTotals,
+            'dailySummary' => $dailySummary,
+            'weekTotals' => $weekTotals,
+            'weeklySummary' => $weeklySummary,
+        ];
     }
 }

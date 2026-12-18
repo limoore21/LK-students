@@ -77,6 +77,8 @@ class RemarkController extends Controller
 
         return view('journal.remarks', [
             'groups' => $groups,
+            // Старшина не выбирает группу: в форме нет списка групп
+            'canChooseGroup' => $user->role !== 'sergeant',
             'cadets' => $cadets,
             'cadetsByGroup' => $cadetsByGroup,
             'remarks' => $remarks,
@@ -94,10 +96,20 @@ class RemarkController extends Controller
     public function store(StoreRemarkRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $groupId = $request->remarkGroupId();
 
-        Gate::authorize('manageRemarks', Group::findOrFail((int) $data['group_id']));
+        // Старшина не выбирает группу: чужая группа в запросе — попытка выбрать
+        abort_if(
+            $request->actorIsSergeant()
+                && $request->filled('group_id')
+                && (int) $request->input('group_id') !== $groupId,
+            403
+        );
 
-        $this->remarkService->create($request->user(), $data);
+        $group = Group::findOrFail($groupId);
+        Gate::authorize('manageRemarks', $group);
+
+        $this->remarkService->create($request->user(), (int) $group->id, $data);
 
         return back()->with('status', 'Замечание добавлено.');
     }

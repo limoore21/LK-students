@@ -11,7 +11,7 @@ class StoreExamScheduleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
+        return in_array(auth()->user()?->role, ['admin', 'dispatcher', 'teacher'], true);
     }
 
     protected function prepareForValidation(): void
@@ -24,10 +24,8 @@ class StoreExamScheduleRequest extends FormRequest
 
         if (auth()->check() && auth()->user()->role === 'teacher') {
             $teacher = Teacher::where('user_id', auth()->id())->first();
-
-            $merge['type']            = 'diff_cert';
-            $merge['is_consultation'] = false;
-
+            $merge['type']            = 'exam';
+            $merge['is_consultation'] = true;
             if ($teacher) {
                 $merge['teacher_id'] = $teacher->id;
             }
@@ -41,9 +39,7 @@ class StoreExamScheduleRequest extends FormRequest
         if (!$value) {
             return null;
         }
-
         $value = str_replace('T', ' ', trim((string) $value));
-
         try {
             return \Carbon\Carbon::parse($value)->format('Y-m-d H:i');
         } catch (\Throwable) {
@@ -60,8 +56,8 @@ class StoreExamScheduleRequest extends FormRequest
                 'required',
                 Rule::in(array_keys(ExamSchedule::TYPE_LABELS)),
                 function ($attribute, $value, $fail) use ($role) {
-                    if ($role === 'teacher' && $value !== 'diff_cert') {
-                        $fail('Преподаватель может добавлять только дифференцированный зачёт.');
+                    if ($role === 'teacher' && $value !== 'exam') {
+                        $fail('Преподаватель может добавлять только консультацию.');
                     }
                 },
             ],
@@ -72,17 +68,61 @@ class StoreExamScheduleRequest extends FormRequest
             'group_id'        => ['required', 'exists:study_groups,id'],
             'teacher_id'      => ['required', 'exists:teachers,id'],
             'room_id'         => ['required', 'exists:rooms,id'],
-            'semester'        => ['required', 'integer', 'between:1,12'],
-            'is_consultation' => [
-                'sometimes',
-                'boolean',
-                function ($attribute, $value, $fail) use ($role) {
-                    if ($role === 'teacher' && (bool) $value === true) {
-                        $fail('Преподаватель не может создавать консультацию.');
-                    }
-                },
-            ],
+            'semester'        => ['required', 'integer', 'between:1,10'],
+            'is_consultation' => ['sometimes', 'boolean'],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $role = auth()->user()?->role;
+
+            // Преподаватель — только в своей группе (если у него уже есть группы)
+            if ($role === 'teacher') {
+                $teacher = Teacher::where('user_id', auth()->id())->first();
+                if ($teacher) {
+                    $teacherGroupIds = ExamSchedule::where('teacher_id', $teacher->id)
+                        ->pluck('group_id')
+                        ->unique()
+                        ->map(fn ($id) => (int) $id)
+                        ->all();
+
+                    if (!empty($teacherGroupIds)
+                        && !in_array((int) $this->input('group_id'), $teacherGroupIds, true)
+                    ) {
+                        $validator->errors()->add(
+                            'group_id',
+                            'Преподаватель может добавлять консультацию только в своей группе.'
+                        );
+                    }
+                }
+            }
+
+            $roomId   = $this->input('room_id');
+            $startsAt = $this->input('starts_at');
+            $endsAt   = $this->input('ends_at');
+
+            if (!$roomId || !$startsAt || !$endsAt) {
+                return;
+            }
+
+            $conflict = ExamSchedule::where('room_id', $roomId)
+                ->where('starts_at', '<', $endsAt)
+                ->where('ends_at', '>', $startsAt)
+                ->exists();
+
+            if ($conflict) {
+                $validator->errors()->add(
+                    'room_id',
+                    'В выбранной аудитории уже есть запись на это время.'
+                );
+            }
+        });
     }
 
     public function attributes(): array

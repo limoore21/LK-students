@@ -13,8 +13,11 @@
     <div class="py-6">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             @php
-                // Курсанты для формы: берём группу из прошлой отправки, иначе из фильтра
-                $formGroupId = (int) old('group_id', $selectedGroupId);
+                // Курсанты для формы. Старшина группу не выбирает — берём его группу;
+                // остальные — группу из прошлой отправки, иначе из фильтра
+                $formGroupId = $canChooseGroup
+                    ? (int) old('group_id', $selectedGroupId)
+                    : (int) ($groups->first()?->id ?? 0);
                 $formCadets = $cadetsByGroup[$formGroupId] ?? [];
             @endphp
 
@@ -40,7 +43,7 @@
                 <form method="GET" action="{{ route('journal.remarks.index') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Группа</label>
-                        <select name="group_id" data-cadets-target="filter-user-id" class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        <select name="group_id" data-cadets-target="filter-user-id" class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                             <option value="">Все группы</option>
                             @foreach ($groups as $group)
                                 <option value="{{ $group->id }}" @selected($selectedGroupId === $group->id)>
@@ -51,7 +54,7 @@
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Курсант</label>
-                        <select name="user_id" id="filter-user-id" data-placeholder="Все курсанты" class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        <select name="user_id" id="filter-user-id" data-placeholder="Все курсанты" class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                             <option value="">Все курсанты</option>
                             @foreach ($cadets as $cadet)
                                 <option value="{{ $cadet->id }}" @selected($selectedUserId === $cadet->id)>
@@ -79,20 +82,28 @@
                 @else
                     <form method="POST" action="{{ route('journal.remarks.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         @csrf
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700">Группа</label>
-                            <select name="group_id" data-cadets-target="form-user-id" required class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
-                                <option value="">Выберите группу</option>
-                                @foreach ($groups as $group)
-                                    <option value="{{ $group->id }}" @selected(old('group_id', $selectedGroupId) == $group->id)>
-                                        {{ $group->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
+                        @if ($canChooseGroup)
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700">Группа</label>
+                                <select name="group_id" data-cadets-target="form-user-id" required class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                                    <option value="">Выберите группу</option>
+                                    @foreach ($groups as $group)
+                                        <option value="{{ $group->id }}" @selected(old('group_id', $selectedGroupId) == $group->id)>
+                                            {{ $group->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @else
+                            <div>
+                                <span class="block text-sm font-medium text-slate-700">Группа</span>
+                                <p class="mt-1 text-sm text-slate-900" data-remark-group>{{ $groups->first()?->name }}</p>
+                                <p class="mt-1 text-xs text-slate-500">Замечание относится к вашей группе — выбирать её не нужно.</p>
+                            </div>
+                        @endif
                         <div>
                             <label class="block text-sm font-medium text-slate-700">Курсант (необязательно)</label>
-                            <select name="user_id" id="form-user-id" data-placeholder="Вся группа" class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                            <select name="user_id" id="form-user-id" data-placeholder="Вся группа" class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                                 <option value="">Вся группа</option>
                                 @foreach ($formCadets as $cadet)
                                     <option value="{{ $cadet['id'] }}" @selected((string) old('user_id') === (string) $cadet['id'])>
@@ -100,15 +111,17 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <p class="mt-1 text-xs text-slate-500">Выберите группу — и появится список её курсантов.</p>
+                            @if ($canChooseGroup)
+                                <p class="mt-1 text-xs text-slate-500">Выберите группу — и появится список её курсантов.</p>
+                            @endif
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-slate-700">Дата</label>
-                            <input type="date" name="date" value="{{ old('date', now()->toDateString()) }}" required class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                            <input type="date" name="date" value="{{ old('date', now()->toDateString()) }}" required class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-sm font-medium text-slate-700">Текст замечания</label>
-                            <textarea name="text" rows="3" required class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">{{ old('text') }}</textarea>
+                            <textarea name="text" rows="3" required class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">{{ old('text') }}</textarea>
                         </div>
                         <div class="sm:col-span-2">
                             <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-sm rounded-md hover:bg-black">
