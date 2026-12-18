@@ -51,8 +51,8 @@ jobs:
           DB_CONNECTION: sqlite
           DB_DATABASE: ":memory:"
         run: |
-          ./vendor/bin/phpunit --display-warnings --display-deprecations --display-incomplete
-          php artisan test --parallel
+          # ./vendor/bin/phpunit --display-warnings --display-deprecations --display-incomplete
+          php artisan test --parallel --display-warnings --display-deprecations --display-incomplete
 
       
     
