@@ -43,7 +43,7 @@
                 <form method="GET" action="{{ route('journal.remarks.index') }}" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Группа</label>
-                        <select name="group_id" data-cadets-target="filter-user-id" class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        <select name="group_id" data-cadets-target="filter-user-id" class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                             <option value="">Все группы</option>
                             @foreach ($groups as $group)
                                 <option value="{{ $group->id }}" @selected($selectedGroupId === $group->id)>
@@ -54,7 +54,7 @@
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Курсант</label>
-                        <select name="user_id" id="filter-user-id" data-placeholder="Все курсанты" class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        <select name="user_id" id="filter-user-id" data-placeholder="Все курсанты" class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                             <option value="">Все курсанты</option>
                             @foreach ($cadets as $cadet)
                                 <option value="{{ $cadet->id }}" @selected($selectedUserId === $cadet->id)>
@@ -85,7 +85,7 @@
                         @if ($canChooseGroup)
                             <div>
                                 <label class="block text-sm font-medium text-slate-700">Группа</label>
-                                <select name="group_id" data-cadets-target="form-user-id" required class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                                <select name="group_id" data-cadets-target="form-user-id" required class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                                     <option value="">Выберите группу</option>
                                     @foreach ($groups as $group)
                                         <option value="{{ $group->id }}" @selected(old('group_id', $selectedGroupId) == $group->id)>
@@ -103,7 +103,7 @@
                         @endif
                         <div>
                             <label class="block text-sm font-medium text-slate-700">Курсант (необязательно)</label>
-                            <select name="user_id" id="form-user-id" data-placeholder="Вся группа" class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                            <select name="user_id" id="form-user-id" data-placeholder="Вся группа" class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                                 <option value="">Вся группа</option>
                                 @foreach ($formCadets as $cadet)
                                     <option value="{{ $cadet['id'] }}" @selected((string) old('user_id') === (string) $cadet['id'])>
@@ -117,11 +117,11 @@
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-slate-700">Дата</label>
-                            <input type="date" name="date" value="{{ old('date', now()->toDateString()) }}" required class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                            <input type="date" name="date" value="{{ old('date', now()->toDateString()) }}" required class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-sm font-medium text-slate-700">Текст замечания</label>
-                            <textarea name="text" rows="3" required class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">{{ old('text') }}</textarea>
+                            <textarea name="text" rows="3" required class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">{{ old('text') }}</textarea>
                         </div>
                         <div class="sm:col-span-2">
                             <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-sm rounded-md hover:bg-black">
