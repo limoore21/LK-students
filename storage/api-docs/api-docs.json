@@ -756,206 +756,6 @@
                 }
             }
         },
-        "/confirm-password": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Форма подтверждения пароля",
-                "description": "Show the confirm password view.",
-                "operationId": "cb7fda87fdc05e9ad0ee3b000f4febaa",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            },
-            "post": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Подтверждение текущего пароля",
-                "description": "Confirm the user's password.",
-                "operationId": "dc62efc6d3a9c874a5c5c974e0b69df4",
-                "responses": {
-                    "302": {
-                        "description": "Подтверждено"
-                    }
-                }
-            }
-        },
-        "/email/verification-notification": {
-            "post": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Повторная отправка письма для подтверждения email",
-                "description": "Send a new email verification notification.",
-                "operationId": "7c01a354a5960445207bc5d2f17d547e",
-                "responses": {
-                    "302": {
-                        "description": "Письмо отправлено"
-                    }
-                }
-            }
-        },
-        "/verify-email": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Уведомление о необходимости подтвердить email",
-                "description": "Display the email verification prompt.",
-                "operationId": "2b8625c52fabf6e7e433cf5a558e1cf2",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
-        "/reset-password/{token}": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Форма установки нового пароля",
-                "description": "Display the password reset view.",
-                "operationId": "139cbd7a33506f23db79a42dd3a1b825",
-                "parameters": [
-                    {
-                        "name": "token",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
-        "/reset-password": {
-            "post": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Сохранение нового пароля",
-                "description": "Handle an incoming new password request.",
-                "operationId": "24b1c68468bf984b8806908f211f3827",
-                "responses": {
-                    "302": {
-                        "description": "Пароль обновлён"
-                    }
-                }
-            }
-        },
-        "/password": {
-            "put": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Смена пароля в профиле",
-                "description": "Update the user's password.",
-                "operationId": "88ac00024cf86da3e4fc35d036a874d5",
-                "responses": {
-                    "302": {
-                        "description": "Пароль изменён"
-                    }
-                }
-            }
-        },
-        "/forgot-password": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Форма запроса ссылки для сброса пароля",
-                "description": "Display the password reset link request view.",
-                "operationId": "488381143077833cec81be2e4235c339",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            },
-            "post": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Отправка ссылки для сброса пароля на email",
-                "description": "Handle an incoming password reset link request.",
-                "operationId": "888e4aa5b202b170b9fe831da90048c6",
-                "responses": {
-                    "302": {
-                        "description": "Ссылка отправлена"
-                    }
-                }
-            }
-        },
-        "/register": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Форма регистрации нового пользователя",
-                "operationId": "711394cf638654593b284d884e4c5be4",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            },
-            "post": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Регистрация нового пользователя",
-                "operationId": "573de1fed352c1205a32c4d1b9877375",
-                "responses": {
-                    "302": {
-                        "description": "Успешная регистрация"
-                    }
-                }
-            }
-        },
-        "/verify-email/{id}/{hash}": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Подтверждение email по ссылке из письма",
-                "description": "Mark the authenticated user's email address as verified.",
-                "operationId": "9259c8d59d0ff37e9eb7677b82731d49",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "hash",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "302": {
-                        "description": "Email подтверждён"
-                    }
-                }
-            }
-        },
         "/bells/templates": {
             "get": {
                 "tags": [
@@ -1199,14 +999,6 @@
                 "operationId": "e072463d106348657ab2a2a0b2595e1a",
                 "parameters": [
                     {
-                        "name": "is_consultation",
-                        "in": "query",
-                        "schema": {
-                            "type": "boolean",
-                            "default": false
-                        }
-                    },
-                    {
                         "name": "type",
                         "in": "query",
                         "schema": {
@@ -1215,6 +1007,13 @@
                                 "exam",
                                 "diff_cert"
                             ]
+                        }
+                    },
+                    {
+                        "name": "is_consultation",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
                         }
                     },
                     {
@@ -1261,7 +1060,9 @@
                         "name": "semester",
                         "in": "query",
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10
                         }
                     },
                     {
@@ -1280,7 +1081,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             },
@@ -1303,7 +1104,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             }
@@ -1322,7 +1123,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             }
@@ -1354,7 +1155,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             },
@@ -1384,7 +1185,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             },
@@ -1411,7 +1212,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             },
@@ -1441,7 +1242,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             }
@@ -2876,30 +2677,6 @@
                         "description": "OK"
                     }
                 }
-            },
-            "patch": {
-                "tags": [
-                    "Профиль"
-                ],
-                "summary": "Обновление данных профиля",
-                "operationId": "354f5b23296bed4036564563e7423f43",
-                "responses": {
-                    "302": {
-                        "description": "Редирект после сохранения"
-                    }
-                }
-            },
-            "delete": {
-                "tags": [
-                    "Профиль"
-                ],
-                "summary": "Удаление аккаунта",
-                "operationId": "1d6a5c6489e35a763aa97ebef12863ce",
-                "responses": {
-                    "302": {
-                        "description": "Редирект"
-                    }
-                }
             }
         },
         "/profile/avatar": {
@@ -2912,6 +2689,18 @@
                 "responses": {
                     "302": {
                         "description": "Аватар отправлен на модерацию"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Профиль"
+                ],
+                "summary": "Удаление аватарки",
+                "operationId": "df2fd7008896ea422cfc27a87e86b020",
+                "responses": {
+                    "302": {
+                        "description": "Аватар удалён"
                     }
                 }
             }
@@ -5887,10 +5676,10 @@
             }
         },
         "securitySchemes": {
-            "sanctum": {
-                "type": "http",
-                "scheme": "bearer",
-                "bearerFormat": "Token"
+            "session": {
+                "type": "apiKey",
+                "name": "laravel_session",
+                "in": "cookie"
             }
         }
     },
