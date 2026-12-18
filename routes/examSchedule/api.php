@@ -3,7 +3,7 @@
 use App\Http\Controllers\ExamSchedule\Api\ExamScheduleApiController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')
+Route::middleware(['web', 'auth'])
     ->prefix('schedules')
     ->name('api.schedules.')
     ->group(function () {
