@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Schedule\ScheduleLesson;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,4 +33,6 @@ class Teacher extends Model
     {
         return $this->hasMany(ScheduleLesson::class, 'teacher_id');
     }
+
+
 }

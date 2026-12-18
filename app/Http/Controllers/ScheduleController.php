@@ -15,7 +15,7 @@ use OpenApi\Attributes as OA;
 class ScheduleController extends Controller
 {
     #[OA\Get(
-        path: '/schedules/schedule',
+        path: '/examSchedule/schedule',
         summary: 'Расписание экзаменов',
         tags: ['Расписание и звонки'],
         responses: [new OA\Response(response: 200, description: 'OK')]
@@ -56,7 +56,7 @@ class ScheduleController extends Controller
         $currentTeacher = $this->resolveTeacher();
 
         return view('schedules.schedule', array_merge(
-            ['schedules' => $schedules],
+            ['examSchedule' => $schedules],
             $this->formData(),
             [
                 'consultationFilter' => in_array($consultationFilter, ['0', '1'], true) ? $consultationFilter : '0',
@@ -99,7 +99,7 @@ class ScheduleController extends Controller
         Schedule::create($data);
 
         return redirect()
-            ->route('schedules.index')
+            ->route('examSchedule.index')
             ->with('success', $role === 'teacher'
                 ? 'Дата дифференцированного зачёта успешно добавлена.'
                 : 'Запись в расписании экзаменов успешно добавлена.');
@@ -140,7 +140,7 @@ class ScheduleController extends Controller
         $schedule->update($data);
 
         return redirect()
-            ->route('schedules.index')
+            ->route('examSchedule.index')
             ->with('success', $role === 'teacher'
                 ? 'Дата дифференцированного зачёта обновлена.'
                 : 'Запись в расписании экзаменов обновлена.');
@@ -153,7 +153,7 @@ class ScheduleController extends Controller
         $schedule->delete();
 
         return redirect()
-            ->route('schedules.index')
+            ->route('examSchedule.index')
             ->with('success', 'Запись из расписания экзаменов удалена.');
     }
 

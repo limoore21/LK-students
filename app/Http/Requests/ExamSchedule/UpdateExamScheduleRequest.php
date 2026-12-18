@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\ExamSchedule;
 
-use App\Models\Schedule;
+use App\Models\ExamSchedule\ExamSchedule;
 use App\Models\Teacher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -22,9 +22,7 @@ class UpdateExamScheduleRequest extends FormRequest
             'is_consultation' => $this->boolean('is_consultation'),
         ];
 
-        $role = auth()->user()?->role;
-
-        if ($role === 'teacher') {
+        if (auth()->check() && auth()->user()->role === 'teacher') {
             $teacher = Teacher::where('user_id', auth()->id())->first();
 
             $merge['type']            = 'diff_cert';
@@ -48,7 +46,7 @@ class UpdateExamScheduleRequest extends FormRequest
 
         try {
             return \Carbon\Carbon::parse($value)->format('Y-m-d H:i');
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             return $value;
         }
     }
@@ -60,7 +58,7 @@ class UpdateExamScheduleRequest extends FormRequest
         return [
             'type' => [
                 'required',
-                Rule::in(array_keys(Schedule::TYPE_LABELS)),
+                Rule::in(array_keys(ExamSchedule::TYPE_LABELS)),
                 function ($attribute, $value, $fail) use ($role) {
                     if ($role === 'teacher' && $value !== 'diff_cert') {
                         $fail('Преподаватель может работать только с дифференцированным зачётом.');
@@ -69,7 +67,7 @@ class UpdateExamScheduleRequest extends FormRequest
             ],
             'starts_at'       => ['required', 'date_format:Y-m-d H:i'],
             'ends_at'         => ['required', 'date_format:Y-m-d H:i', 'after:starts_at'],
-            'format_type'     => ['required', Rule::in(array_keys(Schedule::FORMAT_LABELS))],
+            'format_type'     => ['required', Rule::in(array_keys(ExamSchedule::FORMAT_LABELS))],
             'subject_id'      => ['required', 'exists:subjects,id'],
             'group_id'        => ['required', 'exists:study_groups,id'],
             'teacher_id'      => ['required', 'exists:teachers,id'],

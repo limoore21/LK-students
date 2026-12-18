@@ -4,14 +4,19 @@ namespace Tests\Feature;
 
 use App\Models\Group;
 use App\Models\Room;
-use App\Models\ScheduleLesson;
+use App\Models\Schedule\ScheduleLesson;
 use App\Models\StudentProfile;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\Schedule\ScheduleService;
+use App\Services\Schedule\ScheduleWriteLockService;
+use Closure;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class StudyScheduleTest extends TestCase
@@ -84,6 +89,59 @@ class StudyScheduleTest extends TestCase
     private function csvFile(string $content): UploadedFile
     {
         return UploadedFile::fake()->createWithContent('raspisanie.csv', $content);
+    }
+
+    /**
+     * Вносит конкурентное изменение на границе блокировки, как если бы другой запрос
+     * завершился, пока текущий ожидал блокировку. SQLite блокирует запись всей БД,
+     * а тест работает с одним соединением, поэтому чередование задаётся детерминированно.
+     */
+    private function simulateScheduleLockWait(callable $onAcquire): void
+    {
+        $transactionLevel = DB::connection()->transactionLevel();
+        $callback = Closure::fromCallable($onAcquire);
+        $writeLock = new class($callback, $transactionLevel) extends ScheduleWriteLockService
+        {
+            public function __construct(
+                private readonly Closure $onAcquire,
+                private readonly int $initialTransactionLevel,
+            ) {
+            }
+
+            public function acquire(): void
+            {
+                parent::acquire();
+
+                if (DB::connection()->transactionLevel() <= $this->initialTransactionLevel) {
+                    throw new \LogicException('Schedule mutation did not open its transaction before locking.');
+                }
+
+                ($this->onAcquire)();
+            }
+        };
+
+        $this->app->instance(ScheduleWriteLockService::class, $writeLock);
+    }
+
+    public function test_schedule_group_directory_contains_only_groups_visible_to_user(): void
+    {
+        $visibleGroup = $this->makeGroup('ИС-31');
+        $this->makeGroup('ИС-32');
+        $cadet = $this->makeCadet($visibleGroup);
+
+        $groups = app(ScheduleService::class)->groupsVisibleTo($cadet);
+
+        $this->assertSame([$visibleGroup->id], $groups->modelKeys());
+    }
+
+    public function test_full_schedule_directory_is_restricted_to_managers(): void
+    {
+        $group = $this->makeGroup();
+        $cadet = $this->makeCadet($group);
+
+        $this->expectException(AuthorizationException::class);
+
+        app(ScheduleService::class)->directory($cadet);
     }
 
     public function test_cadet_sees_only_today_and_week_views(): void
@@ -264,6 +322,156 @@ class StudyScheduleTest extends TestCase
         ]);
     }
 
+    public function test_room_assignment_rejects_duplicate_room_slots_in_one_batch(): void
+    {
+        $firstGroup = $this->makeGroup('ИС-31');
+        $secondGroup = $this->makeGroup('ИС-32');
+        $office = User::factory()->create(['role' => 'study_office']);
+        $room = Room::create(['number' => '215']);
+        $subject = Subject::create(['name' => 'Базы данных']);
+        $date = now()->next('Monday')->toDateString();
+
+        $firstLesson = ScheduleLesson::create([
+            'group_id' => $firstGroup->id,
+            'date' => $date,
+            'pair_number' => 2,
+            'subject_id' => $subject->id,
+            'source' => 'manual',
+        ]);
+        $secondLesson = ScheduleLesson::create([
+            'group_id' => $secondGroup->id,
+            'date' => $date,
+            'pair_number' => 2,
+            'subject_id' => $subject->id,
+            'source' => 'manual',
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.rooms.assign'), [
+                'date' => $date,
+                'rooms' => [
+                    $firstLesson->id => $room->id,
+                    $secondLesson->id => $room->id,
+                ],
+            ])
+            ->assertSessionHasErrors('rooms');
+
+        $this->assertDatabaseHas('schedule_lessons', [
+            'id' => $firstLesson->id,
+            'room_id' => null,
+        ]);
+        $this->assertDatabaseHas('schedule_lessons', [
+            'id' => $secondLesson->id,
+            'room_id' => null,
+        ]);
+    }
+
+    public function test_room_assignment_rejects_duplicate_existing_slots_in_one_batch(): void
+    {
+        $firstGroup = $this->makeGroup('ИС-31');
+        $secondGroup = $this->makeGroup('ИС-32');
+        $office = User::factory()->create(['role' => 'study_office']);
+        $room = Room::create(['number' => '216']);
+        $subject = Subject::create(['name' => 'Базы данных']);
+        $date = now()->next('Monday')->toDateString();
+
+        $firstLesson = ScheduleLesson::create([
+            'group_id' => $firstGroup->id,
+            'date' => $date,
+            'pair_number' => 2,
+            'subject_id' => $subject->id,
+            'room_id' => $room->id,
+            'source' => 'manual',
+        ]);
+        $secondLesson = ScheduleLesson::create([
+            'group_id' => $secondGroup->id,
+            'date' => $date,
+            'pair_number' => 2,
+            'subject_id' => $subject->id,
+            'room_id' => $room->id,
+            'source' => 'manual',
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.rooms.assign'), [
+                'date' => $date,
+                'rooms' => [
+                    $firstLesson->id => $room->id,
+                    $secondLesson->id => $room->id,
+                ],
+            ])
+            ->assertSessionHasErrors('rooms');
+
+        $this->assertDatabaseHas('schedule_lessons', [
+            'id' => $firstLesson->id,
+            'room_id' => $room->id,
+        ]);
+        $this->assertDatabaseHas('schedule_lessons', [
+            'id' => $secondLesson->id,
+            'room_id' => $room->id,
+        ]);
+    }
+
+    public function test_room_batch_stays_atomic_when_conflict_appears_after_lock_wait(): void
+    {
+        $firstGroup = $this->makeGroup('ИС-31');
+        $secondGroup = $this->makeGroup('ИС-32');
+        $occupiedGroup = $this->makeGroup('ИС-33');
+        $office = User::factory()->create(['role' => 'study_office']);
+        $room = Room::create(['number' => '217']);
+        $subject = Subject::create(['name' => 'Базы данных']);
+        $date = now()->addWeek()->toDateString();
+
+        $firstLesson = ScheduleLesson::create([
+            'group_id' => $firstGroup->id,
+            'date' => $date,
+            'pair_number' => 1,
+            'subject_id' => $subject->id,
+            'source' => 'manual',
+        ]);
+        $secondLesson = ScheduleLesson::create([
+            'group_id' => $secondGroup->id,
+            'date' => $date,
+            'pair_number' => 2,
+            'subject_id' => $subject->id,
+            'source' => 'manual',
+        ]);
+
+        $this->simulateScheduleLockWait(function () use ($occupiedGroup, $room, $subject, $date): void {
+            ScheduleLesson::create([
+                'group_id' => $occupiedGroup->id,
+                'date' => $date,
+                'pair_number' => 2,
+                'subject_id' => $subject->id,
+                'room_id' => $room->id,
+                'source' => 'manual',
+            ]);
+        });
+
+        $exception = null;
+
+        try {
+            app(ScheduleService::class)->assignRooms($office, [
+                $firstLesson->id => $room->id,
+                $secondLesson->id => $room->id,
+            ]);
+        } catch (ValidationException $caught) {
+            $exception = $caught;
+        }
+
+        $this->assertNotNull($exception, 'Пакет должен повторно проверить занятость перед записью.');
+        $this->assertArrayHasKey('room_id', $exception->errors());
+        $this->assertDatabaseHas('schedule_lessons', [
+            'id' => $firstLesson->id,
+            'room_id' => null,
+        ]);
+        $this->assertDatabaseHas('schedule_lessons', [
+            'id' => $secondLesson->id,
+            'room_id' => null,
+        ]);
+        $this->assertDatabaseCount('schedule_change_logs', 0);
+    }
+
     public function test_cadet_sees_assigned_room_in_today_view(): void
     {
         $group = $this->makeGroup();
@@ -313,6 +521,115 @@ class StudyScheduleTest extends TestCase
             ->assertSessionHasErrors('pair_number');
 
         $this->assertDatabaseCount('schedule_lessons', 1);
+    }
+
+    public function test_manual_create_rechecks_teacher_availability_after_lock_wait(): void
+    {
+        $targetGroup = $this->makeGroup('ИС-31');
+        $occupiedGroup = $this->makeGroup('ИС-32');
+        $office = User::factory()->create(['role' => 'study_office']);
+        $teacher = Teacher::create(['full_name' => 'Преподаватель гонки']);
+        $subject = Subject::create(['name' => 'Предмет гонки']);
+        $date = now()->addWeek()->toDateString();
+
+        // Имитируем изменение, которое стало видимым, пока запрос ожидал общей блокировки.
+        $this->simulateScheduleLockWait(function () use ($occupiedGroup, $subject, $teacher, $date): void {
+            ScheduleLesson::create([
+                'group_id' => $occupiedGroup->id,
+                'date' => $date,
+                'pair_number' => 1,
+                'subject_id' => $subject->id,
+                'teacher_id' => $teacher->id,
+                'source' => 'manual',
+            ]);
+        });
+
+        $exception = null;
+
+        try {
+            app(ScheduleService::class)->createLesson($office, [
+                'group_id' => $targetGroup->id,
+                'date' => $date,
+                'pair_number' => 1,
+                'subject_id' => $subject->id,
+                'teacher_id' => $teacher->id,
+            ]);
+        } catch (ValidationException $caught) {
+            $exception = $caught;
+        }
+
+        $this->assertNotNull($exception, 'Создание должно повторно проверить занятость после получения блокировки.');
+        $this->assertArrayHasKey('teacher_id', $exception->errors());
+        $this->assertLessonMissing($targetGroup->id, $date, 1);
+    }
+
+    public function test_update_rechecks_teacher_availability_after_lock_wait(): void
+    {
+        $targetGroup = $this->makeGroup('ИС-31');
+        $occupiedGroup = $this->makeGroup('ИС-32');
+        $office = User::factory()->create(['role' => 'study_office']);
+        $teacher = Teacher::create(['full_name' => 'Преподаватель гонки']);
+        $subject = Subject::create(['name' => 'Предмет гонки']);
+        $date = now()->addWeek()->toDateString();
+        $lesson = ScheduleLesson::create([
+            'group_id' => $targetGroup->id,
+            'date' => $date,
+            'pair_number' => 1,
+            'subject_id' => $subject->id,
+            'source' => 'manual',
+        ]);
+
+        $this->simulateScheduleLockWait(function () use ($occupiedGroup, $subject, $teacher, $date): void {
+            ScheduleLesson::create([
+                'group_id' => $occupiedGroup->id,
+                'date' => $date,
+                'pair_number' => 1,
+                'subject_id' => $subject->id,
+                'teacher_id' => $teacher->id,
+                'source' => 'manual',
+            ]);
+        });
+
+        $exception = null;
+
+        try {
+            app(ScheduleService::class)->updateLesson($office, $lesson, ['teacher_id' => $teacher->id]);
+        } catch (ValidationException $caught) {
+            $exception = $caught;
+        }
+
+        $this->assertNotNull($exception, 'Обновление должно повторно проверить занятость после получения блокировки.');
+        $this->assertArrayHasKey('teacher_id', $exception->errors());
+        $this->assertDatabaseHas('schedule_lessons', [
+            'id' => $lesson->id,
+            'teacher_id' => null,
+        ]);
+    }
+
+    public function test_delete_uses_latest_lesson_state_after_lock_wait(): void
+    {
+        $group = $this->makeGroup();
+        $office = User::factory()->create(['role' => 'study_office']);
+        $subject = Subject::create(['name' => 'Предмет гонки']);
+        $lesson = ScheduleLesson::create([
+            'group_id' => $group->id,
+            'date' => now()->addWeek()->toDateString(),
+            'pair_number' => 3,
+            'subject_id' => $subject->id,
+            'source' => 'manual',
+        ]);
+        $latestDate = now()->addWeeks(2)->startOfDay();
+
+        $this->simulateScheduleLockWait(function () use ($lesson, $latestDate): void {
+            ScheduleLesson::query()->whereKey($lesson->id)->update(['date' => $latestDate]);
+        });
+
+        app(ScheduleService::class)->deleteLesson($office, $lesson);
+
+        $this->assertDatabaseMissing('schedule_lessons', ['id' => $lesson->id]);
+        $change = DB::table('schedule_change_logs')->where('group_id', $group->id)->first();
+        $this->assertNotNull($change);
+        $this->assertStringContainsString($latestDate->format('d.m.Y'), $change->change_summary);
     }
 
     public function test_study_office_can_delete_lesson(): void
@@ -717,6 +1034,122 @@ class StudyScheduleTest extends TestCase
         $this->assertNotEmpty($errors);
         $this->assertStringContainsString('преподаватель', $errors[0]);
         $this->assertDatabaseCount('schedule_lessons', 1);
+    }
+
+    public function test_import_rechecks_conflicts_after_waiting_for_schedule_lock(): void
+    {
+        $targetGroup = $this->makeGroup('11 ММ');
+        $occupiedGroup = $this->makeGroup('13 СВ');
+        $office = User::factory()->create(['role' => 'study_office']);
+        $teacher = Teacher::create(['full_name' => 'Преподаватель гонки']);
+        $subject = Subject::create(['name' => 'Предмет для конкурентного занятия']);
+        $date = now()->addWeek()->toDateString();
+
+        // Имитируем занятие, добавленное другим запросом, пока импорт ожидал блокировку.
+        $this->simulateScheduleLockWait(function () use ($occupiedGroup, $subject, $teacher, $date): void {
+            ScheduleLesson::create([
+                'group_id' => $occupiedGroup->id,
+                'date' => $date,
+                'pair_number' => 1,
+                'subject_id' => $subject->id,
+                'teacher_id' => $teacher->id,
+                'source' => 'manual',
+            ]);
+        });
+
+        $csv = implode("\n", [
+            'Дата;Номер пары;Предмет;Преподаватель;Кабинет;Группа',
+            $date.';1;Новый предмет;Преподаватель гонки;;11 ММ',
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($csv)])
+            ->assertSessionHas('import_error');
+
+        $this->assertDatabaseCount('schedule_lessons', 1);
+        $this->assertDatabaseMissing('subjects', ['name' => 'Новый предмет']);
+        $this->assertDatabaseHas('schedule_imports', ['status' => 'error']);
+    }
+
+    public function test_grid_import_rejects_teacher_double_booking_within_file(): void
+    {
+        $this->makeGroup('11 ММ');
+        $this->makeGroup('13 СВ');
+        $office = User::factory()->create(['role' => 'study_office']);
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;11 ММ;13 СВ',
+            "Пн {$monday};1 пара;Математика Лекции №130 Долгая А. А.;История Лекции №131 Долгая А. А.",
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), ['file' => $this->csvFile($grid)])
+            ->assertSessionHas('import_error');
+
+        $errors = session('import_errors');
+        $this->assertNotEmpty($errors);
+        $this->assertStringContainsString('преподаватель', $errors[0]);
+        $this->assertDatabaseCount('schedule_lessons', 0);
+        $this->assertDatabaseCount('teachers', 0);
+    }
+
+    public function test_invalid_grid_does_not_create_missing_groups(): void
+    {
+        $this->makeGroup('11 ММ');
+        $office = User::factory()->create(['role' => 'study_office']);
+        $monday = now()->startOfWeek()->format('d.m.y');
+
+        $grid = implode("\n", [
+            'День;Урок;11 ММ;21 ИСП',
+            "Пн {$monday};1 пара;Неразбираемая запись;История Лекции Б/К Шеин А. Н.",
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), [
+                'file' => $this->csvFile($grid),
+                'create_missing_groups' => '1',
+            ])
+            ->assertSessionHas('import_error');
+
+        $this->assertSame(1, Group::query()->count());
+        $this->assertDatabaseMissing('study_groups', ['name' => '21 ИСП']);
+        $this->assertDatabaseCount('schedule_lessons', 0);
+    }
+
+    public function test_conflicting_grid_import_rolls_back_new_groups(): void
+    {
+        $existingGroup = $this->makeGroup('11 ММ');
+        $office = User::factory()->create(['role' => 'study_office']);
+        $teacher = Teacher::create(['full_name' => 'Долгая А. А.']);
+        $subject = Subject::create(['name' => 'Математика']);
+        $date = now()->startOfWeek();
+
+        ScheduleLesson::create([
+            'group_id' => $existingGroup->id,
+            'date' => $date->toDateString(),
+            'pair_number' => 1,
+            'subject_id' => $subject->id,
+            'teacher_id' => $teacher->id,
+            'source' => 'manual',
+        ]);
+
+        $grid = implode("\n", [
+            'День;Урок;21 ИСП',
+            'Пн '.$date->format('d.m.y').';1 пара;Математика Лекции №130 Долгая А. А.',
+        ]);
+
+        $this->actingAs($office)
+            ->post(route('study-schedule.import'), [
+                'file' => $this->csvFile($grid),
+                'create_missing_groups' => '1',
+            ])
+            ->assertSessionHas('import_error');
+
+        $this->assertSame(1, Group::query()->count());
+        $this->assertDatabaseMissing('study_groups', ['name' => '21 ИСП']);
+        $this->assertDatabaseCount('schedule_lessons', 1);
+        $this->assertDatabaseHas('schedule_imports', ['status' => 'error']);
     }
 
     /**

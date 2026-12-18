@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Models\Reports\ReportNotification;
+use OpenApi\Attributes as OA;
 use App\Http\Controllers\Controller;
 use App\Models\Reports\ReportSubmission;
 use App\Models\Reports\ReportResolution;
@@ -11,6 +13,15 @@ use Illuminate\Support\Facades\DB;
 
 class StudyOfficeReportController extends Controller
 {
+
+    #[OA\Get(
+    path: '/study-office/reports',
+    summary: 'Список рапортов на решение зав. отделением',
+    tags: ['Рапорты - Зав. отделением'],
+    responses: [
+        new OA\Response(response: 200, description: 'Список pending_head_approval рапортов')
+    ]
+    )]
     public function index()
     {
         $reports = ReportSubmission::where('status', 'pending_head_approval')
@@ -20,6 +31,19 @@ class StudyOfficeReportController extends Controller
 
         return view('study-office.reports.index', compact('reports'));
     }
+
+    #[OA\Get(
+    path: '/study-office/reports/{id}',
+    summary: 'Просмотр рапорта зав. отделением',
+    tags: ['Рапорты - Зав. отделением'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    responses: [
+        new OA\Response(response: 200, description: 'Карточка рапорта'),
+        new OA\Response(response: 404, description: 'Рапорт не найден')
+    ]
+    )]
 
    public function show($id)
 {
@@ -35,7 +59,78 @@ class StudyOfficeReportController extends Controller
     return view('study-office.reports.show', compact('report', 'resolution'));
 }
 
-    public function decide(Request $request, $id)
+    #[OA\Post(
+    path: '/study-office/reports/{id}/decide',
+    summary: 'Вынести решение по рапорту',
+    tags: ['Рапорты - Зав. отделением'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            required: ['decision', 'text'],
+            properties: [
+                new OA\Property(property: 'decision', type: 'string', enum: ['approve', 'reject', 'clarification'], example: 'approve'),
+                new OA\Property(property: 'text', type: 'string', example: 'Одобрено'),
+            ]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Решение вынесено'),
+        new OA\Response(response: 422, description: 'Ошибка валидации')
+    ]
+    )]
+
+        #[OA\Post(
+    path: '/study-office/reports/{id}/decide',
+    summary: 'Вынести решение по рапорту',
+    description: 'Зав. отделением принимает решение: approve / reject / needs_clarification. ' .
+                 'При needs_clarification рапорт возвращается курсанту для повторной подачи.',
+    tags: ['Рапорты - Зав. отделением'],
+    parameters: [
+        new OA\Parameter(
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer'),
+            description: 'ID рапорта'
+        )
+    ],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            required: ['resolution_type', 'resolution_text'],
+            properties: [
+                new OA\Property(
+                    property: 'resolution_type',
+                    type: 'string',
+                    enum: ['approved', 'rejected', 'needs_clarification'],
+                    description: 'Тип решения',
+                    example: 'approved'
+                ),
+                new OA\Property(
+                    property: 'resolution_text',
+                    type: 'string',
+                    description: 'Текст резолюции',
+                    example: 'Одобрено'
+                ),
+                new OA\Property(
+                    property: 'file',
+                    type: 'string',
+                    format: 'binary',
+                    description: 'Файл решения (опционально)'
+                ),
+            ]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Решение сохранено'),
+        new OA\Response(response: 404, description: 'Рапорт не найден'),
+        new OA\Response(response: 422, description: 'Ошибка валидации')
+    ]
+)]
+   public function decide(Request $request, $id)
 {
     $request->validate([
         'resolution_type' => 'required|in:approved,rejected,needs_clarification',
@@ -45,11 +140,10 @@ class StudyOfficeReportController extends Controller
 
     $report = ReportSubmission::findOrFail($id);
 
-    // Определяем новый статус рапорта
     $newStatus = match ($request->resolution_type) {
         'approved'            => 'approved',
         'rejected'            => 'rejected',
-        'needs_clarification' => 'clarification_requested',
+        'needs_clarification' => 'needs_clarification',
     };
 
     DB::beginTransaction();
@@ -60,7 +154,7 @@ class StudyOfficeReportController extends Controller
             $filePath = $request->file('file')->store('reports/resolutions', 'public');
         }
 
-        // Создаём запись решения в таблице report_resolutions
+        // Создаём запись решения
         ReportResolution::create([
             'report_id'            => $id,
             'attempt'              => $report->current_attempt ?? 1,
@@ -70,14 +164,14 @@ class StudyOfficeReportController extends Controller
             'resolved_by'          => auth()->id(),
         ]);
 
-        // Определяем тип действия для лога
+        // Тип действия для лога
         $actionType = match ($request->resolution_type) {
             'approved'            => 'approved_by_head',
             'rejected'            => 'rejected_by_head',
             'needs_clarification' => 'clarification_requested',
         };
 
-        // Создаём запись в логе
+        // Лог
         ReportSubmissionLog::create([
             'report_id'   => $id,
             'actor_id'    => auth()->id(),
@@ -89,6 +183,27 @@ class StudyOfficeReportController extends Controller
 
         // Обновляем статус рапорта
         $report->update(['status' => $newStatus]);
+
+        // === УВЕДОМЛЕНИЕ КУРСАНТУ ===
+        $titles = [
+            'approved'            => 'Рапорт одобрен',
+            'rejected'            => 'Рапорт отклонён',
+            'needs_clarification' => 'Запрошено уточнение по рапорту',
+        ];
+        $types = [
+            'approved'            => 'approved',
+            'rejected'            => 'rejected',
+            'needs_clarification' => 'clarification',
+        ];
+
+        ReportNotification::create([
+            'user_id'           => $report->user_id,
+            'report_id'         => $report->id,
+            'title'             => $titles[$request->resolution_type],
+            'message'           => $request->resolution_text,
+            'notification_type' => $types[$request->resolution_type],
+        ]);
+        // === КОНЕЦ УВЕДОМЛЕНИЯ ===
 
         DB::commit();
         return redirect()->route('study-office.reports.index')

@@ -2,15 +2,17 @@
 
 namespace App\Services\Schedule;
 
-use App\Models\ScheduleImport;
+use App\Models\Schedule\ScheduleImport;
 use App\Models\User;
 use App\Services\Schedule\Import\ScheduleGroupRegistrar;
 use App\Services\Schedule\Import\ScheduleImportListParser;
 use App\Services\Schedule\Import\ScheduleImportReader;
+use App\Services\Schedule\Import\ScheduleImportRejected;
 use App\Services\Schedule\Import\ScheduleImportWriter;
 use App\Support\ScheduleGridParser;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Импорт расписания из файла (.xlsx, .csv).
@@ -26,6 +28,7 @@ class ScheduleImportService
 {
     public function __construct(
         private readonly ScheduleAccessService $accessService,
+        private readonly ScheduleWriteLockService $writeLock,
         private readonly ScheduleImportReader $reader,
         private readonly ScheduleImportListParser $listParser,
         private readonly ScheduleGroupRegistrar $groups,
@@ -54,7 +57,9 @@ class ScheduleImportService
         try {
             $rows = $this->reader->read($file, $extension);
         } catch (\Throwable $e) {
-            $message = 'Не удалось прочитать файл: ' . $e->getMessage();
+            report($e);
+
+            $message = 'Не удалось безопасно прочитать файл. Проверьте, что это корректный CSV или XLSX-файл.';
             $this->logImport($actor, $fileName, 'error', $message);
 
             return $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
@@ -117,42 +122,10 @@ class ScheduleImportService
             return $result;
         }
 
-        if ($missing !== []) {
-            $this->groups->createMissing($missing, $existing);
-        }
-
         $errors = $parsed['errors'];
-        $items = [];
-        $seen = [];
 
-        foreach ($parsed['lessons'] as $lesson) {
-            $group = $existing->get(mb_strtolower(trim($lesson['group'])));
-
-            if ($group === null) {
-                continue;
-            }
-
-            $key = $group->id.'|'.$lesson['date'].'|'.$lesson['pair_number'].'|'.$lesson['subgroup'];
-
-            if (isset($seen[$key])) {
-                continue;
-            }
-
-            $seen[$key] = true;
-
-            $items[] = [
-                'excel_row' => $lesson['row'],
-                'group_id' => $group->id,
-                'group_name' => $group->name,
-                'date' => $lesson['date'],
-                'pair_number' => $lesson['pair_number'],
-                'subject_name' => $lesson['subject'],
-                'teacher_name' => $lesson['teacher'],
-                'room_number' => $lesson['room'],
-                'subgroup' => $lesson['subgroup'],
-            ];
-        }
-
+        // Сначала валидируем весь файл: некорректные строки не должны оставлять
+        // созданные из него группы в базе.
         if ($errors !== []) {
             $message = 'В файле есть строки, которые не удалось разобрать ('.count($errors).'). '
                 .'Исправьте их и загрузите файл снова.';
@@ -162,7 +135,71 @@ class ScheduleImportService
             return $this->result(false, 0, 0, 0, 0, 0, $errors, $message);
         }
 
-        return $this->save($actor, $fileName, $items, $replace, $parsed['dates']);
+        try {
+            return DB::transaction(function () use ($actor, $fileName, $replace, $parsed, $createMissing) {
+                $this->writeLock->acquire();
+
+                // Обновляем справочник после получения блокировки, чтобы два
+                // параллельных импорта не создали одну и ту же группу.
+                $existing = $this->groups->allByName();
+                $missing = array_values(array_filter(
+                    $parsed['groups'],
+                    fn ($name) => ! $existing->has(mb_strtolower(trim($name)))
+                ));
+
+                if ($missing !== [] && $createMissing) {
+                    $this->groups->createMissing($missing, $existing);
+                }
+
+                $items = [];
+                $seen = [];
+
+                foreach ($parsed['lessons'] as $lesson) {
+                    $group = $existing->get(mb_strtolower(trim($lesson['group'])));
+
+                    if ($group === null) {
+                        continue;
+                    }
+
+                    $key = $group->id.'|'.$lesson['date'].'|'.$lesson['pair_number'].'|'.$lesson['subgroup'];
+
+                    if (isset($seen[$key])) {
+                        continue;
+                    }
+
+                    $seen[$key] = true;
+
+                    $items[] = [
+                        'excel_row' => $lesson['row'],
+                        'group_id' => $group->id,
+                        'group_name' => $group->name,
+                        'date' => $lesson['date'],
+                        'pair_number' => $lesson['pair_number'],
+                        'subject_name' => $lesson['subject'],
+                        'teacher_name' => $lesson['teacher'],
+                        'room_number' => $lesson['room'],
+                        'subgroup' => $lesson['subgroup'],
+                    ];
+                }
+
+                $result = $this->save($actor, $fileName, $items, $replace, $parsed['dates']);
+
+                if (! $result['success']) {
+                    // save() returns business errors as a result; throwing here rolls
+                    // back newly-created groups and any nested writes before returning it.
+                    throw new ScheduleImportRejected($result);
+                }
+
+                return $result;
+            });
+        } catch (ScheduleImportRejected $exception) {
+            $result = $exception->result;
+
+            // The failed transaction also rolls back save()'s log entry.
+            $this->logImport($actor, $fileName, 'error', $result['message']);
+
+            return $result;
+        }
     }
 
     /**
@@ -213,57 +250,61 @@ class ScheduleImportService
             return $this->result(false, 0, 0, 0, 0, 0, [$message], $message);
         }
 
-        if ($dates === null) {
-            $dates = array_values(array_unique(array_map(fn ($i) => $i['date'], $items)));
-        }
+        return DB::transaction(function () use ($actor, $fileName, $items, $replace, $dates) {
+            $this->writeLock->acquire();
 
-        $groupIdsInFile = array_values(array_unique(array_map(fn ($i) => (int) $i['group_id'], $items)));
+            if ($dates === null) {
+                $dates = array_values(array_unique(array_map(fn ($i) => $i['date'], $items)));
+            }
 
-        // Ошибки (занятость преподавателя) блокируют импорт, пересечения кабинетов — предупреждения.
-        $conflicts = $this->writer->checkDbConflicts($items, $groupIdsInFile, $dates, $replace);
+            $groupIdsInFile = array_values(array_unique(array_map(fn ($i) => (int) $i['group_id'], $items)));
 
-        if (! empty($conflicts['errors'])) {
-            $message = 'Обнаружены конфликты с текущим расписанием. '.implode(' ', $conflicts['errors']);
-            $this->logImport($actor, $fileName, 'error', $message);
+            // Ошибки (занятость преподавателя) блокируют импорт, пересечения кабинетов — предупреждения.
+            $conflicts = $this->writer->checkDbConflicts($items, $groupIdsInFile, $dates, $replace);
 
-            return $this->result(false, 0, 0, 0, 0, 0, $conflicts['errors'], $message);
-        }
+            if (! empty($conflicts['errors'])) {
+                $message = 'Обнаружены конфликты с текущим расписанием. '.implode(' ', $conflicts['errors']);
+                $this->logImport($actor, $fileName, 'error', $message);
 
-        // Предупреждения не блокируют импорт: пересечения кабинетов в базе и внутри файла.
-        $warnings = array_values(array_unique(array_merge(
-            $conflicts['warnings'],
-            $this->writer->roomOverlaps($items),
-        )));
+                return $this->result(false, 0, 0, 0, 0, 0, $conflicts['errors'], $message);
+            }
 
-        $stats = $this->writer->persist($actor, $items, $replace, $dates);
+            // Предупреждения не блокируют импорт: пересечения кабинетов в базе и внутри файла.
+            $warnings = array_values(array_unique(array_merge(
+                $conflicts['warnings'],
+                $this->writer->roomOverlaps($items),
+            )));
 
-        $message = "Файл {$fileName} успешно импортирован. Загружено ".($stats['created'] + $stats['updated'])
-            ." занятий для {$stats['groups_count']} учебных групп (новых: {$stats['created']}, обновлено: {$stats['updated']}).";
+            $stats = $this->writer->persist($actor, $items, $replace, $dates);
 
-        if ($replace) {
-            $message .= " Удалено устаревших занятий: {$stats['removed']}.";
-        }
+            $message = "Файл {$fileName} успешно импортирован. Загружено ".($stats['created'] + $stats['updated'])
+                ." занятий для {$stats['groups_count']} учебных групп (новых: {$stats['created']}, обновлено: {$stats['updated']}).";
 
-        $message .= " Назначено постоянных кабинетов: {$stats['permanent_rooms']}. Требуют ежедневного назначения: {$stats['need_assignment']}.";
+            if ($replace) {
+                $message .= " Удалено устаревших занятий: {$stats['removed']}.";
+            }
 
-        if ($warnings !== []) {
-            $message .= ' Предупреждений: '.count($warnings).'.';
-        }
+            $message .= " Назначено постоянных кабинетов: {$stats['permanent_rooms']}. Требуют ежедневного назначения: {$stats['need_assignment']}.";
 
-        $this->logImport($actor, $fileName, 'success', $message);
+            if ($warnings !== []) {
+                $message .= ' Предупреждений: '.count($warnings).'.';
+            }
 
-        return $this->result(
-            true,
-            $stats['created'],
-            $stats['updated'],
-            $stats['permanent_rooms'],
-            $stats['need_assignment'],
-            $stats['groups_count'],
-            [],
-            $message,
-            $stats['removed'],
-            $warnings,
-        );
+            $this->logImport($actor, $fileName, 'success', $message);
+
+            return $this->result(
+                true,
+                $stats['created'],
+                $stats['updated'],
+                $stats['permanent_rooms'],
+                $stats['need_assignment'],
+                $stats['groups_count'],
+                [],
+                $message,
+                $stats['removed'],
+                $warnings,
+            );
+        });
     }
 
     private function logImport(User $actor, string $fileName, string $status, string $message): void
