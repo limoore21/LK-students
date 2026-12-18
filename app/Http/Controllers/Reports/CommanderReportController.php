@@ -63,23 +63,24 @@ class CommanderReportController extends Controller
     }
 
     #[OA\Post(
-    path: '/commander/reports/{id}/approve',
-    summary: 'Согласовать рапорт командиром',
-    tags: ['Рапорты - Командир'],
-    parameters: [
-        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
-    ],
-    requestBody: new OA\RequestBody(
-        content: new OA\JsonContent(
-            properties: [
-                new OA\Property(property: 'comment', type: 'string', example: 'Ок')
-            ]
-        )
-    ),
-    responses: [
-        new OA\Response(response: 302, description: 'Рапорт согласован'),
-        new OA\Response(response: 404, description: 'Рапорт или согласование не найдены')
-    ]
+        path: '/commander/reports/{id}/approve',
+        summary: 'Согласовать рапорт командиром',
+        description: 'Командир роты одобряет рапорт. Для объяснительной записки статус сразу меняется на approved, для обычного рапорта — если куратор уже согласовал, статус pending_head_approval.',
+        tags: ['Рапорты - Командир'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+        ],
+        requestBody: new OA\RequestBody(
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'comment', type: 'string', example: 'Ок'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 302, description: 'Рапорт согласован'),
+            new OA\Response(response: 404, description: 'Рапорт или согласование не найдены'),
+        ]
     )]
 
    public function approve(Request $request, $id)
