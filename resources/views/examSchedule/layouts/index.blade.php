@@ -7,7 +7,7 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>@yield('header')</title>
 </head>
-<body>
+<body class="bg-white text-slate-900">
     @yield('table-content')
 </body>
 </html>
