@@ -12,6 +12,9 @@ use App\Services\Journal\AccessService;
 use App\Services\Journal\JournalService;
 use App\Support\XlsxReader;
 use Database\Seeders\Journal\StatusSeeder;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -471,6 +474,52 @@ class JournalExportTest extends TestCase
             'group_id' => $group->id,
             'period' => 'year',
         ]))->assertStatus(422)->assertJsonValidationErrors('period');
+    }
+
+    public function test_journal_page_offers_week_and_month_export(): void
+    {
+        $this->seed(StatusSeeder::class);
+        [$group] = $this->createGroupWithCadet();
+        $sergeant = $this->createSergeant($group);
+
+        $response = $this->actingAs($sergeant)->get(route('journal.index', [
+            'group_id' => $group->id,
+        ]));
+
+        $response->assertOk();
+
+        $dom = new DOMDocument();
+        $dom->loadHTML((string) $response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+
+        $form = "//form[@method='GET' and @action='".route('journal.export')."']";
+
+        // Период: только неделя или месяц
+        $periods = $xpath->query($form."//select[@name='period']/option");
+        $this->assertNotFalse($periods, 'В форме выгрузки нет списка периодов');
+        $this->assertSame(
+            ['week', 'month'],
+            array_map(
+                static fn (DOMElement $option): string => $option->getAttribute('value'),
+                iterator_to_array($periods)
+            )
+        );
+
+        // Дата недели и список из 12 месяцев: от месяца открытой недели и на 11 назад
+        $weeks = $xpath->query($form."//input[@name='week']");
+        $this->assertNotFalse($weeks, 'В форме выгрузки нет поля даты недели');
+        $this->assertSame(1, $weeks->length);
+
+        $months = $xpath->query($form."//select[@name='month']/option");
+        $this->assertNotFalse($months, 'В форме выгрузки нет списка месяцев');
+        $this->assertCount(12, $months);
+
+        $weekStart = now()->startOfWeek();
+        $this->assertSame($weekStart->format('Y-m'), $months->item(0)->getAttribute('value'));
+        $this->assertSame(
+            $weekStart->copy()->startOfMonth()->subMonths(11)->format('Y-m'),
+            $months->item(11)->getAttribute('value')
+        );
     }
 
     public function test_export_shows_mark_beyond_schedule(): void

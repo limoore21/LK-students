@@ -1,43 +1,16 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-slate-900 leading-tight">
                 Посещение и успеваемость курсантов за неделю
             </h2>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('journal.remarks.index') }}" class="px-3 py-1.5 bg-amber-50 text-amber-900 border border-amber-200 text-sm rounded-md hover:bg-amber-100">
                     Замечания
                 </a>
                 <a href="{{ route('journal.documents.index') }}" class="px-3 py-1.5 bg-blue-50 text-blue-900 border border-blue-200 text-sm rounded-md hover:bg-blue-100">
                     Справки и рапорты
                 </a>
-                @if ($selectedGroupId !== null)
-                    <form method="GET" action="{{ route('journal.export') }}" class="flex flex-wrap items-end gap-2">
-                        <input type="hidden" name="group_id" value="{{ $selectedGroupId }}">
-                        <div>
-                            <label for="export-period" class="block text-xs font-medium text-slate-600">Период</label>
-                            <select id="export-period" name="period" data-export-period class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
-                                <option value="week">Неделя</option>
-                                <option value="month">Месяц</option>
-                            </select>
-                        </div>
-                        <div data-export-week>
-                            <label for="export-week" class="block text-xs font-medium text-slate-600">Дата недели</label>
-                            <input id="export-week" type="date" name="week" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
-                        </div>
-                        <div data-export-month>
-                            <label for="export-month" class="block text-xs font-medium text-slate-600">Месяц</label>
-                            <select id="export-month" name="month" class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
-                                @foreach ($exportMonths as $exportMonth)
-                                    <option value="{{ $exportMonth['value'] }}">{{ $exportMonth['label'] }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <button type="submit" class="px-3 py-1.5 bg-emerald-700 text-white text-sm rounded-md hover:bg-emerald-800">
-                            Скачать Excel
-                        </button>
-                    </form>
-                @endif
             </div>
         </div>
     </x-slot>
@@ -77,7 +50,7 @@
                 <form method="GET" action="{{ route('journal.index') }}" class="flex flex-wrap gap-4 items-end">
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Группа</label>
-                        <select name="group_id" class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        <select name="group_id" class="mt-1 rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                             @forelse ($groups as $group)
                                 <option value="{{ $group->id }}" @selected($selectedGroupId === $group->id)>
                                     {{ $group->name }}
@@ -90,20 +63,48 @@
 
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Неделя</label>
-                        <input type="date" name="week" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        <input type="date" name="week" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                     </div>
 
                     <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-sm rounded-md hover:bg-black">
                         Показать
                     </button>
                 </form>
+                @if ($selectedGroupId !== null)
+                {{-- Выгрузка в Excel: период и дата выбираются здесь, а не в шапке страницы --}}
+                <form method="GET" action="{{ route('journal.export') }}" class="flex flex-wrap gap-4 items-end mt-4 pt-4 border-t border-slate-200">
+                    <input type="hidden" name="group_id" value="{{ $selectedGroupId }}">
+                    <div>
+                        <label for="export-period" class="block text-sm font-medium text-slate-700">Период</label>
+                        <select id="export-period" name="period" data-export-period class="mt-1 rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                            <option value="week">Неделя</option>
+                            <option value="month">Месяц</option>
+                        </select>
+                    </div>
+                    <div data-export-week>
+                        <label for="export-week" class="block text-sm font-medium text-slate-700">Дата недели</label>
+                        <input id="export-week" type="date" name="week" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                    </div>
+                    <div data-export-month>
+                        <label for="export-month" class="block text-sm font-medium text-slate-700">Месяц</label>
+                        <select id="export-month" name="month" class="mt-1 rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                            @foreach ($exportMonths as $exportMonth)
+                                <option value="{{ $exportMonth['value'] }}">{{ $exportMonth['label'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <button type="submit" class="px-4 py-2 bg-emerald-700 text-white text-sm rounded-md hover:bg-emerald-800">
+                        Скачать Excel
+                    </button>
+                </form>
+                @endif
                 @if (in_array(auth()->user()->role, ['sergeant', 'commander', 'admin'], true))
                 <form method="POST" action="{{ route('journal.day-signatures.store') }}" class="flex flex-wrap gap-4 items-end mt-4 pt-4 border-t border-slate-200">
                     @csrf
                     <input type="hidden" name="group_id" value="{{ $selectedGroupId }}">
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Учебный день для подписи</label>
-                        <input type="date" name="date" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        <input type="date" name="date" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                     </div>
                     <button type="submit" class="px-4 py-2 bg-emerald-700 text-white text-sm rounded-md hover:bg-emerald-800">
                         Подписать день
