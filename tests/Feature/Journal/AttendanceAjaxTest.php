@@ -143,13 +143,17 @@ class AttendanceAjaxTest extends TestCase
         $response->assertJsonPath('log.lesson', 2);
         $response->assertJsonPath('log.action_text', 'Добавлено: Прогул');
 
-        $this->assertDatabaseHas('journal_records', [
-            'user_id' => $cadet->id,
-            'group_id' => $group->id,
-            'date' => $today,
-            'lesson_number' => 2,
-            'status_id' => $statusP->id,
-        ]);
+        // Дата в колонке хранится как «ГГГГ-ММ-ДД 00:00:00», поэтому сравниваем через whereDate
+        $this->assertTrue(
+            DB::table('journal_records')
+                ->where('user_id', $cadet->id)
+                ->where('group_id', $group->id)
+                ->whereDate('date', $today)
+                ->where('lesson_number', 2)
+                ->where('status_id', $statusP->id)
+                ->exists(),
+            'В journal_records нет сохранённой отметки за '.$today.' (пара 2).'
+        );
         $this->assertDatabaseHas('journal_logs', [
             'action' => 'created',
             'new_status' => 'Прогул',

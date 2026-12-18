@@ -18,6 +18,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use OpenApi\Attributes as OA;
 
@@ -165,7 +166,27 @@ class JournalController extends Controller
             'weekTotals' => $weekTotals,
             'weeklySummary' => $weeklySummary,
             'logs' => $logs,
+            'exportMonths' => $this->exportMonths($weekStart),
         ]);
+    }
+
+    /**
+     * Месяцы для выгрузки: от месяца открытой недели и на 11 месяцев назад.
+     *
+     * @return Collection<int, array{value: string, label: string}>
+     */
+    private function exportMonths(Carbon $weekStart): Collection
+    {
+        $monthNames = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+
+        return collect(range(0, 11))->map(function (int $back) use ($monthNames, $weekStart) {
+            $month = $weekStart->copy()->startOfMonth()->subMonths($back);
+
+            return [
+                'value' => $month->format('Y-m'),
+                'label' => $monthNames[$month->month - 1].' '.$month->year,
+            ];
+        });
     }
     #[OA\Post(
         path: '/journal/attendance',

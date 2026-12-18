@@ -44,19 +44,6 @@
 
     <div class="py-6">
         <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            @php
-                // Месяцы для выгрузки: от месяца открытой недели и на 11 месяцев назад
-                $monthNames = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
-                $exportMonths = collect(range(0, 11))->map(function (int $back) use ($monthNames, $weekStart) {
-                    $month = $weekStart->copy()->startOfMonth()->subMonths($back);
-
-                    return [
-                        'value' => $month->format('Y-m'),
-                        'label' => $monthNames[$month->month - 1].' '.$month->year,
-                    ];
-                });
-            @endphp
-
             @if (session('status'))
                 <div class="p-3 bg-emerald-50/70 border border-emerald-200 text-emerald-800 rounded-lg text-sm">
                     {{ session('status') }}
