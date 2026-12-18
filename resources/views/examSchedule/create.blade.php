@@ -3,7 +3,7 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 @if ($currentTeacher)
-                    Создание даты дифференцированного зачёта
+                    Добавление консультации
                 @else
                     Добавление записи в расписание экзаменов
                 @endif
@@ -26,12 +26,12 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             @if ($currentTeacher)
                 <div class="mb-4 p-4 bg-slate-50 border border-slate-200 text-slate-800 rounded">
-                    Режим преподавателя: можно добавить только <strong>дифференцированный зачёт</strong>.
+                    Режим преподавателя: можно добавить только <strong>консультацию</strong>.
                     Преподаватель: <strong>{{ $currentTeacher->full_name }}</strong>.
                 </div>
             @else
                 <div class="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded">
-                    Режим администратора: доступны все типы записей (экзамен, диф. зачёт, консультация) и любой преподаватель.
+                    Режим администратора/диспетчера: доступны все типы записей (экзамен, диф. зачёт, консультация) и любой преподаватель.
                 </div>
             @endif
 
@@ -54,8 +54,8 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Тип</th>
                         <td class="px-6 py-4 text-sm">
                             @if ($currentTeacher)
-                                <input type="hidden" name="type" value="diff_cert">
-                                <span class="font-medium">Диф. зачёт</span>
+                                <input type="hidden" name="type" value="exam">
+                                <span class="font-medium">Консультация</span>
                             @else
                                 <select name="type" required class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                                     @foreach ($typeLabels as $value => $label)
@@ -149,7 +149,7 @@
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Семестр</th>
                         <td class="px-6 py-4 text-sm">
-                            <input type="number" name="semester" min="1" max="12" required
+                            <input type="number" name="semester" min="1" max="10" required
                                    value="{{ old('semester', 5) }}"
                                    class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                         </td>
@@ -159,8 +159,8 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Консультация</th>
                         <td class="px-6 py-4 text-sm">
                             @if ($currentTeacher)
-                                <input type="hidden" name="is_consultation" value="0">
-                                <span>Нет</span>
+                                <input type="hidden" name="is_consultation" value="1">
+                                <span class="font-medium">Да</span>
                             @else
                                 <input type="hidden" name="is_consultation" value="0">
                                 <input type="checkbox" name="is_consultation" value="1"
@@ -174,7 +174,7 @@
 
                 <div class="mt-4 space-x-2">
                     <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">
-                        {{ $currentTeacher ? 'Добавить дату диф. зачёта' : 'Добавить запись' }}
+                        {{ $currentTeacher ? 'Добавить консультацию' : 'Добавить запись' }}
                     </button>
                     <a href="{{ route('examSchedules.index') }}"
                        class="px-4 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300">

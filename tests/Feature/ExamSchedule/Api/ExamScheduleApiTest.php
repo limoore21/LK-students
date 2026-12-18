@@ -30,11 +30,16 @@ class ExamScheduleApiTest extends TestCase
         return User::factory()->create(['role' => 'admin']);
     }
 
+    private function createDispatcher(): User
+    {
+        return User::factory()->create(['role' => 'dispatcher']);
+    }
+
     private function createTeacherUser(): array
     {
         $user = User::factory()->create(['role' => 'teacher']);
         $teacher = Teacher::create([
-            'user_id'   => $user->id,
+            'user_id' => $user->id,
             'full_name' => 'Тест Преподаватель ' . uniqid(),
         ]);
 
@@ -43,12 +48,12 @@ class ExamScheduleApiTest extends TestCase
 
     private function createDictionaries(): array
     {
-        $dept     = Department::create(['name' => 'Отделение-' . uniqid()]);
-        $company  = Company::create(['department_id' => $dept->id]);
-        $group    = Group::create(['company_id' => $company->id, 'name' => 'Группа-' . uniqid()]);
-        $subject  = Subject::create(['name' => 'Предмет-' . uniqid()]);
-        $room     = Room::create(['number' => 'Каб-' . uniqid()]);
-        $teacher  = Teacher::create(['full_name' => 'Преподаватель-' . uniqid()]);
+        $dept = Department::create(['name' => 'Отделение-' . uniqid()]);
+        $company = Company::create(['department_id' => $dept->id]);
+        $group = Group::create(['company_id' => $company->id, 'name' => 'Группа-' . uniqid()]);
+        $subject = Subject::create(['name' => 'Предмет-' . uniqid()]);
+        $room = Room::create(['number' => 'Каб-' . uniqid()]);
+        $teacher = Teacher::create(['full_name' => 'Преподаватель-' . uniqid()]);
 
         return compact('group', 'subject', 'room', 'teacher');
     }
@@ -56,15 +61,15 @@ class ExamScheduleApiTest extends TestCase
     private function makeSchedule(array $overrides = []): ExamSchedule
     {
         return ExamSchedule::create(array_merge([
-            'type'            => 'exam',
-            'starts_at'       => '2026-12-25 09:00:00',
-            'ends_at'         => '2026-12-25 09:45:00',
-            'format_type'     => 'oral',
-            'subject_id'      => $this->dict['subject']->id,
-            'group_id'        => $this->dict['group']->id,
-            'teacher_id'      => $this->dict['teacher']->id,
-            'room_id'         => $this->dict['room']->id,
-            'semester'        => 5,
+            'type' => 'exam',
+            'starts_at' => '2026-12-25 09:00:00',
+            'ends_at' => '2026-12-25 09:45:00',
+            'format_type' => 'oral',
+            'subject_id' => $this->dict['subject']->id,
+            'group_id' => $this->dict['group']->id,
+            'teacher_id' => $this->dict['teacher']->id,
+            'room_id' => $this->dict['room']->id,
+            'semester' => 5,
             'is_consultation' => false,
         ], $overrides));
     }
@@ -72,15 +77,15 @@ class ExamScheduleApiTest extends TestCase
     private function makePayload(array $overrides = []): array
     {
         return array_merge([
-            'type'            => 'exam',
-            'starts_at'       => '2026-12-25 09:00',
-            'ends_at'         => '2026-12-25 09:45',
-            'format_type'     => 'oral',
-            'subject_id'      => $this->dict['subject']->id,
-            'group_id'        => $this->dict['group']->id,
-            'teacher_id'      => $this->dict['teacher']->id,
-            'room_id'         => $this->dict['room']->id,
-            'semester'        => 5,
+            'type' => 'exam',
+            'starts_at' => '2026-12-25 09:00',
+            'ends_at' => '2026-12-25 09:45',
+            'format_type' => 'oral',
+            'subject_id' => $this->dict['subject']->id,
+            'group_id' => $this->dict['group']->id,
+            'teacher_id' => $this->dict['teacher']->id,
+            'room_id' => $this->dict['room']->id,
+            'semester' => 5,
             'is_consultation' => false,
         ], $overrides);
     }
@@ -102,7 +107,7 @@ class ExamScheduleApiTest extends TestCase
     {
         $this->makeSchedule();
 
-        foreach (['user', 'sergeant', 'curator', 'study_office', 'dispatcher', 'commander', 'teacher', 'admin'] as $role) {
+        foreach (['admin', 'dispatcher', 'study_office', 'commander', 'sergeant'] as $role) {
             $user = User::factory()->create(['role' => $role]);
 
             $this->actingAs($user)
@@ -110,12 +115,27 @@ class ExamScheduleApiTest extends TestCase
                 ->assertOk()
                 ->assertJsonStructure(['data', 'current_page', 'total', 'per_page']);
         }
+
+        $cadet = User::factory()->create(['role' => 'user']);
+        \DB::table('student_profiles')->insert([
+            'user_id'  => $cadet->id,
+            'group_id' => $this->dict['group']->id,
+        ]);
+        $this->actingAs($cadet)->getJson('/api/schedules')->assertOk();
+
+        $curator = User::factory()->create(['role' => 'curator']);
+        $this->dict['group']->update(['curator_id' => $curator->id]);
+        $this->actingAs($curator)->getJson('/api/schedules')->assertOk();
+
+        [$teacherUser, $teacher] = $this->createTeacherUser();
+        $this->makeSchedule(['teacher_id' => $teacher->id]);
+        $this->actingAs($teacherUser)->getJson('/api/schedules')->assertOk();
     }
 
     public function test_index_returns_formatted_fields(): void
     {
         $this->makeSchedule([
-            'type'        => 'diff_cert',
+            'type' => 'diff_cert',
             'format_type' => 'written',
         ]);
 
@@ -140,7 +160,7 @@ class ExamScheduleApiTest extends TestCase
     public function test_show_returns_record_with_relations(): void
     {
         $schedule = $this->makeSchedule();
-        $admin    = $this->createAdmin();
+        $admin = $this->createAdmin();
 
         $this->actingAs($admin)
             ->getJson('/api/schedules/' . $schedule->id)
@@ -149,9 +169,9 @@ class ExamScheduleApiTest extends TestCase
                 'id', 'type', 'type_label', 'format_label',
                 'starts_at_formatted', 'ends_at_formatted',
                 'subject' => ['id', 'name'],
-                'group'   => ['id', 'name'],
+                'group' => ['id', 'name'],
                 'teacher' => ['id', 'full_name'],
-                'room'    => ['id', 'number'],
+                'room' => ['id', 'number'],
             ]);
     }
 
@@ -190,9 +210,23 @@ class ExamScheduleApiTest extends TestCase
             ->assertJsonStructure(['message', 'data' => ['id', 'type_label']]);
 
         $this->assertDatabaseHas('exam_schedules', [
-            'type'            => 'exam',
+            'type' => 'exam',
             'is_consultation' => 0,
-            'semester'        => 5,
+            'semester' => 5,
+        ]);
+    }
+
+    public function test_dispatcher_creates_exam(): void
+    {
+        $dispatcher = $this->createDispatcher();
+
+        $this->actingAs($dispatcher)
+            ->postJson('/api/schedules', $this->makePayload())
+            ->assertStatus(201);
+
+        $this->assertDatabaseHas('exam_schedules', [
+            'type' => 'exam',
+            'semester' => 5,
         ]);
     }
 
@@ -207,8 +241,8 @@ class ExamScheduleApiTest extends TestCase
         $this->actingAs($admin)
             ->postJson('/api/schedules', $this->makePayload([
                 'is_consultation' => true,
-                'starts_at'       => '2026-12-26 10:00',
-                'ends_at'         => '2026-12-26 10:45',
+                'starts_at' => '2026-12-26 10:00',
+                'ends_at' => '2026-12-26 10:45',
             ]))
             ->assertStatus(201);
 
@@ -216,31 +250,31 @@ class ExamScheduleApiTest extends TestCase
         $this->assertDatabaseHas('exam_schedules', ['is_consultation' => 1]);
     }
 
-    public function test_teacher_creates_only_diff_cert_from_own_name(): void
+    public function test_teacher_creates_only_consultation_from_own_name(): void
     {
         [$teacherUser, $teacher] = $this->createTeacherUser();
 
         $this->actingAs($teacherUser)
             ->postJson('/api/schedules', $this->makePayload([
-                'type'            => 'exam',
-                'is_consultation' => true,
-                'teacher_id'      => $this->dict['teacher']->id,
+                'type' => 'exam',
+                'is_consultation' => false,
+                'teacher_id' => $this->dict['teacher']->id,
             ]))
             ->assertStatus(201);
 
         $this->assertDatabaseHas('exam_schedules', [
-            'type'            => 'diff_cert',
-            'is_consultation' => 0,
-            'teacher_id'      => $teacher->id,
+            'type' => 'exam',
+            'is_consultation' => 1,
+            'teacher_id' => $teacher->id,
         ]);
         $this->assertDatabaseMissing('exam_schedules', [
-            'type' => 'exam',
+            'type' => 'diff_cert',
         ]);
     }
 
     public function test_non_privileged_role_cannot_create(): void
     {
-        foreach (['user', 'sergeant', 'curator', 'study_office', 'dispatcher', 'commander'] as $role) {
+        foreach (['user', 'sergeant', 'curator', 'study_office', 'commander'] as $role) {
             $user = User::factory()->create(['role' => $role]);
 
             $this->actingAs($user)
@@ -269,7 +303,7 @@ class ExamScheduleApiTest extends TestCase
         $this->actingAs($admin)
             ->postJson('/api/schedules', $this->makePayload([
                 'starts_at' => '2026-12-25 10:00',
-                'ends_at'   => '2026-12-25 09:00',
+                'ends_at' => '2026-12-25 09:00',
             ]))
             ->assertStatus(422)
             ->assertJsonValidationErrors('ends_at');
@@ -282,9 +316,9 @@ class ExamScheduleApiTest extends TestCase
         $this->actingAs($admin)
             ->postJson('/api/schedules', $this->makePayload([
                 'subject_id' => 999999,
-                'group_id'   => 999999,
+                'group_id' => 999999,
                 'teacher_id' => 999999,
-                'room_id'    => 999999,
+                'room_id' => 999999,
             ]))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['subject_id', 'group_id', 'teacher_id', 'room_id']);
@@ -296,9 +330,9 @@ class ExamScheduleApiTest extends TestCase
 
         $this->actingAs($admin)
             ->postJson('/api/schedules', $this->makePayload([
-                'type'        => 'invalid',
+                'type' => 'invalid',
                 'format_type' => 'online',
-                'semester'    => 99,
+                'semester' => 99,
             ]))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['type', 'format_type', 'semester']);
@@ -307,85 +341,95 @@ class ExamScheduleApiTest extends TestCase
     public function test_admin_can_update_any_record(): void
     {
         $schedule = $this->makeSchedule();
-        $admin    = $this->createAdmin();
+        $admin = $this->createAdmin();
 
         $this->actingAs($admin)
             ->putJson('/api/schedules/' . $schedule->id, $this->makePayload([
                 'semester' => 6,
-                'room_id'  => $this->dict['room']->id,
+                'room_id' => $this->dict['room']->id,
             ]))
             ->assertOk()
             ->assertJsonStructure(['message', 'data']);
 
         $this->assertDatabaseHas('exam_schedules', [
-            'id'       => $schedule->id,
+            'id' => $schedule->id,
             'semester' => 6,
         ]);
     }
 
-    public function test_teacher_can_update_own_diff_cert(): void
+    public function test_dispatcher_can_update_any_record(): void
     {
-        [$teacherUser, $teacher] = $this->createTeacherUser();
+        $schedule = $this->makeSchedule();
+        $dispatcher = $this->createDispatcher();
 
-        $schedule = $this->makeSchedule([
-            'type'            => 'diff_cert',
-            'teacher_id'      => $teacher->id,
-            'is_consultation' => false,
-        ]);
-
-        $this->actingAs($teacherUser)
+        $this->actingAs($dispatcher)
             ->putJson('/api/schedules/' . $schedule->id, $this->makePayload([
-                'type'       => 'diff_cert',
-                'teacher_id' => $teacher->id,
-                'semester'   => 7,
+                'semester' => 7,
             ]))
             ->assertOk();
 
         $this->assertDatabaseHas('exam_schedules', [
-            'id'       => $schedule->id,
+            'id' => $schedule->id,
             'semester' => 7,
-            'type'     => 'diff_cert',
         ]);
     }
 
-    public function test_teacher_cannot_update_foreign_or_exam(): void
+    public function test_teacher_can_update_own_consultation(): void
+    {
+        [$teacherUser, $teacher] = $this->createTeacherUser();
+
+        $schedule = $this->makeSchedule([
+            'type' => 'exam',
+            'teacher_id' => $teacher->id,
+            'is_consultation' => true,
+        ]);
+
+        $this->actingAs($teacherUser)
+            ->putJson('/api/schedules/' . $schedule->id, $this->makePayload([
+                'type' => 'exam',
+                'teacher_id' => $teacher->id,
+                'is_consultation' => true,
+                'semester' => 7,
+            ]))
+            ->assertOk();
+
+        $this->assertDatabaseHas('exam_schedules', [
+            'id' => $schedule->id,
+            'semester' => 7,
+            'type' => 'exam',
+            'is_consultation' => 1,
+        ]);
+    }
+
+    public function test_teacher_cannot_update_foreign_record(): void
     {
         [$teacherUser, $teacher] = $this->createTeacherUser();
 
         $foreign = $this->makeSchedule([
-            'type'            => 'diff_cert',
-            'teacher_id'      => $this->dict['teacher']->id,
+            'type' => 'exam',
+            'teacher_id' => $this->dict['teacher']->id,
             'is_consultation' => false,
         ]);
 
         $this->actingAs($teacherUser)
             ->putJson('/api/schedules/' . $foreign->id, $this->makePayload([
-                'type'       => 'diff_cert',
+                'type' => 'exam',
                 'teacher_id' => $this->dict['teacher']->id,
             ]))
-            ->assertStatus(403);
-
-        $exam = $this->makeSchedule([
-            'type'       => 'exam',
-            'teacher_id' => $teacher->id,
-        ]);
-
-        $this->actingAs($teacherUser)
-            ->putJson('/api/schedules/' . $exam->id, $this->makePayload())
             ->assertStatus(403);
     }
 
     public function test_patch_updates_partial(): void
     {
         $schedule = $this->makeSchedule();
-        $admin    = $this->createAdmin();
+        $admin = $this->createAdmin();
 
         $this->actingAs($admin)
             ->patchJson('/api/schedules/' . $schedule->id, $this->makePayload(['semester' => 8]))
             ->assertOk();
 
         $this->assertDatabaseHas('exam_schedules', [
-            'id'       => $schedule->id,
+            'id' => $schedule->id,
             'semester' => 8,
         ]);
     }
@@ -402,7 +446,7 @@ class ExamScheduleApiTest extends TestCase
     public function test_admin_can_delete_any(): void
     {
         $schedule = $this->makeSchedule();
-        $admin    = $this->createAdmin();
+        $admin = $this->createAdmin();
 
         $this->actingAs($admin)
             ->deleteJson('/api/schedules/' . $schedule->id)
@@ -412,23 +456,34 @@ class ExamScheduleApiTest extends TestCase
         $this->assertDatabaseMissing('exam_schedules', ['id' => $schedule->id]);
     }
 
-    public function test_teacher_can_delete_only_own_diff_cert(): void
+    public function test_dispatcher_can_delete_any(): void
+    {
+        $schedule = $this->makeSchedule();
+        $dispatcher = $this->createDispatcher();
+
+        $this->actingAs($dispatcher)
+            ->deleteJson('/api/schedules/' . $schedule->id)
+            ->assertOk();
+
+        $this->assertDatabaseMissing('exam_schedules', ['id' => $schedule->id]);
+    }
+
+    public function test_teacher_cannot_delete_own_or_foreign(): void
     {
         [$teacherUser, $teacher] = $this->createTeacherUser();
 
         $own = $this->makeSchedule([
-            'type'       => 'diff_cert',
+            'type' => 'exam',
             'teacher_id' => $teacher->id,
+            'is_consultation' => true,
         ]);
 
         $this->actingAs($teacherUser)
             ->deleteJson('/api/schedules/' . $own->id)
-            ->assertOk();
-
-        $this->assertDatabaseMissing('exam_schedules', ['id' => $own->id]);
+            ->assertStatus(403);
 
         $foreign = $this->makeSchedule([
-            'type'       => 'diff_cert',
+            'type' => 'exam',
             'teacher_id' => $this->dict['teacher']->id,
         ]);
 
@@ -440,11 +495,14 @@ class ExamScheduleApiTest extends TestCase
     public function test_non_privileged_role_cannot_delete(): void
     {
         $schedule = $this->makeSchedule();
-        $student  = User::factory()->create(['role' => 'user']);
 
-        $this->actingAs($student)
-            ->deleteJson('/api/schedules/' . $schedule->id)
-            ->assertStatus(403);
+        foreach (['user', 'sergeant', 'curator', 'study_office', 'commander'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+
+            $this->actingAs($user)
+                ->deleteJson('/api/schedules/' . $schedule->id)
+                ->assertStatus(403);
+        }
     }
 
     public function test_is_consultation_filter(): void
@@ -455,8 +513,8 @@ class ExamScheduleApiTest extends TestCase
         $this->makeSchedule(['type' => 'diff_cert', 'is_consultation' => false]);
         $this->makeSchedule([
             'is_consultation' => true,
-            'starts_at'       => '2026-12-26 10:00',
-            'ends_at'         => '2026-12-26 10:45',
+            'starts_at' => '2026-12-26 10:00',
+            'ends_at' => '2026-12-26 10:45',
         ]);
 
         $this->actingAs($admin)
@@ -509,7 +567,7 @@ class ExamScheduleApiTest extends TestCase
         for ($i = 0; $i < 3; $i++) {
             $this->makeSchedule([
                 'starts_at' => '2026-12-' . (20 + $i) . ' 09:00:00',
-                'ends_at'   => '2026-12-' . (20 + $i) . ' 09:45:00',
+                'ends_at' => '2026-12-' . (20 + $i) . ' 09:45:00',
             ]);
         }
 
@@ -523,5 +581,159 @@ class ExamScheduleApiTest extends TestCase
             ->getJson('/api/schedules?per_page=9999')
             ->assertOk()
             ->assertJsonPath('per_page', 100);
+    }
+
+    public function test_user_sees_only_own_group(): void
+    {
+        $this->makeSchedule(['group_id' => $this->dict['group']->id]);
+
+        $otherGroup = Group::create([
+            'company_id' => $this->dict['group']->company_id,
+            'name' => 'Другая-' . uniqid(),
+        ]);
+        $this->makeSchedule(['group_id' => $otherGroup->id]);
+
+        $cadet = User::factory()->create(['role' => 'user']);
+        \DB::table('student_profiles')->insert([
+            'user_id' => $cadet->id,
+            'group_id' => $this->dict['group']->id,
+        ]);
+
+        $response = $this->actingAs($cadet)->getJson('/api/schedules')->assertOk();
+
+        $this->assertSame(1, $response->json('total'));
+        $this->assertSame($this->dict['group']->id, $response->json('data.0.group_id'));
+    }
+
+    public function test_curator_sees_only_own_groups(): void
+    {
+        $this->makeSchedule(['group_id' => $this->dict['group']->id]);
+
+        $otherGroup = Group::create([
+            'company_id' => $this->dict['group']->company_id,
+            'name' => 'Другая-' . uniqid(),
+        ]);
+        $this->makeSchedule(['group_id' => $otherGroup->id]);
+
+        $curator = User::factory()->create(['role' => 'curator']);
+        $this->dict['group']->update(['curator_id' => $curator->id]);
+
+        $response = $this->actingAs($curator)->getJson('/api/schedules')->assertOk();
+
+        $this->assertSame(1, $response->json('total'));
+        $this->assertSame($this->dict['group']->id, $response->json('data.0.group_id'));
+    }
+
+    public function test_teacher_sees_only_own_records(): void
+    {
+        [$teacherUser, $teacher] = $this->createTeacherUser();
+
+        $this->makeSchedule(['teacher_id' => $teacher->id]);
+        $this->makeSchedule(['teacher_id' => $this->dict['teacher']->id]);
+
+        $response = $this->actingAs($teacherUser)->getJson('/api/schedules')->assertOk();
+
+        $this->assertSame(1, $response->json('total'));
+        $this->assertSame($teacher->id, $response->json('data.0.teacher_id'));
+    }
+
+    public function test_user_cannot_override_group_filter(): void
+    {
+        $this->makeSchedule(['group_id' => $this->dict['group']->id]);
+
+        $otherGroup = Group::create([
+            'company_id' => $this->dict['group']->company_id,
+            'name' => 'Другая-' . uniqid(),
+        ]);
+        $this->makeSchedule(['group_id' => $otherGroup->id]);
+
+        $cadet = User::factory()->create(['role' => 'user']);
+        \DB::table('student_profiles')->insert([
+            'user_id' => $cadet->id,
+            'group_id' => $this->dict['group']->id,
+        ]);
+
+        $response = $this->actingAs($cadet)
+            ->getJson('/api/schedules?group_id=' . $otherGroup->id)
+            ->assertOk();
+
+        $this->assertSame(1, $response->json('total'));
+        $this->assertSame($this->dict['group']->id, $response->json('data.0.group_id'));
+    }
+
+    public function test_semester_filter_rejects_values_above_ten(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->makeSchedule(['semester' => 10]);
+        $this->makeSchedule(['semester' => 5]);
+
+        $this->actingAs($admin)
+            ->getJson('/api/schedules?semester=10')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->actingAs($admin)
+            ->getJson('/api/schedules?semester=11')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_store_rejects_room_time_conflict(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->makeSchedule([
+            'room_id' => $this->dict['room']->id,
+            'starts_at' => '2026-12-25 09:00:00',
+            'ends_at' => '2026-12-25 09:45:00',
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson('/api/schedules', $this->makePayload([
+                'room_id' => $this->dict['room']->id,
+                'starts_at' => '2026-12-25 09:15',
+                'ends_at' => '2026-12-25 10:00',
+            ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('room_id');
+    }
+
+    public function test_store_allows_different_room_or_time(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->makeSchedule([
+            'room_id' => $this->dict['room']->id,
+            'starts_at' => '2026-12-25 09:00:00',
+            'ends_at' => '2026-12-25 09:45:00',
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson('/api/schedules', $this->makePayload([
+                'room_id' => $this->dict['room']->id,
+                'starts_at' => '2026-12-25 10:00',
+                'ends_at' => '2026-12-25 10:45',
+            ]))
+            ->assertStatus(201);
+    }
+
+    public function test_update_allows_same_record_without_conflict(): void
+    {
+        $admin = $this->createAdmin();
+        $schedule = $this->makeSchedule([
+            'room_id' => $this->dict['room']->id,
+            'starts_at' => '2026-12-25 09:00:00',
+            'ends_at' => '2026-12-25 09:45:00',
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson('/api/schedules/' . $schedule->id, $this->makePayload([
+                'room_id' => $this->dict['room']->id,
+                'starts_at' => '2026-12-25 09:00',
+                'ends_at' => '2026-12-25 09:45',
+                'semester' => 7,
+            ]))
+            ->assertOk();
     }
 }
