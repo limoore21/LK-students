@@ -1,0 +1,14 @@
+{
+    "compilerOptions": {
+        "target": "ES2017",
+        "module": "none",
+        "lib": ["ES2017", "DOM"],
+        "types": [],
+        "strict": true,
+        "noEmitOnError": true,
+        "outFile": "public/js/journal.js",
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true
+    },
+    "include": ["resources/js/journal.ts"]
+}

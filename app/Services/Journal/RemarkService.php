@@ -4,18 +4,29 @@ namespace App\Services\Journal;
 
 use App\Models\Journal\Remark;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 
 class RemarkService
 {
+    public function __construct(
+        private readonly AccessService $accessService,
+    ) {
+    }
+
     /**
      * Создать замечание по дисциплине.
      * Если курсант не выбран — замечание групповое.
+     * Старшина может добавлять замечания только своей группе.
      */
-    public function create(User $author, array $data): Remark
+    public function create(User $author, int $groupId, array $data): Remark
     {
+        if ($author->role === 'sergeant' && $groupId !== $this->accessService->ownGroupId($author)) {
+            throw new AuthorizationException('Старшина может добавлять замечания только своей группе.');
+        }
+
         return Remark::create([
-            'group_id' => (int) $data['group_id'],
+            'group_id' => $groupId,
             'user_id' => isset($data['user_id']) && $data['user_id'] !== '' ? (int) $data['user_id'] : null,
             'date' => $data['date'],
             'text' => $data['text'],

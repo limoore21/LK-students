@@ -38,6 +38,18 @@ class AccessService
         return $ids->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
+    /** Группа, закреплённая за пользователем в личном деле (student_profiles) */
+    public function ownGroupId(User $user): ?int
+    {
+        $groupId = DB::table('student_profiles')
+            ->where('user_id', $user->id)
+            ->whereNotNull('group_id')
+            ->orderBy('id')
+            ->value('group_id');
+
+        return $groupId !== null ? (int) $groupId : null;
+    }
+
     /** Может ли пользователь открыть журнал группы */
     public function canViewGroup(User $user, int $groupId): bool
     {

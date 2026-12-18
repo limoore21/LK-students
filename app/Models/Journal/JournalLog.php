@@ -66,6 +66,20 @@ class JournalLog extends Model
         });
     }
 
+    /**
+     * Что произошло с отметкой — текст для истории изменений.
+     * Этим же текстом заполняется ответ на сохранение отметки без перезагрузки.
+     */
+    public function actionText(): string
+    {
+        return match ($this->action) {
+            'created' => 'Добавлено: '.($this->new_status ?? '—'),
+            'updated' => ($this->old_status ?? '—').' → '.($this->new_status ?? '—'),
+            'deleted' => ($this->old_status ?? '—').' → Присутствует',
+            default => (string) $this->action,
+        };
+    }
+
     public function journalRecord(): BelongsTo
     {
         return $this->belongsTo(JournalRecord::class, 'record_id');
