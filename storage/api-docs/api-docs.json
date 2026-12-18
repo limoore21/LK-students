@@ -2752,6 +2752,7 @@
                     "Рапорты - Командир"
                 ],
                 "summary": "Согласовать рапорт командиром",
+                "description": "Командир роты одобряет рапорт. Для объяснительной записки статус сразу меняется на approved, для обычного рапорта — если куратор уже согласовал, статус pending_head_approval.",
                 "operationId": "0e5d181b378d0b833f1e3f7b794bcb5c",
                 "parameters": [
                     {
@@ -2881,6 +2882,7 @@
                     "Рапорты - Куратор"
                 ],
                 "summary": "Согласовать рапорт куратором",
+                "description": "Куратор одобряет рапорт. Для объяснительной записки статус сразу меняется на approved, для обычного рапорта — ждём согласования командира.",
                 "operationId": "c704f4c7864f9b6797ffbfe9d9853dd1",
                 "parameters": [
                     {
@@ -3075,8 +3077,8 @@
                 "tags": [
                     "Рапорты"
                 ],
-                "summary": "Повторная подача рапорта после уточнения или возврата",
-                "description": "Создаёт новый рапорт с attempt + 1 на основе возвращённого. Доступно только для статусов needs_clarification и returned.",
+                "summary": "Повторная подача рапорта",
+                "description": "Создаёт новый рапорт с attempt + 1 после запроса уточнения (needs_clarification) или возврата (returned). Старые решения остаются в истории.",
                 "operationId": "17175b79607b6cfb75390840b8edb4af",
                 "parameters": [
                     {
@@ -3091,23 +3093,20 @@
                 ],
                 "requestBody": {
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
                                 "type": "object",
                                 "properties": {
                                     "report_type_id": {
                                         "type": "integer",
-                                        "description": "Тип рапорта",
                                         "example": 1
                                     },
                                     "subject": {
                                         "type": "string",
-                                        "description": "Тема",
                                         "example": "Уточнённая тема"
                                     },
                                     "body": {
                                         "type": "string",
-                                        "description": "Содержание",
                                         "example": "Уточнённое содержание"
                                     },
                                     "desired_date": {
@@ -3122,6 +3121,13 @@
                                             "commander"
                                         ],
                                         "example": "curator"
+                                    },
+                                    "files[]": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        }
                                     }
                                 },
                                 "required": [
@@ -3194,7 +3200,7 @@
                     "Рапорты - Зав. отделением"
                 ],
                 "summary": "Вынести решение по рапорту",
-                "description": "Зав. отделением принимает решение: approve / reject / needs_clarification. При needs_clarification рапорт возвращается курсанту для повторной подачи.",
+                "description": "Зав. отделением принимает итоговое решение: одобрить / отклонить / запросить уточнение. При needs_clarification рапорт возвращается курсанту для повторной подачи.",
                 "operationId": "1711a4f41ebd48c0d610aea7dff2f42c",
                 "parameters": [
                     {
@@ -3209,7 +3215,7 @@
                 ],
                 "requestBody": {
                     "content": {
-                        "application/json": {
+                        "multipart/form-data": {
                             "schema": {
                                 "type": "object",
                                 "properties": {
@@ -3231,7 +3237,7 @@
                                     "file": {
                                         "type": "string",
                                         "format": "binary",
-                                        "description": "Файл решения (опционально)"
+                                        "description": "Файл решения (PDF/DOCX/JPG/PNG, до 5 МБ, опционально)"
                                     }
                                 },
                                 "required": [
@@ -3245,7 +3251,7 @@
                 },
                 "responses": {
                     "302": {
-                        "description": "Решение сохранено"
+                        "description": "Решение сохранено, курсант уведомлён"
                     },
                     "404": {
                         "description": "Рапорт не найден"

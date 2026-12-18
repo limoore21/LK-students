@@ -14,6 +14,7 @@ use App\Models\StudentProfile;
 use App\Models\Group;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 
 class StudentReportController extends Controller
@@ -218,40 +219,43 @@ public function show($id)
     return view('student.reports.show', compact('report'));
 }
 
-    #[OA\Post(
-    path: '/student/reports/{id}/resubmit',
-    summary: 'Повторная подача рапорта после уточнения или возврата',
-    description: 'Создаёт новый рапорт с attempt + 1 на основе возвращённого. ' .
-                 'Доступно только для статусов needs_clarification и returned.',
-    tags: ['Рапорты'],
-    parameters: [
-        new OA\Parameter(
-            name: 'id',
-            in: 'path',
+   #[OA\Post(
+        path: '/student/reports/{id}/resubmit',
+        summary: 'Повторная подача рапорта',
+        description: 'Создаёт новый рапорт с attempt + 1 после запроса уточнения (needs_clarification) или возврата (returned). Старые решения остаются в истории.',
+        tags: ['Рапорты'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                required: true,
+                schema: new OA\Schema(type: 'integer'),
+                description: 'ID исходного рапорта'
+            )
+        ],
+        requestBody: new OA\RequestBody(
             required: true,
-            schema: new OA\Schema(type: 'integer'),
-            description: 'ID исходного рапорта'
-        )
-    ],
-    requestBody: new OA\RequestBody(
-        required: true,
-        content: new OA\JsonContent(
-            required: ['report_type_id', 'subject', 'body'],
-            properties: [
-                new OA\Property(property: 'report_type_id', type: 'integer', description: 'Тип рапорта', example: 1),
-                new OA\Property(property: 'subject', type: 'string', description: 'Тема', example: 'Уточнённая тема'),
-                new OA\Property(property: 'body', type: 'string', description: 'Содержание', example: 'Уточнённое содержание'),
-                new OA\Property(property: 'desired_date', type: 'string', format: 'date', example: '2026-12-25'),
-                new OA\Property(property: 'addressee_type', type: 'string', enum: ['curator', 'commander'], example: 'curator'),
-            ]
-        )
-    ),
-    responses: [
-        new OA\Response(response: 302, description: 'Рапорт подан повторно'),
-        new OA\Response(response: 404, description: 'Рапорт не найден'),
-        new OA\Response(response: 422, description: 'Ошибка валидации или статус не позволяет повторную подачу')
-    ]
-)]
+            content: new OA\MediaType(
+                mediaType: 'multipart/form-data',
+                schema: new OA\Schema(
+                    required: ['report_type_id', 'subject', 'body'],
+                    properties: [
+                        new OA\Property(property: 'report_type_id', type: 'integer', example: 1),
+                        new OA\Property(property: 'subject', type: 'string', example: 'Уточнённая тема'),
+                        new OA\Property(property: 'body', type: 'string', example: 'Уточнённое содержание'),
+                        new OA\Property(property: 'desired_date', type: 'string', format: 'date', example: '2026-12-25'),
+                        new OA\Property(property: 'addressee_type', type: 'string', enum: ['curator', 'commander'], example: 'curator'),
+                        new OA\Property(property: 'files[]', type: 'array', items: new OA\Items(type: 'string', format: 'binary')),
+                    ]
+                )
+            )
+        ),
+        responses: [
+            new OA\Response(response: 302, description: 'Рапорт подан повторно'),
+            new OA\Response(response: 404, description: 'Рапорт не найден'),
+            new OA\Response(response: 422, description: 'Ошибка валидации или статус не позволяет повторную подачу'),
+        ]
+    )]
 
 public function resubmit(Request $request, $id)
 {

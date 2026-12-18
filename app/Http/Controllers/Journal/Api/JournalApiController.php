@@ -626,11 +626,13 @@ class JournalApiController extends Controller
         path: '/v1/journal/export',
         operationId: 'journalApiExport',
         summary: 'Выгрузка журнала в Excel',
-        description: 'Полный адрес: GET /api/v1/journal/export. Файл .xlsx с листами «Журнал», «Сводка» и «Подписи» за выбранную неделю.',
+        description: 'Полный адрес: GET /api/v1/journal/export. Файл .xlsx за неделю (period=week, листы «Журнал», «Сводка», «Подписи») или за месяц (period=month, по листу на неделю, «Сводка» и «Подписи» за месяц).',
         tags: ['API журнала'],
         parameters: [
             new OA\Parameter(name: 'group_id', in: 'query', required: true, description: 'ID группы', schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'period', in: 'query', required: false, description: 'week (по умолчанию) или month', schema: new OA\Schema(type: 'string', enum: ['week', 'month'])),
             new OA\Parameter(name: 'week', in: 'query', required: false, description: 'Дата недели (ГГГГ-ММ-ДД)', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'month', in: 'query', required: false, description: 'Месяц (ГГГГ-ММ)', schema: new OA\Schema(type: 'string', example: '2026-12')),
         ],
         responses: [
             new OA\Response(

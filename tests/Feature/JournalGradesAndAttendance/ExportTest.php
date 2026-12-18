@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\JournalGradesAndAttendance;
 
-use App\Models\Journal\Status;
 use App\Models\Structure\Group;
 use App\Models\StudentProfile;
 use App\Models\User;
+use App\Support\XlsxReader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -61,8 +61,25 @@ class ExportTest extends TestCase
 
         $response->assertOk();
         $response->assertDownload();
+        $this->assertStringStartsWith('PK', $response->getContent());
 
-        $this->assertStringStartsWith('PK', $response->streamedContent());
+        // .xlsx — ZIP-архив: разбираем его штатным XlsxReader (нужно только расширение zip).
+        // Пустые строки XlsxReader не возвращает, поэтому индексы идут подряд.
+        $tmp = tempnam(sys_get_temp_dir(), 'xlsx_test_');
+        file_put_contents($tmp, $response->getContent());
+
+        try {
+            $rows = XlsxReader::read($tmp);
+        } finally {
+            @unlink($tmp);
+        }
+
+        $this->assertSame('Учет посещаемости', $rows[1][0]);
+        $this->assertSame('Группа: '.$group->name, $rows[3][0]);
+        $this->assertSame('Иванов Иван', $rows[5][1]);
+        $this->assertSame('0', $rows[5][2]); // отметок в месяце нет
+        $this->assertSame('Итого', $rows[6][0]);
+        $this->assertSame('0', $rows[6][2]);
     }
 
     public function test_curator_can_export_monthly_for_own_group(): void
@@ -122,6 +139,7 @@ class ExportTest extends TestCase
 
         $this->actingAs($admin)
             ->getJson('/journal-grades/journal/monthly/export?group_id=999999')
-            ->assertStatus(422)->assertJsonValidationErrors(['group_id']);
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['group_id']);
     }
 }
