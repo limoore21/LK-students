@@ -45,7 +45,7 @@
 
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Тип документа</label>
-                        <select name="status_id" class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        <select name="status_id" class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                             @foreach ($statuses as $st)
                                 <option value="{{ $st->id }}" @selected((int) $st->id === (int) $document->status_id)>{{ $st->name }} ({{ $st->code }})</option>
                             @endforeach
@@ -54,7 +54,7 @@
 
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Новый файл (необязательно)</label>
-                        <input type="file" name="file" class="mt-1 w-full text-sm text-slate-700">
+                        <input type="file" name="file" class="mt-1 w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-slate-200">
                         <p class="mt-1 text-xs text-slate-500">
                             PDF, JPG или PNG до 5 МБ. Если новый файл не выбрать, останется прежний.
                         </p>
@@ -62,12 +62,12 @@
 
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Дата начала</label>
-                        <input type="date" name="date_from" value="{{ $document->date_from?->format('Y-m-d') }}" required class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        <input type="date" name="date_from" value="{{ $document->date_from?->format('Y-m-d') }}" required class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                     </div>
 
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Дата окончания</label>
-                        <input type="date" name="date_to" value="{{ $document->date_to?->format('Y-m-d') }}" required class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        <input type="date" name="date_to" value="{{ $document->date_to?->format('Y-m-d') }}" required class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-blue-900 focus:ring-blue-900 text-sm">
                     </div>
 
                     <div class="sm:col-span-2 flex flex-wrap gap-3">
