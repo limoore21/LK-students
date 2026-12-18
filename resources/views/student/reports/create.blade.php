@@ -50,7 +50,6 @@
 
                             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
                             <option value=""> Выберите адресата </option>
-
                             <option value="curator" {{ old('addressee_type') == 'curator' ? 'selected' : '' }}>Классный руководитель</option>
                             <option value="commander" {{ old('addressee_type') == 'commander' ? 'selected' : '' }}>Командир роты</option>
                         </select>

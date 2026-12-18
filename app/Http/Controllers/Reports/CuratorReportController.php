@@ -80,23 +80,24 @@ class CuratorReportController extends Controller
     }
 
     #[OA\Post(
-    path: '/curator/reports/{id}/approve',
-    summary: 'Согласовать рапорт куратором',
-    tags: ['Рапорты - Куратор'],
-    parameters: [
-        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
-    ],
-    requestBody: new OA\RequestBody(
-        content: new OA\JsonContent(
-            properties: [
-                new OA\Property(property: 'comment', type: 'string', example: 'Ок')
-            ]
-        )
-    ),
-    responses: [
-        new OA\Response(response: 302, description: 'Рапорт согласован'),
-        new OA\Response(response: 404, description: 'Рапорт или согласование не найдены')
-    ]
+        path: '/curator/reports/{id}/approve',
+        summary: 'Согласовать рапорт куратором',
+        description: 'Куратор одобряет рапорт. Для объяснительной записки статус сразу меняется на approved, для обычного рапорта — ждём согласования командира.',
+        tags: ['Рапорты - Куратор'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+        ],
+        requestBody: new OA\RequestBody(
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'comment', type: 'string', example: 'Ок'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 302, description: 'Рапорт согласован'),
+            new OA\Response(response: 404, description: 'Рапорт или согласование не найдены'),
+        ]
     )]
 
   public function approve(Request $request, $id)
