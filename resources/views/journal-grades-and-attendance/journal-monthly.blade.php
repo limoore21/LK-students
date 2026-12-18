@@ -13,7 +13,6 @@
                     <p class="text-gray-600 text-sm mt-1">Сводка за месяц ({{ $monthName }})</p>
                 </div>
                 <div class="flex space-x-2">
-<<<<<<< HEAD
                     <a href="{{ route('journal-grades.journal.index') }}"
                        class="px-4 py-2 text-sm rounded-md bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">
                         Недельная матрица
@@ -26,10 +25,7 @@
                        class="px-4 py-2 text-sm rounded-md bg-green-600 text-white font-medium hover:bg-green-700">
                         Экспорт Excel
                     </a>
-=======
-                    <a href="{{ route('journal-grades.journal.index') }}" class="px-4 py-2 text-sm rounded-md bg-white border border-gray-300 text-gray-700 hover:bg-gray-50">Недельная матрица</a>
-                    <a href="{{ route('journal-grades.journal.monthly') }}" class="px-4 py-2 text-sm rounded-md bg-indigo-600 text-white font-medium">Сводка за месяц</a>
->>>>>>> origin/develop
+                    
                 </div>
             </div>
 
