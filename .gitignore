@@ -3,6 +3,7 @@
 .env
 .env.backup
 .env.production
+.env.dusk.local
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -25,3 +26,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+composer.phar
+
+# Статическое превью модуля расписания (локальная демонстрация, не часть проекта)
+/preview

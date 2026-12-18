@@ -1,0 +1,473 @@
+<mxfile host="app.diagrams.net" agent="TechLead">
+  <diagram id="db-schema-merged-v2" name="ЛК Курсанта — Полная схема БД (v2)">
+    <mxGraphModel dx="3000" dy="1500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1450" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== БАЗОВЫЕ И СИСТЕМНЫЕ ТАБЛИЦЫ ==================== -->
+
+        <!-- users -->
+        <mxCell id="users" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#dae8fc;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#6c8ebf;strokeWidth=1;fontSize=14;align=center;" value="users" vertex="1">
+          <mxGeometry height="264" width="400" x="-420" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="u_id" parent="users" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+          <mxGeometry height="26" width="400" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="u_name" parent="users" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="name : string" vertex="1">
+          <mxGeometry height="26" width="400" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="u_email" parent="users" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔒 email : string" vertex="1">
+          <mxGeometry height="26" width="400" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="u_email_verified" parent="users" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="email_verified_at : timestamp ?" vertex="1">
+          <mxGeometry height="26" width="400" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="u_role" parent="users" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="role : enum(user,sergeant,teacher,curator,study_office,admin)" vertex="1">
+          <mxGeometry height="26" width="400" y="134" as="geometry" />
+        </mxCell>
+        <mxCell id="u_password" parent="users" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="password : string" vertex="1">
+          <mxGeometry height="26" width="400" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="u_avatar_path" parent="users" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="avatar_path : string ?" vertex="1">
+          <mxGeometry height="26" width="400" y="186" as="geometry" />
+        </mxCell>
+        <mxCell id="u_avatar_status" parent="users" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="avatar_status : enum(none,pending,approved,rejected)" vertex="1">
+          <mxGeometry height="26" width="400" y="212" as="geometry" />
+        </mxCell>
+        <mxCell id="u_remember" parent="users" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="remember_token : string ?" vertex="1">
+          <mxGeometry height="26" width="400" y="238" as="geometry" />
+        </mxCell>
+
+        <!-- student_profiles (без group_name, с group_id и subgroup) -->
+        <mxCell id="profiles" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#d5e8d4;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#82b366;strokeWidth=1;fontSize=14;align=center;" value="student_profiles" vertex="1">
+          <mxGeometry height="238" width="380" x="140" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="p_id" parent="profiles" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+          <mxGeometry height="26" width="380" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p_user_id" parent="profiles" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 user_id : bigint (UQ, FK → users.id)" vertex="1">
+          <mxGeometry height="26" width="380" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="p_group_id" parent="profiles" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 group_id : bigint ? (FK → study_groups.id)" vertex="1">
+          <mxGeometry height="26" width="380" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="p_subgroup" parent="profiles" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="subgroup : tinyint ? (0 — вся группа, 1/2 — подгруппа)" vertex="1">
+          <mxGeometry height="26" width="380" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="p_fio" parent="profiles" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="last_name, first_name, middle_name : string ?" vertex="1">
+          <mxGeometry height="26" width="380" y="134" as="geometry" />
+        </mxCell>
+        <mxCell id="p_dob" parent="profiles" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="date_of_birth : date ?" vertex="1">
+          <mxGeometry height="26" width="380" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="p_course" parent="profiles" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="course : integer ?" vertex="1">
+          <mxGeometry height="26" width="380" y="186" as="geometry" />
+        </mxCell>
+        <mxCell id="p_timestamps" parent="profiles" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+          <mxGeometry height="26" width="380" y="212" as="geometry" />
+        </mxCell>
+
+        <!-- study_groups -->
+        <mxCell id="study_groups" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#d5e8d4;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#82b366;strokeWidth=1;fontSize=14;align=center;" value="study_groups" vertex="1">
+          <mxGeometry height="186" width="370" x="680" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="g_id" parent="study_groups" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+          <mxGeometry height="26" width="370" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="g_name" parent="study_groups" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔒 name : string" vertex="1">
+          <mxGeometry height="26" width="370" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="g_course" parent="study_groups" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="course : integer ?" vertex="1">
+          <mxGeometry height="26" width="370" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="g_curator" parent="study_groups" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 curator_id : bigint ? (FK → users.id)" vertex="1">
+          <mxGeometry height="26" width="370" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="g_ts" parent="study_groups" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+          <mxGeometry height="26" width="370" y="134" as="geometry" />
+        </mxCell>
+
+        <!-- sessions (системная Laravel) -->
+        <mxCell id="sessions" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#ffe6cc;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#d79b00;strokeWidth=1;fontSize=14;align=center;" value="sessions (системная Laravel)" vertex="1">
+          <mxGeometry height="190" width="400" x="-420" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="s_id" parent="sessions" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : string" vertex="1">
+          <mxGeometry height="26" width="400" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="s_user_id" parent="sessions" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 user_id : bigint ? (FK → users.id)" vertex="1">
+          <mxGeometry height="26" width="400" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="s_ip" parent="sessions" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="ip_address : string ?" vertex="1">
+          <mxGeometry height="26" width="400" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="s_ua" parent="sessions" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="user_agent : text ?" vertex="1">
+          <mxGeometry height="26" width="400" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="s_payload" parent="sessions" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="payload : longText" vertex="1">
+          <mxGeometry height="26" width="400" y="134" as="geometry" />
+        </mxCell>
+        <mxCell id="s_last" parent="sessions" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="last_activity : integer" vertex="1">
+          <mxGeometry height="26" width="400" y="160" as="geometry" />
+        </mxCell>
+
+        <!-- password_reset_tokens (системная Laravel) -->
+        <mxCell id="tokens" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#f8cecc;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#b85450;strokeWidth=1;fontSize=14;align=center;" value="password_reset_tokens (системная Laravel)" vertex="1">
+          <mxGeometry height="114" width="400" x="-420" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="t_email" parent="tokens" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 email : string" vertex="1">
+          <mxGeometry height="26" width="400" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_token" parent="tokens" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="token : string" vertex="1">
+          <mxGeometry height="26" width="400" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="t_created" parent="tokens" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="created_at : timestamp ?" vertex="1">
+          <mxGeometry height="26" width="400" y="82" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== СПРАВОЧНИКИ РАСПИСАНИЯ ==================== -->
+
+        <!-- subjects -->
+        <mxCell id="subjects" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#e1d5e7;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#9673a6;strokeWidth=1;fontSize=14;align=center;" value="subjects" vertex="1">
+          <mxGeometry height="114" width="350" x="140" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="sub_id" parent="subjects" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+          <mxGeometry height="26" width="350" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="sub_name" parent="subjects" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔒 name : string" vertex="1">
+          <mxGeometry height="26" width="350" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="sub_ts" parent="subjects" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+          <mxGeometry height="26" width="350" y="82" as="geometry" />
+        </mxCell>
+
+        <!-- teachers (с user_id для аккаунта и входа) -->
+        <mxCell id="teachers" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#e1d5e7;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#9673a6;strokeWidth=1;fontSize=14;align=center;" value="teachers" vertex="1">
+          <mxGeometry height="166" width="380" x="680" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="t_id" parent="teachers" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+          <mxGeometry height="26" width="380" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="t_user_id" parent="teachers" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔗 user_id : bigint ? (UQ, FK → users.id)" vertex="1">
+          <mxGeometry height="26" width="380" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="t_name" parent="teachers" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="full_name : string" vertex="1">
+          <mxGeometry height="26" width="380" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="t_room" parent="teachers" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 default_room_id : bigint ? (FK → rooms.id)" vertex="1">
+          <mxGeometry height="26" width="380" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="t_ts" parent="teachers" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+          <mxGeometry height="26" width="380" y="134" as="geometry" />
+        </mxCell>
+
+        <!-- rooms -->
+        <mxCell id="rooms" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#e1d5e7;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#9673a6;strokeWidth=1;fontSize=14;align=center;" value="rooms" vertex="1">
+          <mxGeometry height="114" width="350" x="1220" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="r_id" parent="rooms" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+          <mxGeometry height="26" width="350" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="r_number" parent="rooms" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔒 number : string" vertex="1">
+          <mxGeometry height="26" width="350" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="r_ts" parent="rooms" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+          <mxGeometry height="26" width="350" y="82" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== РАСПИСАНИЕ, ИМПОРТ И ЖУРНАЛ ==================== -->
+
+        <!-- schedule_lessons (с подгруппой и анти-конфликтом по группе/подгруппе, учителю и кабинету) -->
+        <mxCell id="lessons" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#fff2cc;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#d6b656;strokeWidth=1;fontSize=14;align=center;" value="schedule_lessons" vertex="1">
+          <mxGeometry height="316" width="440" x="680" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="l_id" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+          <mxGeometry height="26" width="440" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="l_group" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 group_id : bigint (FK → study_groups.id)" vertex="1">
+          <mxGeometry height="26" width="440" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="l_subgroup" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="subgroup : tinyint (0 — вся группа, 1/2 — подгруппа)" vertex="1">
+          <mxGeometry height="26" width="440" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="l_date" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="date : date (UQ: group_id+date+pair_number+subgroup)" vertex="1">
+          <mxGeometry height="26" width="440" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pair" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="pair_number : tinyint" vertex="1">
+          <mxGeometry height="26" width="440" y="134" as="geometry" />
+        </mxCell>
+        <mxCell id="l_subject" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 subject_id : bigint (FK → subjects.id)" vertex="1">
+          <mxGeometry height="26" width="440" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="l_teacher" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 teacher_id : bigint ? (FK → teachers.id, UQ: date+pair+teacher)" vertex="1">
+          <mxGeometry height="26" width="440" y="186" as="geometry" />
+        </mxCell>
+        <mxCell id="l_room" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 room_id : bigint ? (FK → rooms.id, UQ: date+pair+room)" vertex="1">
+          <mxGeometry height="26" width="440" y="212" as="geometry" />
+        </mxCell>
+        <mxCell id="l_source" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="source : enum(excel_import,manual)" vertex="1">
+          <mxGeometry height="26" width="440" y="238" as="geometry" />
+        </mxCell>
+        <mxCell id="l_upd" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 updated_by : bigint ? (FK → users.id)" vertex="1">
+          <mxGeometry height="26" width="440" y="264" as="geometry" />
+        </mxCell>
+        <mxCell id="l_ts" parent="lessons" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+          <mxGeometry height="26" width="440" y="290" as="geometry" />
+        </mxCell>
+
+        <!-- schedule_day_images -->
+        <mxCell id="day_images" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#fff2cc;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#d6b656;strokeWidth=1;fontSize=14;align=center;" value="schedule_day_images" vertex="1">
+          <mxGeometry height="186" width="370" x="1220" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="di_id" parent="day_images" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+          <mxGeometry height="26" width="370" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="di_group" parent="day_images" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 group_id : bigint (FK → study_groups.id)" vertex="1">
+          <mxGeometry height="26" width="370" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="di_date" parent="day_images" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="date : date" vertex="1">
+          <mxGeometry height="26" width="370" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="di_path" parent="day_images" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="image_path : string" vertex="1">
+          <mxGeometry height="26" width="370" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="di_by" parent="day_images" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 uploaded_by : bigint ? (FK → users.id)" vertex="1">
+          <mxGeometry height="26" width="370" y="134" as="geometry" />
+        </mxCell>
+        <mxCell id="di_ts" parent="day_images" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+          <mxGeometry height="26" width="370" y="160" as="geometry" />
+        </mxCell>
+
+        <!-- schedule_imports -->
+        <mxCell id="imports" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#f8cecc;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#b85450;strokeWidth=1;fontSize=14;align=center;" value="schedule_imports" vertex="1">
+          <mxGeometry height="212" width="390" x="140" y="620" as="geometry" />
+        </mxCell>
+        <mxCell id="im_id" parent="imports" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+          <mxGeometry height="26" width="390" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="im_group" parent="imports" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 group_id : bigint ? (FK → study_groups.id)" vertex="1">
+          <mxGeometry height="26" width="390" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="im_user" parent="imports" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 uploaded_by : bigint (FK → users.id)" vertex="1">
+          <mxGeometry height="26" width="390" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="im_file" parent="imports" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="file_name : string" vertex="1">
+          <mxGeometry height="26" width="390" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="im_status" parent="imports" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="status : enum(success,error)" vertex="1">
+          <mxGeometry height="26" width="390" y="134" as="geometry" />
+        </mxCell>
+        <mxCell id="im_msg" parent="imports" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="message : text ?" vertex="1">
+          <mxGeometry height="26" width="390" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="im_ts" parent="imports" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="imported_at : timestamp" vertex="1">
+          <mxGeometry height="26" width="390" y="186" as="geometry" />
+        </mxCell>
+
+        <!-- schedule_change_logs -->
+        <mxCell id="logs" parent="1" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#f8cecc;horizontalStack=0;resizeParent=1;resizeParentMax=0;absoluteArcSize=1;arcSize=14;rounded=1;shadow=0;strokeColor=#b85450;strokeWidth=1;fontSize=14;align=center;" value="schedule_change_logs" vertex="1">
+          <mxGeometry height="186" width="440" x="680" y="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_id" parent="logs" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontStyle=1;" value="🔑 id : bigint" vertex="1">
+          <mxGeometry height="26" width="440" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_lesson" parent="logs" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 lesson_id : bigint ? (FK → schedule_lessons.id)" vertex="1">
+          <mxGeometry height="26" width="440" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_group" parent="logs" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 group_id : bigint (FK → study_groups.id)" vertex="1">
+          <mxGeometry height="26" width="440" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_by" parent="logs" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="🔗 changed_by : bigint (FK → users.id)" vertex="1">
+          <mxGeometry height="26" width="440" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_desc" parent="logs" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;" value="change_summary : text / group_notified : boolean" vertex="1">
+          <mxGeometry height="26" width="440" y="134" as="geometry" />
+        </mxCell>
+        <mxCell id="lg_ts" parent="logs" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#999999;" value="created_at / updated_at" vertex="1">
+          <mxGeometry height="26" width="440" y="160" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== ВСЕ СВЯЗИ ==================== -->
+
+        <!-- 1. users <-> student_profiles (1 : 1) -->
+        <mxCell id="rel_u_p" edge="1" parent="1" source="u_id" target="p_user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERmandOne;endArrow=ERmandOne;strokeColor=#6c8ebf;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 2. users <-> teachers (1 : 1 опционально — аккаунт учителя для входа) -->
+        <mxCell id="rel_u_t" edge="1" parent="1" source="u_id" target="t_user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToOne;endArrow=ERmandOne;strokeColor=#6c8ebf;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="90" y="103" />
+              <mxPoint x="90" y="340" />
+              <mxPoint x="640" y="340" />
+              <mxPoint x="640" y="449" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 3. users -> sessions (1 : N) -->
+        <mxCell id="rel_u_s" edge="1" parent="1" source="u_id" target="s_user_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#d79b00;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-450" y="103" />
+              <mxPoint x="-450" y="449" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 4. users -> study_groups.curator_id (1 : N) -->
+        <mxCell id="rel_u_g" edge="1" parent="1" source="u_id" target="g_curator" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#6c8ebf;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="70" y="103" />
+              <mxPoint x="70" y="30" />
+              <mxPoint x="610" y="30" />
+              <mxPoint x="610" y="181" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 5. study_groups -> student_profiles.group_id (1 : N) -->
+        <mxCell id="rel_g_p" edge="1" parent="1" source="g_id" target="p_group_id" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#82b366;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 6. rooms -> teachers.default_room_id (1 : N) -->
+        <mxCell id="rel_r_t" edge="1" parent="1" source="r_id" target="t_room" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#9673a6;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 7. study_groups -> schedule_lessons.group_id (1 : N) -->
+        <mxCell id="rel_g_l" edge="1" parent="1" source="g_id" target="l_group" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#d6b656;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1150" y="103" />
+              <mxPoint x="1150" y="689" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 8. subjects -> schedule_lessons.subject_id (1 : N) -->
+        <mxCell id="rel_sub_l" edge="1" parent="1" source="sub_id" target="l_subject" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#9673a6;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="570" y="423" />
+              <mxPoint x="570" y="793" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 9. teachers -> schedule_lessons.teacher_id (1 : N) -->
+        <mxCell id="rel_t_l" edge="1" parent="1" source="t_id" target="l_teacher" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#9673a6;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="423" />
+              <mxPoint x="600" y="819" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 10. rooms -> schedule_lessons.room_id (1 : N) -->
+        <mxCell id="rel_r_l" edge="1" parent="1" source="r_id" target="l_room" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#9673a6;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1170" y="423" />
+              <mxPoint x="1170" y="845" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 11. users -> schedule_lessons.updated_by (1 : N) -->
+        <mxCell id="rel_u_l" edge="1" parent="1" source="u_id" target="l_upd" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#6c8ebf;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="50" y="103" />
+              <mxPoint x="50" y="897" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 12. study_groups -> schedule_day_images.group_id (1 : N) -->
+        <mxCell id="rel_g_di" edge="1" parent="1" source="g_id" target="di_group" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#d6b656;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1630" y="103" />
+              <mxPoint x="1630" y="689" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 13. users -> schedule_day_images.uploaded_by (1 : N) -->
+        <mxCell id="rel_u_di" edge="1" parent="1" source="u_id" target="di_by" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#6c8ebf;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="30" y="103" />
+              <mxPoint x="30" y="965" />
+              <mxPoint x="1190" y="965" />
+              <mxPoint x="1190" y="787" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 14. study_groups -> schedule_imports.group_id (1 : N) -->
+        <mxCell id="rel_g_im" edge="1" parent="1" source="g_id" target="im_group" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#b85450;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="103" />
+              <mxPoint x="560" y="580" />
+              <mxPoint x="110" y="580" />
+              <mxPoint x="110" y="689" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 15. users -> schedule_imports.uploaded_by (1 : N) -->
+        <mxCell id="rel_u_im" edge="1" parent="1" source="u_id" target="im_user" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#b85450;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="103" />
+              <mxPoint x="20" y="715" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 16. schedule_lessons -> schedule_change_logs.lesson_id (1 : N) -->
+        <mxCell id="rel_l_lg" edge="1" parent="1" source="l_id" target="lg_lesson" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#b85450;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="630" y="663" />
+              <mxPoint x="630" y="1069" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 17. study_groups -> schedule_change_logs.group_id (1 : N) -->
+        <mxCell id="rel_g_lg" edge="1" parent="1" source="g_id" target="lg_group" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#b85450;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1160" y="103" />
+              <mxPoint x="1160" y="1095" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 18. users -> schedule_change_logs.changed_by (1 : N) -->
+        <mxCell id="rel_u_lg" edge="1" parent="1" source="u_id" target="lg_by" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeColor=#6c8ebf;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="10" y="103" />
+              <mxPoint x="10" y="1121" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Легенда -->
+        <mxCell id="legend" parent="1" style="text;html=1;align=left;verticalAlign=top;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=12;fontColor=#666666;" value="🔑 Primary Key  |  🔒 Unique  |  🔗 Foreign Key  |  ? — Nullable  |  Синие/зелёные — пользователи и группы, фиолетовые — справочники, жёлтые — расписание, красные/оранжевые — логи, импорт и системные" vertex="1">
+          <mxGeometry height="20" width="1320" x="-420" y="1250" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
