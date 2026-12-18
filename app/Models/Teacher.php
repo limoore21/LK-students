@@ -33,4 +33,6 @@ class Teacher extends Model
     {
         return $this->hasMany(ScheduleLesson::class, 'teacher_id');
     }
+
+
 }

@@ -3,14 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Achievements\AchievementStatus;
-use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\Achievements\AchievementLevel;
 use App\Models\Achievements\StudentAchievement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\Support\Facades\Storage; // <-- Добавили Storage
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use OpenApi\Attributes as OA;
 
@@ -23,50 +21,50 @@ class ProfileController extends Controller
         responses: [new OA\Response(response: 200, description: 'OK')]
     )]
     public function edit(Request $request): View
-{
-    $user = $request->user();
-    $achievements = collect();
-
-    if ($user->role === 'user') {
-        $achievements = StudentAchievement::with(['category', 'level'])
-            ->where('user_id', $user->id)
-            ->where('status', AchievementStatus::Approved)
-            ->where('show_in_profile', true)
-            ->orderByDesc(
-                AchievementLevel::select('rank')
-                    ->whereColumn(
-                        'achievement_levels.id',
-                        'student_achievements.level_id'
-                    )
-            )
-            ->orderByDesc('achieved_at')
-            ->get();
-    }
-
-    return view('profile.edit', compact('user', 'achievements'));
-}
-    #[OA\Patch(
-        path: '/profile',
-        summary: 'Обновление данных профиля',
-        tags: ['Профиль'],
-        responses: [new OA\Response(response: 302, description: 'Редирект после сохранения')]
-    )]
-    public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        if ($request->user()->role === 'user') {
-            abort(403, 'Курсантам запрещено менять данные профиля.');
+        $user = $request->user();
+
+        $user->load([
+            'profile.group.curator',
+            'profile.group.company.department',
+            'profile.group.company.commander',
+            'teacher.defaultRoom',
+        ]);
+
+        $achievements = collect();
+
+        if ($user->role === 'user') {
+            $achievements = StudentAchievement::with(['category', 'level'])
+                ->where('user_id', $user->id)
+                ->where('status', AchievementStatus::Approved)
+                ->where('show_in_profile', true)
+                ->orderByDesc(
+                    AchievementLevel::select('rank')
+                        ->whereColumn(
+                            'achievement_levels.id',
+                            'student_achievements.level_id'
+                        )
+                )
+                ->orderByDesc('achieved_at')
+                ->get();
         }
 
-        $request->user()->fill($request->validated());
+        $roleLabels = [
+            'user'         => 'Курсант',
+            'sergeant'     => 'Старшина',
+            'teacher'      => 'Преподаватель',
+            'curator'      => 'Классный руководитель',
+            'study_office' => 'Учебное отделение',
+            'admin'        => 'Администратор',
+            'dispatcher'   => 'Диспетчер',
+            'commander'    => 'Командир роты',
+        ];
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
+        $roleLabel = $roleLabels[$user->role] ?? $user->role;
 
-        $request->user()->save();
-
-        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+        return view('profile.edit', compact('user', 'achievements', 'roleLabel'));
     }
+
     #[OA\Post(
         path: '/profile/avatar',
         summary: 'Загрузка аватарки',
@@ -98,27 +96,26 @@ class ProfileController extends Controller
 
         return Redirect::route('profile.edit')->with('status', 'avatar-updated');
     }
-    #[OA\Delete(
-        path: '/profile',
-        summary: 'Удаление аккаунта',
-        tags: ['Профиль'],
-        responses: [new OA\Response(response: 302, description: 'Редирект')]
-    )]
-    public function destroy(Request $request): RedirectResponse
-    {
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
-        ]);
 
+    #[OA\Delete(
+        path: '/profile/avatar',
+        summary: 'Удаление аватарки',
+        tags: ['Профиль'],
+        responses: [new OA\Response(response: 302, description: 'Аватар удалён')]
+    )]
+    public function destroyAvatar(Request $request): RedirectResponse
+    {
         $user = $request->user();
 
-        Auth::logout();
+        if ($user->avatar_path) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
 
-        $user->delete();
+        $user->forceFill([
+            'avatar_path' => null,
+            'avatar_status' => 'none',
+        ])->save();
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return Redirect::to('/');
+        return Redirect::route('profile.edit')->with('status', 'avatar-deleted');
     }
 }
