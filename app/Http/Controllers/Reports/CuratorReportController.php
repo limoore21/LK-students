@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Reports;
 
+use OpenApi\Attributes as OA;
 use App\Http\Controllers\Controller;
 use App\Models\Reports\ReportSubmission;
 use App\Models\Reports\ReportApproval;
@@ -13,13 +14,20 @@ use Illuminate\Support\Facades\DB;
 
 class CuratorReportController extends Controller
 {
-    /**
-     * Получить группу, где текущий пользователь — куратор
-     */
+    
     private function getCuratorGroup()
     {
         return Group::where('curator_id', auth()->id())->first();
     }
+
+    #[OA\Get(
+    path: '/curator/reports',
+    summary: 'Список рапортов на согласование куратору',
+    tags: ['Рапорты - Куратор'],
+    responses: [
+        new OA\Response(response: 200, description: 'Список pending-рапортов')
+    ]
+    )]
 
     public function index()
 {
@@ -34,6 +42,19 @@ class CuratorReportController extends Controller
 
     return view('curator.reports.index', compact('reports'));
 }
+
+    #[OA\Get(
+    path: '/curator/reports/{id}',
+    summary: 'Просмотр рапорта куратором',
+    tags: ['Рапорты - Куратор'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    responses: [
+        new OA\Response(response: 200, description: 'Карточка рапорта'),
+        new OA\Response(response: 404, description: 'Рапорт не найден')
+    ]
+    )]
     public function show($id)
     {
         $report = ReportSubmission::with([
@@ -57,6 +78,26 @@ class CuratorReportController extends Controller
 
         return view('curator.reports.show', compact('report', 'approval'));
     }
+
+    #[OA\Post(
+    path: '/curator/reports/{id}/approve',
+    summary: 'Согласовать рапорт куратором',
+    tags: ['Рапорты - Куратор'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    requestBody: new OA\RequestBody(
+        content: new OA\JsonContent(
+            properties: [
+                new OA\Property(property: 'comment', type: 'string', example: 'Ок')
+            ]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Рапорт согласован'),
+        new OA\Response(response: 404, description: 'Рапорт или согласование не найдены')
+    ]
+    )]
 
   public function approve(Request $request, $id)
 {
@@ -144,6 +185,28 @@ class CuratorReportController extends Controller
         return back()->with('error', 'Ошибка: ' . $e->getMessage());
     }
 }
+
+#[OA\Post(
+    path: '/curator/reports/{id}/return',
+    summary: 'Вернуть рапорт на доработку',
+    tags: ['Рапорты - Куратор'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            required: ['comment'],
+            properties: [
+                new OA\Property(property: 'comment', type: 'string', example: 'Укажите дату опоздания')
+            ]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Рапорт возвращён'),
+        new OA\Response(response: 422, description: 'Комментарий обязателен')
+    ]
+)]
 
 public function return(Request $request, $id)
 {

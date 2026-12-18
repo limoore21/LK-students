@@ -2,8 +2,12 @@
     <div class="py-12">
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
-                <form action="{{ route('student.reports.store') }}" method="POST" enctype="multipart/form-data">
-                    @csrf
+                <form action="{{ $old ? route('student.reports.resubmit', $old->id) : route('student.reports.store') }}"
+      method="POST" enctype="multipart/form-data">
+                @csrf
+                <input type="text" name="subject" value="{{ old('subject', $old?->subject) }}" required>
+                <textarea name="body" required>{{ old('body', $old?->body) }}</textarea>
+                                @csrf
 
                     @if ($errors->any())
                         <div class="mb-4 p-4 bg-red-100 text-red-700 rounded">
@@ -42,7 +46,7 @@
                         <label for="addressee_type" class="block text-sm font-medium text-gray-700 mb-2">Адресат</label>
                         <select name="addressee_type" id="addressee_type"
                             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                            <option value="">-- Выберите адресата --</option>
+                            <option value=""> Выберите адресата </option>
                             <option value="curator" {{ old('addressee_type') == 'curator' ? 'selected' : '' }}>Классный руководитель</option>
                             <option value="commander" {{ old('addressee_type') == 'commander' ? 'selected' : '' }}>Командир роты</option>
                         </select>
