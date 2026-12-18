@@ -11,9 +11,11 @@ use Illuminate\Support\Facades\Gate;
 use App\Models\Journal\DaySignature;
 use App\Models\Journal\JournalRecord;
 use App\Models\Journal\Status;
+use App\Models\StudentProfile;
 use App\Models\User;
 use App\Services\Journal\JournalService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -65,7 +67,7 @@ class JournalController extends Controller
 
         $cadets = $selectedGroupId
             ? User::query()
-                ->whereIn('id', \App\Models\StudentProfile::query()
+                ->whereIn('id', StudentProfile::query()
                     ->where('group_id', $selectedGroupId)
                     ->select('user_id'))
                 ->orderBy('name')
@@ -94,53 +96,16 @@ class JournalController extends Controller
             fn (JournalRecord $r) => "{$r->user_id}_{$r->date->toDateString()}_{$r->lesson_number}"
         );
 
-        // Итоги по каждому курсанту
-        $cadetTotals = [];
-        foreach ($cadets as $cadet) {
-            $cadetRecords = $records->where('user_id', $cadet->id);
-            $excused = $cadetRecords->filter(fn ($r) => $r->status?->is_excused === true)->count();
-            $unexcused = $cadetRecords->filter(fn ($r) => $r->status?->is_excused === false)->count();
-
-            $cadetTotals[$cadet->id] = [
-                'total' => $cadetRecords->count(),
-                'excused' => $excused,
-                'unexcused' => $unexcused,
-            ];
-        }
-
         // Итоги считаем только по выбранной группе
         $summaryRecords = $selectedGroupId === null ? collect() : $records;
 
-        // Сводка по дням: сколько отметок, уважительных и неуважительных за каждый день
-        $dailySummary = [];
+        // Итоги по курсантам, по дням, за неделю и по кодам статусов
+        $summary = $this->journalService->summarize($summaryRecords, $cadets, $days);
 
-        foreach ($days as $day) {
-            $dayRecords = $summaryRecords->filter(
-                fn (JournalRecord $r) => $r->date->toDateString() === $day->toDateString()
-            );
-
-            $dailySummary[$day->toDateString()] = [
-                'total' => $dayRecords->count(),
-                'excused' => $dayRecords->filter(fn ($r) => $r->status?->is_excused === true)->count(),
-                'unexcused' => $dayRecords->filter(fn ($r) => $r->status?->is_excused === false)->count(),
-            ];
-        }
-
-        // Сводка за всю неделю
-        $weekTotals = [
-            'total' => $summaryRecords->count(),
-            'excused' => $summaryRecords->filter(fn ($r) => $r->status?->is_excused === true)->count(),
-            'unexcused' => $summaryRecords->filter(fn ($r) => $r->status?->is_excused === false)->count(),
-        ];
-
-        // Общие итоги за неделю по кодам статусов
-        $weeklySummary = [
-            'Н' => $summaryRecords->filter(fn ($r) => $r->status?->code === 'Н')->count(),
-            'Б' => $summaryRecords->filter(fn ($r) => $r->status?->code === 'Б')->count(),
-            'Р' => $summaryRecords->filter(fn ($r) => $r->status?->code === 'Р')->count(),
-            'П' => $summaryRecords->filter(fn ($r) => $r->status?->code === 'П')->count(),
-            'excused' => $weekTotals['excused'],
-        ];
+        $cadetTotals = $summary['cadetTotals'];
+        $dailySummary = $summary['dailySummary'];
+        $weekTotals = $summary['weekTotals'];
+        $weeklySummary = $summary['weeklySummary'];
 
         // История изменений: только выбранная группа и только за неделю.
         // Группа, курсант, дата и пара берутся из снимка в самой записи аудита
@@ -213,7 +178,7 @@ class JournalController extends Controller
         ]
     )]
 
-    public function store(StoreJournalAttendanceRequest $request): RedirectResponse
+    public function store(StoreJournalAttendanceRequest $request): JsonResponse|RedirectResponse
     {
         $data = $request->validated();
         Gate::authorize('editJournal', Group::findOrFail((int) $data['group_id']));
@@ -244,6 +209,83 @@ class JournalController extends Controller
             documentId: $existingRecord?->document_id,
         );
 
+        // Запрос из JavaScript (Accept: application/json) получает итоги в JSON,
+        // чтобы страница обновилась без перезагрузки. Обычная отправка формы — редирект.
+        if ($request->expectsJson()) {
+            return response()->json($this->attendancePayload($request, $data));
+        }
+
         return back()->with('status', 'Отметка сохранена.');
+    }
+
+    /**
+     * Данные для обновления страницы без перезагрузки: итоги курсанта, дня и недели,
+     * сводка по кодам статусов и последняя запись в истории изменений.
+     *
+     * @param  array<string, mixed>  $data  проверенные данные из StoreJournalAttendanceRequest
+     * @return array<string, mixed>
+     */
+    private function attendancePayload(Request $request, array $data): array
+    {
+        $groupId = (int) $data['group_id'];
+        $cadetId = (int) $data['user_id'];
+        $date = Carbon::parse($data['date'])->startOfDay();
+        $weekStart = $date->copy()->startOfWeek();
+        $weekEnd = $weekStart->copy()->addDays(5);
+
+        $days = collect(range(0, 5))->map(
+            fn (int $offset) => $weekStart->copy()->addDays($offset)
+        );
+
+        $cadets = User::query()
+            ->whereIn('id', StudentProfile::query()
+                ->where('group_id', $groupId)
+                ->select('user_id'))
+            ->get();
+
+        $records = JournalRecord::query()
+            ->with('status')
+            ->where('group_id', $groupId)
+            ->whereDate('date', '>=', $weekStart->toDateString())
+            ->whereDate('date', '<=', $weekEnd->toDateString())
+            ->get();
+
+        $summary = $this->journalService->summarize($records, $cadets, $days);
+
+        // Последняя запись аудита по этой клетке: её только что создал setAttendance()
+        $log = JournalLog::query()
+            ->with('changedBy')
+            ->where('group_id', $groupId)
+            ->where('user_id', $request->user()->id)
+            ->whereDate('record_date', $date->toDateString())
+            ->where('lesson_number', (int) $data['lesson_number'])
+            ->where('cadet_name', $cadets->firstWhere('id', $cadetId)?->name)
+            ->latest('id')
+            ->first();
+
+        $codes = [];
+
+        foreach (JournalService::SUMMARY_CODES as $code) {
+            $codes[$code] = $summary['weeklySummary'][$code];
+        }
+
+        $empty = ['total' => 0, 'excused' => 0, 'unexcused' => 0];
+
+        return [
+            'message' => 'Отметка сохранена.',
+            'cadet' => ['id' => $cadetId] + ($summary['cadetTotals'][$cadetId] ?? $empty),
+            // Дата вне показанной недели (понедельник — суббота) в сводку дня не входит
+            'day' => ['date' => $date->toDateString()] + ($summary['dailySummary'][$date->toDateString()] ?? $empty),
+            'week' => $summary['weekTotals'],
+            'codes' => $codes,
+            'log' => $log === null ? null : [
+                'time' => $log->created_at?->format('d.m.Y H:i'),
+                'actor' => $log->changedBy?->name ?? '—',
+                'cadet' => $log->cadet_name ?? '—',
+                'date' => $log->record_date?->format('d.m') ?? $date->format('d.m'),
+                'lesson' => $log->lesson_number,
+                'action_text' => $log->actionText(),
+            ],
+        ];
     }
 }

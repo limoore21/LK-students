@@ -12,9 +12,31 @@
                     Справки и рапорты
                 </a>
                 @if ($selectedGroupId !== null)
-                    <a href="{{ route('journal.export', ['group_id' => $selectedGroupId, 'week' => $weekStart->toDateString()]) }}" class="px-3 py-1.5 bg-emerald-700 text-white text-sm rounded-md hover:bg-emerald-800">
-                        Скачать Excel
-                    </a>
+                    <form method="GET" action="{{ route('journal.export') }}" class="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="group_id" value="{{ $selectedGroupId }}">
+                        <div>
+                            <label for="export-period" class="block text-xs font-medium text-slate-600">Период</label>
+                            <select id="export-period" name="period" data-export-period class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                                <option value="week">Неделя</option>
+                                <option value="month">Месяц</option>
+                            </select>
+                        </div>
+                        <div data-export-week>
+                            <label for="export-week" class="block text-xs font-medium text-slate-600">Дата недели</label>
+                            <input id="export-week" type="date" name="week" value="{{ $weekStart->toDateString() }}" class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                        </div>
+                        <div data-export-month>
+                            <label for="export-month" class="block text-xs font-medium text-slate-600">Месяц</label>
+                            <select id="export-month" name="month" class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                                @foreach ($exportMonths as $exportMonth)
+                                    <option value="{{ $exportMonth['value'] }}">{{ $exportMonth['label'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <button type="submit" class="px-3 py-1.5 bg-emerald-700 text-white text-sm rounded-md hover:bg-emerald-800">
+                            Скачать Excel
+                        </button>
+                    </form>
                 @endif
             </div>
         </div>
@@ -22,11 +44,30 @@
 
     <div class="py-6">
         <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @php
+                // Месяцы для выгрузки: от месяца открытой недели и на 11 месяцев назад
+                $monthNames = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+                $exportMonths = collect(range(0, 11))->map(function (int $back) use ($monthNames, $weekStart) {
+                    $month = $weekStart->copy()->startOfMonth()->subMonths($back);
+
+                    return [
+                        'value' => $month->format('Y-m'),
+                        'label' => $monthNames[$month->month - 1].' '.$month->year,
+                    ];
+                });
+            @endphp
+
             @if (session('status'))
                 <div class="p-3 bg-emerald-50/70 border border-emerald-200 text-emerald-800 rounded-lg text-sm">
                     {{ session('status') }}
                 </div>
             @endif
+
+            {{-- Сообщение о сохранении отметки без перезагрузки страницы --}}
+            <div data-attendance-status hidden
+                 data-class-success="p-3 bg-emerald-50/70 border border-emerald-200 text-emerald-800 rounded-lg text-sm"
+                 data-class-error="p-3 bg-rose-50/70 border border-rose-200 text-rose-800 rounded-lg text-sm"
+                 class="p-3 bg-emerald-50/70 border border-emerald-200 text-emerald-800 rounded-lg text-sm"></div>
 
             @if ($groups->isEmpty())
                 <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm">
@@ -163,9 +204,17 @@
                         </thead>
                         <tbody>
                             @foreach ($cadets as $index => $cadet)
+                                @php
+                                    $cadetTotal = $cadetTotals[$cadet->id] ?? ['total' => 0, 'excused' => 0, 'unexcused' => 0];
+                                    $cadetHasUnexcused = $cadetTotal['unexcused'] > 0;
+                                @endphp
                                 <tr class="hover:bg-slate-50">
                                     <td class="border border-slate-300 px-2 py-1 text-center text-slate-900">{{ $index + 1 }}</td>
-                                    <td class="border border-slate-300 px-2 py-1 font-medium whitespace-nowrap {{ ($cadetTotals[$cadet->id]['unexcused'] ?? 0) > 0 ? 'bg-rose-50/70 text-slate-900' : 'text-slate-900' }}">{{ $cadet->name }}</td>
+                                    <td data-cadet-name="{{ $cadet->id }}"
+                                        data-has-unexcused="{{ $cadetHasUnexcused ? 'true' : 'false' }}"
+                                        data-class-true="bg-rose-50/70 text-slate-900"
+                                        data-class-false="text-slate-900"
+                                        class="border border-slate-300 px-2 py-1 font-medium whitespace-nowrap {{ $cadetHasUnexcused ? 'bg-rose-50/70 text-slate-900' : 'text-slate-900' }}">{{ $cadet->name }}</td>
 
                                     @foreach ($days as $day)
                                         @php
@@ -186,6 +235,7 @@
                                                     <input type="hidden" name="subject_name" value="Занятие {{ $lesson }}">
                                                     <select
                                                         name="status_id"
+                                                        data-attendance-select
                                                         onchange="this.form.submit()"
                                                         @disabled($lockReason !== null)
                                                         title="{{ $lockReason }}"
@@ -203,14 +253,18 @@
                                         @endfor
                                     @endforeach
 
-                                    <td class="border border-slate-300 px-2 py-1 text-center font-semibold text-slate-900">
-                                        {{ $cadetTotals[$cadet->id]['total'] ?? 0 }}
+                                    <td data-cadet-total="{{ $cadet->id }}" class="border border-slate-300 px-2 py-1 text-center font-semibold text-slate-900">
+                                        {{ $cadetTotal['total'] }}
                                     </td>
-                                    <td class="border border-slate-300 px-2 py-1 text-center text-emerald-800">
-                                        {{ $cadetTotals[$cadet->id]['excused'] ?? 0 }}
+                                    <td data-cadet-excused="{{ $cadet->id }}" class="border border-slate-300 px-2 py-1 text-center text-emerald-800">
+                                        {{ $cadetTotal['excused'] }}
                                     </td>
-                                    <td class="border border-slate-300 px-2 py-1 text-center font-semibold {{ ($cadetTotals[$cadet->id]['unexcused'] ?? 0) > 0 ? 'bg-rose-50/70 text-rose-800' : 'text-slate-500' }}">
-                                        {{ $cadetTotals[$cadet->id]['unexcused'] ?? 0 }}
+                                    <td data-cadet-unexcused="{{ $cadet->id }}"
+                                        data-has-unexcused="{{ $cadetHasUnexcused ? 'true' : 'false' }}"
+                                        data-class-true="bg-rose-50/70 text-rose-800"
+                                        data-class-false="text-slate-500"
+                                        class="border border-slate-300 px-2 py-1 text-center font-semibold {{ $cadetHasUnexcused ? 'bg-rose-50/70 text-rose-800' : 'text-slate-500' }}">
+                                        {{ $cadetTotal['unexcused'] }}
                                     </td>
                                 </tr>
                             @endforeach
@@ -219,17 +273,32 @@
                             <tr class="bg-slate-50">
                                 <td colspan="2" class="border border-slate-300 px-2 py-1 text-left font-semibold text-slate-900">Итого за день</td>
                                 @foreach ($days as $day)
-                                    @php $dayTotals = $dailySummary[$day->toDateString()] ?? ['total' => 0, 'excused' => 0, 'unexcused' => 0]; @endphp
-                                    <td colspan="{{ $lessonCounts[$day->toDateString()] }}" class="border border-slate-300 px-1 py-1 text-center {{ $dayTotals['unexcused'] > 0 ? 'bg-rose-50/70 text-rose-800' : ($dayTotals['excused'] > 0 ? 'bg-emerald-50/70 text-emerald-800' : 'text-slate-500') }}">
-                                        <span class="font-semibold">{{ $dayTotals['total'] }}</span>
-                                        @if ($dayTotals['total'] > 0)
-                                            <span class="block text-[10px] font-normal">уваж. {{ $dayTotals['excused'] }}, неуваж. {{ $dayTotals['unexcused'] }}</span>
-                                        @endif
+                                    @php
+                                        $dateStr = $day->toDateString();
+                                        $dayTotals = $dailySummary[$dateStr] ?? ['total' => 0, 'excused' => 0, 'unexcused' => 0];
+                                        $dayHasUnexcused = $dayTotals['unexcused'] > 0;
+                                        $dayHasExcused = $dayTotals['excused'] > 0;
+                                        $dayClass = $dayHasUnexcused ? 'bg-rose-50/70 text-rose-800' : ($dayHasExcused ? 'bg-emerald-50/70 text-emerald-800' : 'text-slate-500');
+                                    @endphp
+                                    <td colspan="{{ $lessonCounts[$dateStr] }}"
+                                        data-day="{{ $dateStr }}"
+                                        data-has-unexcused="{{ $dayHasUnexcused ? 'true' : 'false' }}"
+                                        data-has-excused="{{ $dayHasExcused ? 'true' : 'false' }}"
+                                        data-class-unexcused="bg-rose-50/70 text-rose-800"
+                                        data-class-excused="bg-emerald-50/70 text-emerald-800"
+                                        data-class-empty="text-slate-500"
+                                        class="border border-slate-300 px-1 py-1 text-center {{ $dayClass }}">
+                                        <span data-day-total class="font-semibold">{{ $dayTotals['total'] }}</span>
+                                        <span data-day-details class="block text-[10px] font-normal" @if ($dayTotals['total'] === 0) hidden @endif>уваж. {{ $dayTotals['excused'] }}, неуваж. {{ $dayTotals['unexcused'] }}</span>
                                     </td>
                                 @endforeach
-                                <td class="border border-slate-300 px-2 py-1 text-center font-semibold text-slate-900">{{ $weekTotals['total'] }}</td>
-                                <td class="border border-slate-300 px-2 py-1 text-center font-semibold text-emerald-800">{{ $weekTotals['excused'] }}</td>
-                                <td class="border border-slate-300 px-2 py-1 text-center font-semibold {{ $weekTotals['unexcused'] > 0 ? 'bg-rose-50/70 text-rose-800' : 'text-slate-500' }}">{{ $weekTotals['unexcused'] }}</td>
+                                <td data-week-total class="border border-slate-300 px-2 py-1 text-center font-semibold text-slate-900">{{ $weekTotals['total'] }}</td>
+                                <td data-week-excused class="border border-slate-300 px-2 py-1 text-center font-semibold text-emerald-800">{{ $weekTotals['excused'] }}</td>
+                                <td data-week-unexcused
+                                    data-has-unexcused="{{ $weekTotals['unexcused'] > 0 ? 'true' : 'false' }}"
+                                    data-class-true="bg-rose-50/70 text-rose-800"
+                                    data-class-false="text-slate-500"
+                                    class="border border-slate-300 px-2 py-1 text-center font-semibold {{ $weekTotals['unexcused'] > 0 ? 'bg-rose-50/70 text-rose-800' : 'text-slate-500' }}">{{ $weekTotals['unexcused'] }}</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -239,23 +308,21 @@
             <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-sm text-sm text-slate-900">
                 <h3 class="font-semibold mb-2">ИТОГИ ЗА НЕДЕЛЮ</h3>
                 <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                    <div>Наряд (Н): <strong>{{ $weeklySummary['Н'] }}</strong></div>
-                    <div>Болезнь (Б): <strong>{{ $weeklySummary['Б'] }}</strong></div>
-                    <div>Рапорт (Р): <strong>{{ $weeklySummary['Р'] }}</strong></div>
-                    <div>Прогул (П): <strong class="text-rose-800">{{ $weeklySummary['П'] }}</strong></div>
-                    <div>Всего отметок: <strong>{{ $weekTotals['total'] }}</strong></div>
-                    <div>Всего уваж.: <strong class="text-emerald-800">{{ $weekTotals['excused'] }}</strong></div>
-                    <div>Всего неуваж.: <strong class="text-rose-800">{{ $weekTotals['unexcused'] }}</strong></div>
+                    <div>Наряд (Н): <strong data-summary-code="Н">{{ $weeklySummary['Н'] }}</strong></div>
+                    <div>Болезнь (Б): <strong data-summary-code="Б">{{ $weeklySummary['Б'] }}</strong></div>
+                    <div>Рапорт (Р): <strong data-summary-code="Р">{{ $weeklySummary['Р'] }}</strong></div>
+                    <div>Прогул (П): <strong data-summary-code="П" class="text-rose-800">{{ $weeklySummary['П'] }}</strong></div>
+                    <div>Всего отметок: <strong data-summary-total>{{ $weekTotals['total'] }}</strong></div>
+                    <div>Всего уваж.: <strong data-summary-excused class="text-emerald-800">{{ $weekTotals['excused'] }}</strong></div>
+                    <div>Всего неуваж.: <strong data-summary-unexcused class="text-rose-800">{{ $weekTotals['unexcused'] }}</strong></div>
                 </div>
             </div>
 
             <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-sm text-sm">
                 <h3 class="font-semibold text-slate-900 mb-3">История изменений за неделю</h3>
-                @if ($logs->isEmpty())
-                    <p class="text-slate-500">Изменений за эту неделю пока нет.</p>
-                @else
-                    <table class="min-w-full divide-y divide-slate-200 text-xs">
-                        <thead class="bg-slate-50">
+                <p data-log-empty class="text-slate-500" @if ($logs->isNotEmpty()) hidden @endif>Изменений за эту неделю пока нет.</p>
+                <table data-log-table class="min-w-full divide-y divide-slate-200 text-xs" @if ($logs->isEmpty()) hidden @endif>
+                    <thead class="bg-slate-50">
                             <tr>
                                 <th class="px-3 py-2 text-left text-slate-600">Время</th>
                                 <th class="px-3 py-2 text-left text-slate-600">Кто изменил</th>
@@ -264,33 +331,29 @@
                                 <th class="px-3 py-2 text-left text-slate-600">Действие</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-200">
-                            @foreach ($logs as $log)
-                                <tr>
-                                    <td class="px-3 py-2 text-slate-900">{{ $log->created_at?->format('d.m.Y H:i') }}</td>
-                                    <td class="px-3 py-2 text-slate-900">{{ $log->changedBy?->name ?? '—' }}</td>
-                                    <td class="px-3 py-2 text-slate-900">{{ $log->cadet_name ?? $log->journalRecord?->user?->name ?? '—' }}</td>
-                                    <td class="px-3 py-2 text-slate-700">
-                                        {{ ($log->record_date ?? $log->journalRecord?->date)?->format('d.m') }} / {{ $log->lesson_number ?? $log->journalRecord?->lesson_number }} пара
-                                    </td>
-                                    <td class="px-3 py-2 font-medium text-slate-900">
-                                        @if ($log->action === 'created')
-                                            Добавлено: {{ $log->new_status ?? '—' }}
-                                        @elseif ($log->action === 'updated')
-                                            {{ $log->old_status ?? '—' }} → {{ $log->new_status ?? '—' }}
-                                        @elseif ($log->action === 'deleted')
-                                            {{ $log->old_status ?? '—' }} → Присутствует
-                                        @else
-                                            {{ $log->action }}
-                                        @endif
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                @endif
+                    <tbody data-log-body
+                           data-cell-class="px-3 py-2 text-slate-900"
+                           data-cell-class-date="px-3 py-2 text-slate-700"
+                           data-cell-class-last="px-3 py-2 font-medium text-slate-900"
+                           class="divide-y divide-slate-200">
+                        @foreach ($logs as $log)
+                            <tr>
+                                <td class="px-3 py-2 text-slate-900">{{ $log->created_at?->format('d.m.Y H:i') }}</td>
+                                <td class="px-3 py-2 text-slate-900">{{ $log->changedBy?->name ?? '—' }}</td>
+                                <td class="px-3 py-2 text-slate-900">{{ $log->cadet_name ?? $log->journalRecord?->user?->name ?? '—' }}</td>
+                                <td class="px-3 py-2 text-slate-700">
+                                    {{ ($log->record_date ?? $log->journalRecord?->date)?->format('d.m') }} / {{ $log->lesson_number ?? $log->journalRecord?->lesson_number }} пара
+                                </td>
+                                <td class="px-3 py-2 font-medium text-slate-900">{{ $log->actionText() }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         @endif
         </div>
     </div>
+
+    {{-- Отметки без перезагрузки страницы. Собран из resources/js/journal.ts (npm run build:journal) --}}
+    <script src="{{ asset('js/journal.js') }}"></script>
 </x-app-layout>
