@@ -23,7 +23,7 @@
                                 <p><strong>Курс:</strong> {{ Auth::user()->profile->course ?? 'Не указан' }}</p>
                                 <p><strong>Группа:</strong> {{ Auth::user()->profile->group->name ?? Auth::user()->profile->group_name ?? 'Не назначена' }}</p>
                             @else
-                                <p class="text-red-500 mt-2">Профиль еще не заполнен куратором.</p>
+                                <p class="text-rose-700 mt-2">Профиль еще не заполнен куратором.</p>
                             @endif
                             @if(Auth::user()->role === 'user')
     <section class="p-4 sm:p-6 bg-white shadow sm:rounded-lg"

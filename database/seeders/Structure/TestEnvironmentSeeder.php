@@ -121,12 +121,25 @@ class TestEnvironmentSeeder extends Seeder
             ]
         );
 
+        $commander = User::updateOrCreate(
+            ['email' => 'commander@eit.ru'],
+            [
+                'name' => 'Василий Васильевич',
+                'password' => bcrypt('CommanderEiT2026!'),
+                'role' => 'commander',
+                'email_verified_at' => now(),
+            ]
+        );
+
         $dept = Department::updateOrCreate(
             ['name' => 'Эксплуатация и технологии'],
             ['head_user_id' => $admin->id]
         );
 
-        $company = Company::updateOrCreate(['department_id' => $dept->id]);
+        $company = Company::updateOrCreate(
+            ['department_id' => $dept->id],
+            ['commander_id' => $commander->id]
+        );
 
         $curator = User::updateOrCreate(
             ['email' => 'kabbasova@eit.ru'],

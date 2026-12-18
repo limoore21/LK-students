@@ -19,7 +19,7 @@
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     
-                    <a href="{{ route('bells.templates.index') }}" class="text-blue-500 hover:underline mb-4 inline-block">← Назад к списку шаблонов</a>
+                    <a href="{{ route('bells.templates.index') }}" class="text-indigo-600 hover:underline mb-4 inline-block">← Назад к списку шаблонов</a>
 
                     <form action="{{ route('bells.changes.store') }}" method="POST" class="mt-4 max-w-md">
                         @csrf
@@ -49,7 +49,7 @@
                             @error('reason') <span class="text-red-500 text-xs italic">{{ $message }}</span> @enderror
                         </div>
 
-                        <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Сохранить изменение</button>
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Сохранить изменение</button>
                     </form>
 
                 </div>

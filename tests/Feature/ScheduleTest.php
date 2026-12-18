@@ -14,7 +14,7 @@ class ScheduleTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->get('/schedules/schedule');
+        $response = $this->actingAs($user)->get('/examSchedule/schedule');
 
         $response->assertStatus(200);
     }

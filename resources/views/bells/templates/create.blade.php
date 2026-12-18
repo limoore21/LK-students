@@ -10,7 +10,7 @@
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     
-                    <a href="{{ route('bells.templates.index') }}" class="text-blue-500 hover:underline mb-4 inline-block">← Назад к списку</a>
+                    <a href="{{ route('bells.templates.index') }}" class="text-indigo-600 hover:underline mb-4 inline-block">← Назад к списку</a>
 
                     <form action="{{ route('bells.templates.store') }}" method="POST" class="mt-4 max-w-md">
                         @csrf
@@ -23,12 +23,12 @@
 
                         <div class="mb-4">
                             <label class="inline-flex items-center">
-                                <input type="checkbox" name="is_default" value="1" {{ old('is_default') ? 'checked' : '' }} class="form-checkbox h-5 w-5 text-blue-600">
+                                <input type="checkbox" name="is_default" value="1" {{ old('is_default') ? 'checked' : '' }} class="form-checkbox h-5 w-5 text-indigo-600">
                                 <span class="ml-2 text-gray-700">Сделать шаблоном по умолчанию</span>
                             </label>
                         </div>
 
-                        <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Сохранить</button>
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Сохранить</button>
                     </form>
 
                 </div>
