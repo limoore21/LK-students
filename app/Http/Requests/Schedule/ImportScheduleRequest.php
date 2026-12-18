@@ -14,7 +14,13 @@ class ImportScheduleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => ['required', 'file', 'extensions:xlsx,csv', 'max:10240'],
+            'file' => [
+                'required',
+                'file',
+                'extensions:xlsx,csv',
+                'mimetypes:text/plain,text/csv,application/csv,application/vnd.ms-excel,application/zip,application/x-zip,application/x-zip-compressed,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/octet-stream',
+                'max:10240',
+            ],
             'replace' => ['nullable', 'boolean'],
             'create_missing_groups' => ['nullable', 'boolean'],
         ];
@@ -25,6 +31,7 @@ class ImportScheduleRequest extends FormRequest
         return [
             'file.required' => 'Выберите файл с расписанием.',
             'file.extensions' => 'Поддерживаются только файлы .xlsx и .csv.',
+            'file.mimetypes' => 'Содержимое файла не соответствует формату .xlsx или .csv.',
             'file.max' => 'Файл слишком большой (максимум 10 МБ).',
         ];
     }

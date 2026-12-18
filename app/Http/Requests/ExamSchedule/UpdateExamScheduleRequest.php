@@ -11,7 +11,33 @@ class UpdateExamScheduleRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
+        $user = auth()->user();
+
+        if (!$user) {
+            return false;
+        }
+
+        if (in_array($user->role, ['admin', 'dispatcher'], true)) {
+            return true;
+        }
+
+        if ($user->role !== 'teacher') {
+            return false;
+        }
+
+        $schedule = $this->route('schedule');
+
+        if (!$schedule instanceof ExamSchedule) {
+            return false;
+        }
+
+        $teacher = Teacher::where('user_id', $user->id)->first();
+
+        if (!$teacher) {
+            return false;
+        }
+
+        return (int) $schedule->teacher_id === (int) $teacher->id;
     }
 
     protected function prepareForValidation(): void
@@ -24,13 +50,10 @@ class UpdateExamScheduleRequest extends FormRequest
 
         if (auth()->check() && auth()->user()->role === 'teacher') {
             $teacher = Teacher::where('user_id', auth()->id())->first();
-
-            $merge['type']            = 'diff_cert';
-            $merge['is_consultation'] = false;
-
             if ($teacher) {
                 $merge['teacher_id'] = $teacher->id;
             }
+            $merge['type'] = 'exam';
         }
 
         $this->merge($merge);
@@ -41,9 +64,7 @@ class UpdateExamScheduleRequest extends FormRequest
         if (!$value) {
             return null;
         }
-
         $value = str_replace('T', ' ', trim((string) $value));
-
         try {
             return \Carbon\Carbon::parse($value)->format('Y-m-d H:i');
         } catch (\Throwable) {
@@ -60,8 +81,8 @@ class UpdateExamScheduleRequest extends FormRequest
                 'required',
                 Rule::in(array_keys(ExamSchedule::TYPE_LABELS)),
                 function ($attribute, $value, $fail) use ($role) {
-                    if ($role === 'teacher' && $value !== 'diff_cert') {
-                        $fail('Преподаватель может работать только с дифференцированным зачётом.');
+                    if ($role === 'teacher' && $value !== 'exam') {
+                        $fail('Преподаватель не может использовать тип «Диф. зачёт».');
                     }
                 },
             ],
@@ -72,17 +93,42 @@ class UpdateExamScheduleRequest extends FormRequest
             'group_id'        => ['required', 'exists:study_groups,id'],
             'teacher_id'      => ['required', 'exists:teachers,id'],
             'room_id'         => ['required', 'exists:rooms,id'],
-            'semester'        => ['required', 'integer', 'between:1,12'],
-            'is_consultation' => [
-                'sometimes',
-                'boolean',
-                function ($attribute, $value, $fail) use ($role) {
-                    if ($role === 'teacher' && (bool) $value === true) {
-                        $fail('Преподаватель не может создавать консультацию.');
-                    }
-                },
-            ],
+            'semester'        => ['required', 'integer', 'between:1,10'],
+            'is_consultation' => ['sometimes', 'boolean'],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $roomId   = $this->input('room_id');
+            $startsAt = $this->input('starts_at');
+            $endsAt   = $this->input('ends_at');
+            $current  = $this->route('schedule');
+
+            if (!$roomId || !$startsAt || !$endsAt) {
+                return;
+            }
+
+            $query = ExamSchedule::where('room_id', $roomId)
+                ->where('starts_at', '<', $endsAt)
+                ->where('ends_at', '>', $startsAt);
+
+            if ($current instanceof ExamSchedule) {
+                $query->where('id', '!=', $current->id);
+            }
+
+            if ($query->exists()) {
+                $validator->errors()->add(
+                    'room_id',
+                    'В выбранной аудитории уже есть запись на это время.'
+                );
+            }
+        });
     }
 
     public function attributes(): array

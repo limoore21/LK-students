@@ -128,4 +128,123 @@ class StudentReportControllerTest extends TestCase
         'status' => 'pending',
     ]);
 }
+
+public function test_explanatory_creates_one_approval_for_curator(): void
+{
+    // Создаём тип "Объяснительная записка" с is_explanatory = true
+    $type = \App\Models\Reports\ReportDocumentType::factory()->create([
+        'name' => 'Объяснительная записка',
+        'is_explanatory' => true,
+    ]);
+
+    $data = [
+        'report_type_id' => $type->id,
+        'subject' => 'Опоздание',
+        'body' => 'Опоздал на занятия',
+        'addressee_type' => 'curator',
+    ];
+
+    $this->actingAs($this->student)
+        ->post(route('student.reports.store'), $data)
+        ->assertRedirect();
+
+    // Проверяем что создано ОДНО согласование у куратора
+    $this->assertDatabaseCount('report_approvals', 1);
+    $this->assertDatabaseHas('report_approvals', [
+        'approver_role' => 'curator',
+        'status' => 'pending',
+    ]);
+}
+
+public function test_explanatory_creates_one_approval_for_commander(): void
+{
+    $type = \App\Models\Reports\ReportDocumentType::factory()->create([
+        'name' => 'Объяснительная записка',
+        'is_explanatory' => true,
+    ]);
+
+    $data = [
+        'report_type_id' => $type->id,
+        'subject' => 'Опоздание',
+        'body' => 'Опоздал на занятия',
+        'addressee_type' => 'commander',
+    ];
+
+    $this->actingAs($this->student)
+        ->post(route('student.reports.store'), $data)
+        ->assertRedirect();
+
+    // Проверяем что создано ОДНО согласование у командира
+    $this->assertDatabaseCount('report_approvals', 1);
+    $this->assertDatabaseHas('report_approvals', [
+        'approver_role' => 'commander',
+        'status' => 'pending',
+    ]);
+}
+
+public function test_regular_report_creates_two_approvals(): void
+{
+    // Обычный тип рапорта (is_explanatory = false)
+    $type = \App\Models\Reports\ReportDocumentType::factory()->create([
+        'name' => 'Рапорт на увольнение',
+        'is_explanatory' => false,
+    ]);
+
+    $data = [
+        'report_type_id' => $type->id,
+        'subject' => 'Прошу уволить',
+        'body' => 'По семейным обстоятельствам',
+    ];
+
+    $this->actingAs($this->student)
+        ->post(route('student.reports.store'), $data)
+        ->assertRedirect();
+
+    // Проверяем что создано ДВА согласования
+    $this->assertDatabaseCount('report_approvals', 2);
+    $this->assertDatabaseHas('report_approvals', ['approver_role' => 'curator']);
+    $this->assertDatabaseHas('report_approvals', ['approver_role' => 'commander']);
+}
+
+public function test_explanatory_requires_valid_addressee_type(): void
+{
+    $type = \App\Models\Reports\ReportDocumentType::factory()->create([
+        'name' => 'Объяснительная записка',
+        'is_explanatory' => true,
+    ]);
+
+    // Невалидный адресат
+    $this->actingAs($this->student)
+        ->post(route('student.reports.store'), [
+            'report_type_id' => $type->id,
+            'subject' => 'Тест',
+            'body' => 'Тест',
+            'addressee_type' => 'invalid',
+        ])
+        ->assertSessionHasErrors('addressee_type');
+}
+
+public function test_can_resubmit_after_clarification(): void
+{
+    $type = \App\Models\Reports\ReportDocumentType::factory()->create(['is_explanatory' => false]);
+    $report = \App\Models\Reports\ReportSubmission::factory()->create([
+        'user_id' => $this->student->id,
+        'report_type_id' => $type->id,
+        'status' => 'needs_clarification',
+        'current_attempt' => 1,
+    ]);
+
+    $this->actingAs($this->student)
+        ->post(route('student.reports.resubmit', $report->id), [
+            'report_type_id' => $type->id,
+            'subject' => 'Уточнённая тема',
+            'body' => 'Уточнённое содержание',
+        ])
+        ->assertRedirect();
+
+    $new = \App\Models\Reports\ReportSubmission::where('user_id', $this->student->id)->latest('id')->first();
+    $this->assertEquals(2, $new->current_attempt);
+    $this->assertEquals('pending_approval', $new->status);
+}
+
 }

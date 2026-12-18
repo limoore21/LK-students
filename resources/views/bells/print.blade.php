@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <title>Расписание звонков на печать</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 20px; font-size: 14px; }
-        h1 { text-align: center; font-size: 20px; }
+        body { font-family: Arial, sans-serif; margin: 20px; font-size: 14px; color: #0f172a; }
+        h1 { text-align: center; font-size: 20px; color: #1e3a8a; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        th, td { border: 1px solid #000; padding: 8px; text-align: center; }
-        th { background-color: #f2f2f2; }
-        .template-name { font-size: 16px; font-weight: bold; margin-top: 20px; margin-bottom: 10px; }
+        th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: center; }
+        th { background-color: #f8fafc; color: #0f172a; }
+        .template-name { font-size: 16px; font-weight: bold; margin-top: 20px; margin-bottom: 10px; color: #0f172a; }
         @media print {
             @page { margin: 1cm; }
             body { margin: 0; }
@@ -47,7 +47,7 @@
         </table>
     @endforeach
 
-    <div style="text-align: center; margin-top: 40px; font-size: 12px;">
+    <div style="text-align: center; margin-top: 40px; font-size: 12px; color: #475569;">
         Сгенерировано: {{ date('d.m.Y H:i') }}
     </div>
 

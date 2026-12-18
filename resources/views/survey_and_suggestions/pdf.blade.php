@@ -7,13 +7,13 @@
         body {
             font-family: "DejaVu Sans", sans-serif;
             font-size: 12px;
-            color: #111827;
+            color: #0f172a;
             line-height: 1.45;
             margin: 0;
             padding: 0;
         }
         .header {
-            border-bottom: 2px solid #1f2937;
+            border-bottom: 2px solid #0f172a;
             padding-bottom: 12px;
             margin-bottom: 18px;
         }
@@ -21,18 +21,18 @@
             font-size: 9px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            color: #6b7280;
+            color: #475569;
             margin: 0 0 4px 0;
         }
         .title {
             font-size: 20px;
             font-weight: bold;
             margin: 0;
-            color: #111827;
+            color: #0f172a;
         }
         .meta-box {
-            background-color: #f9fafb;
-            border: 1px solid #e5e7eb;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
             border-radius: 6px;
             padding: 12px;
             margin-bottom: 20px;
@@ -48,11 +48,11 @@
             vertical-align: top;
         }
         .meta-label {
-            color: #6b7280;
+            color: #475569;
         }
         .meta-value {
             font-weight: bold;
-            color: #111827;
+            color: #0f172a;
         }
         .section {
             margin-bottom: 22px;
@@ -60,11 +60,11 @@
         .section-title {
             font-size: 14px;
             font-weight: bold;
-            color: #1f2937;
+            color: #0f172a;
             margin: 0 0 8px 0;
         }
         .description {
-            color: #374151;
+            color: #334155;
             margin: 0;
         }
         .results-header {
@@ -79,11 +79,11 @@
         .total-votes {
             text-align: right;
             font-size: 11px;
-            color: #4b5563;
+            color: #475569;
         }
         .option-card {
-            background-color: #f9fafb;
-            border: 1px solid #e5e7eb;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
             border-radius: 6px;
             padding: 10px 12px;
             margin-bottom: 8px;
@@ -97,31 +97,31 @@
         }
         .option-name {
             font-weight: bold;
-            color: #111827;
+            color: #0f172a;
         }
         .option-stats {
             text-align: right;
-            color: #374151;
+            color: #334155;
         }
         .progress-bg {
             width: 100%;
-            background-color: #e5e7eb;
+            background-color: #e2e8f0;
             height: 8px;
             border-radius: 4px;
             overflow: hidden;
         }
         .progress-bar {
-            background-color: #9333ea;
+            background-color: #1e3a8a;
             height: 8px;
         }
         .footer {
             width: 100%;
             border-collapse: collapse;
-            border-top: 1px solid #e5e7eb;
+            border-top: 1px solid #e2e8f0;
             padding-top: 10px;
             margin-top: 25px;
             font-size: 10px;
-            color: #6b7280;
+            color: #64748b;
         }
         .footer td {
             padding-top: 8px;
@@ -197,7 +197,7 @@
                 </div>
             </div>
         @empty
-            <p style="font-size: 11px; color: #6b7280;">Варианты ответа отсутствуют.</p>
+            <p style="font-size: 11px; color: #64748b;">Варианты ответа отсутствуют.</p>
         @endforelse
     </div>
 

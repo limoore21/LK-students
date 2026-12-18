@@ -25,8 +25,5 @@
             Войти
         </button>
 
-        <div class="mt-4 text-center">
-            <a href="{{ route('register') }}" class="text-sm text-indigo-600 hover:underline">Нет аккаунта? Зарегистрироваться</a>
-        </div>
     </form>
 </x-guest-layout>

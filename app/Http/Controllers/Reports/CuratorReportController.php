@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Reports;
 
+use OpenApi\Attributes as OA;
 use App\Http\Controllers\Controller;
 use App\Models\Reports\ReportSubmission;
 use App\Models\Reports\ReportApproval;
@@ -13,13 +14,20 @@ use Illuminate\Support\Facades\DB;
 
 class CuratorReportController extends Controller
 {
-    /**
-     * Получить группу, где текущий пользователь — куратор
-     */
+    
     private function getCuratorGroup()
     {
         return Group::where('curator_id', auth()->id())->first();
     }
+
+    #[OA\Get(
+    path: '/curator/reports',
+    summary: 'Список рапортов на согласование куратору',
+    tags: ['Рапорты - Куратор'],
+    responses: [
+        new OA\Response(response: 200, description: 'Список pending-рапортов')
+    ]
+    )]
 
     public function index()
 {
@@ -34,6 +42,19 @@ class CuratorReportController extends Controller
 
     return view('curator.reports.index', compact('reports'));
 }
+
+    #[OA\Get(
+    path: '/curator/reports/{id}',
+    summary: 'Просмотр рапорта куратором',
+    tags: ['Рапорты - Куратор'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    responses: [
+        new OA\Response(response: 200, description: 'Карточка рапорта'),
+        new OA\Response(response: 404, description: 'Рапорт не найден')
+    ]
+    )]
     public function show($id)
     {
         $report = ReportSubmission::with([
@@ -58,46 +79,135 @@ class CuratorReportController extends Controller
         return view('curator.reports.show', compact('report', 'approval'));
     }
 
-   public function approve(Request $request, $id)
-{
-    $request->validate([
-        'comment' => 'nullable|string|max:1000',
-    ]);
+    #[OA\Post(
+        path: '/curator/reports/{id}/approve',
+        summary: 'Согласовать рапорт куратором',
+        description: 'Куратор одобряет рапорт. Для объяснительной записки статус сразу меняется на approved, для обычного рапорта — ждём согласования командира.',
+        tags: ['Рапорты - Куратор'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+        ],
+        requestBody: new OA\RequestBody(
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'comment', type: 'string', example: 'Ок'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 302, description: 'Рапорт согласован'),
+            new OA\Response(response: 404, description: 'Рапорт или согласование не найдены'),
+        ]
+    )]
 
-    $report = ReportSubmission::findOrFail($id);
-    $approval = ReportApproval::where('report_id', $id)
-        ->where('approver_role', 'curator')
+  public function approve(Request $request, $id)
+{
+    // 1. Загружаем рапорт с типом
+    $report = ReportSubmission::with('reportType')->findOrFail($id);
+
+    // 2. Загружаем согласование куратора
+    $approval = ReportApproval::where('report_id', $report->id)
         ->where('approver_id', auth()->id())
+        ->where('approver_role', 'curator')
         ->where('status', 'pending')
         ->firstOrFail();
 
+    // 3. Валидация
+    $request->validate(['comment' => 'nullable|string|max:1000']);
+
+    // 4. Транзакция
     DB::beginTransaction();
     try {
+        // 4.1. Обновляем согласование
         $approval->update([
             'status' => 'approved',
-            'comment' => $request->comment,
             'decided_at' => now(),
         ]);
 
-        ReportSubmissionLog::create([
-            'report_id' => $report->id,
-            'actor_id' => auth()->id(),
-            'action_type' => 'approved_by_curator',
-            'old_status' => $report->status,
-            'new_status' => 'pending_head_approval',
-            'comment' => $request->comment,
-        ]);
+        // 4.2. Проверяем, есть ли ещё pending согласования
+        $pendingApprovals = ReportApproval::where('report_id', $report->id)
+            ->where('attempt', $report->current_attempt)
+            ->where('status', 'pending')
+            ->count();
 
-        $report->update(['status' => 'pending_head_approval']);
+        // 4.3. Определяем, объяснительная ли это
+        $isExplanatory = $report->reportType?->is_explanatory ?? false;
 
+        // 4.4. Если все согласования пройдены
+        if ($pendingApprovals === 0) {
+            if ($isExplanatory) {
+                // Объяснительная: сразу одобряем, НЕ отправляем зав. отделением
+                $report->update(['status' => 'approved']);
+
+                ReportSubmissionLog::create([
+                    'report_id'   => $report->id,
+                    'actor_id'    => auth()->id(),
+                    'action_type' => 'approved_by_curator',
+                    'old_status'  => 'pending_approval',
+                    'new_status'  => 'approved',
+                    'comment'     => 'Объяснительная одобрена куратором',
+                ]);
+
+                ReportNotification::create([
+                    'user_id'           => $report->user_id,
+                    'report_id'         => $report->id,
+                    'title'             => 'Объяснительная одобрена',
+                    'message'           => 'Ваша объяснительная записка одобрена куратором.',
+                    'notification_type' => 'approved',
+                ]);
+            } else {
+                // Обычный рапорт: проверяем командира
+                $commanderApproval = ReportApproval::where('report_id', $report->id)
+                    ->where('attempt', $report->current_attempt)
+                    ->where('approver_role', 'commander')
+                    ->first();
+
+                if ($commanderApproval && $commanderApproval->status === 'approved') {
+                    $report->update(['status' => 'pending_head_approval']);
+
+                    ReportSubmissionLog::create([
+                        'report_id'   => $report->id,
+                        'actor_id'    => auth()->id(),
+                        'action_type' => 'approved_by_curator',
+                        'old_status'  => 'pending_approval',
+                        'new_status'  => 'pending_head_approval',
+                        'comment'     => 'Все согласования пройдены',
+                    ]);
+                }
+            }
+        }
+
+        // 4.5. Коммит и редирект — ВНУТРИ try
         DB::commit();
         return redirect()->route('curator.reports.index')
-            ->with('success', 'Рапорт согласован и передан командиру');
+            ->with('success', 'Рапорт согласован');
     } catch (\Exception $e) {
         DB::rollBack();
         return back()->with('error', 'Ошибка: ' . $e->getMessage());
     }
 }
+
+#[OA\Post(
+    path: '/curator/reports/{id}/return',
+    summary: 'Вернуть рапорт на доработку',
+    tags: ['Рапорты - Куратор'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            required: ['comment'],
+            properties: [
+                new OA\Property(property: 'comment', type: 'string', example: 'Укажите дату опоздания')
+            ]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Рапорт возвращён'),
+        new OA\Response(response: 422, description: 'Комментарий обязателен')
+    ]
+)]
 
 public function return(Request $request, $id)
 {

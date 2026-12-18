@@ -196,4 +196,53 @@ class CommanderReportControllerTest extends TestCase
             ->post('/commander/reports/' . $d['report']->id . '/return', [])
             ->assertSessionHasErrors('comment');
     }
+
+  public function test_commander_approve_explanatory_sets_approved_status(): void
+{
+    // Создаём department
+    $departmentId = \DB::table('departments')->insertGetId([
+        'name' => 'Test Department',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    // Создаём студента и командира
+    $student = \App\Models\User::factory()->create(['role' => 'user']);
+    $commander = \App\Models\User::factory()->create(['role' => 'commander']);
+
+    // Создаём объяснительную записку
+    $type = \App\Models\Reports\ReportDocumentType::factory()->create([
+        'is_explanatory' => true,
+        'department_id' => $departmentId,
+    ]);
+
+    $report = \App\Models\Reports\ReportSubmission::factory()->create([
+        'user_id' => $student->id,
+        'report_type_id' => $type->id,
+        'status' => 'pending_approval',
+    ]);
+
+    // Создаём согласование командира
+    \App\Models\Reports\ReportApproval::factory()->create([
+        'report_id' => $report->id,
+        'approver_id' => $commander->id,
+        'approver_role' => 'commander',
+        'status' => 'pending',
+    ]);
+
+    // Командир одобряет
+    $this->actingAs($commander)
+        ->post("/commander/reports/{$report->id}/approve", ['comment' => 'Ок'])
+        ->assertRedirect();
+
+    // Проверяем что статус сразу approved
+    $this->assertEquals('approved', $report->fresh()->status);
+    
+    // Проверяем что согласование одобрено
+    $this->assertDatabaseHas('report_approvals', [
+        'report_id' => $report->id,
+        'status' => 'approved',
+    ]);
+}
+
 }

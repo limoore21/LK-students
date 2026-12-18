@@ -756,241 +756,13 @@
                 }
             }
         },
-        "/confirm-password": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Форма подтверждения пароля",
-                "description": "Show the confirm password view.",
-                "operationId": "cb7fda87fdc05e9ad0ee3b000f4febaa",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            },
-            "post": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Подтверждение текущего пароля",
-                "description": "Confirm the user's password.",
-                "operationId": "dc62efc6d3a9c874a5c5c974e0b69df4",
-                "responses": {
-                    "302": {
-                        "description": "Подтверждено"
-                    }
-                }
-            }
-        },
-        "/email/verification-notification": {
-            "post": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Повторная отправка письма для подтверждения email",
-                "description": "Send a new email verification notification.",
-                "operationId": "7c01a354a5960445207bc5d2f17d547e",
-                "responses": {
-                    "302": {
-                        "description": "Письмо отправлено"
-                    }
-                }
-            }
-        },
-        "/verify-email": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Уведомление о необходимости подтвердить email",
-                "description": "Display the email verification prompt.",
-                "operationId": "2b8625c52fabf6e7e433cf5a558e1cf2",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
-        "/reset-password/{token}": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Форма установки нового пароля",
-                "description": "Display the password reset view.",
-                "operationId": "139cbd7a33506f23db79a42dd3a1b825",
-                "parameters": [
-                    {
-                        "name": "token",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
-        "/reset-password": {
-            "post": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Сохранение нового пароля",
-                "description": "Handle an incoming new password request.",
-                "operationId": "24b1c68468bf984b8806908f211f3827",
-                "responses": {
-                    "302": {
-                        "description": "Пароль обновлён"
-                    }
-                }
-            }
-        },
-        "/password": {
-            "put": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Смена пароля в профиле",
-                "description": "Update the user's password.",
-                "operationId": "88ac00024cf86da3e4fc35d036a874d5",
-                "responses": {
-                    "302": {
-                        "description": "Пароль изменён"
-                    }
-                }
-            }
-        },
-        "/forgot-password": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Форма запроса ссылки для сброса пароля",
-                "description": "Display the password reset link request view.",
-                "operationId": "488381143077833cec81be2e4235c339",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            },
-            "post": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Отправка ссылки для сброса пароля на email",
-                "description": "Handle an incoming password reset link request.",
-                "operationId": "888e4aa5b202b170b9fe831da90048c6",
-                "responses": {
-                    "302": {
-                        "description": "Ссылка отправлена"
-                    }
-                }
-            }
-        },
-        "/register": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Форма регистрации нового пользователя",
-                "operationId": "711394cf638654593b284d884e4c5be4",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            },
-            "post": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Регистрация нового пользователя",
-                "operationId": "573de1fed352c1205a32c4d1b9877375",
-                "responses": {
-                    "302": {
-                        "description": "Успешная регистрация"
-                    }
-                }
-            }
-        },
-        "/verify-email/{id}/{hash}": {
-            "get": {
-                "tags": [
-                    "Аутентификация"
-                ],
-                "summary": "Подтверждение email по ссылке из письма",
-                "description": "Mark the authenticated user's email address as verified.",
-                "operationId": "9259c8d59d0ff37e9eb7677b82731d49",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "hash",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "responses": {
-                    "302": {
-                        "description": "Email подтверждён"
-                    }
-                }
-            }
-        },
-        "/bells/changes/create": {
-            "get": {
-                "tags": [
-                    "Расписание и звонки"
-                ],
-                "summary": "Форма изменения звонков на дату",
-                "operationId": "606f9e1152e1480e009cba16ebf77aa9",
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
-        "/bells/changes": {
-            "post": {
-                "tags": [
-                    "Расписание и звонки"
-                ],
-                "summary": "Сохранить изменение звонков на дату",
-                "operationId": "8271b95064b47e73efbd04731a220057",
-                "responses": {
-                    "302": {
-                        "description": "Сохранено"
-                    }
-                }
-            }
-        },
         "/bells/templates": {
             "get": {
                 "tags": [
                     "Расписание и звонки"
                 ],
                 "summary": "Шаблоны расписания звонков",
-                "operationId": "6243e9c14a69aaf66a6c9e4b5ac5de94",
+                "operationId": "f947b0420e953f197be698da5b671979",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -1002,7 +774,7 @@
                     "Расписание и звонки"
                 ],
                 "summary": "Создание шаблона звонков",
-                "operationId": "87a47c5105beed4d7ab8e978074830f5",
+                "operationId": "5fe10a7bc667cfe337fdde3d59c33119",
                 "responses": {
                     "302": {
                         "description": "Создано"
@@ -1016,7 +788,7 @@
                     "Расписание и звонки"
                 ],
                 "summary": "Форма создания шаблона звонков",
-                "operationId": "18ed1042cf257998701deb16fff5ea12",
+                "operationId": "2da6e0b5f74f2a109ad7b6beedce5181",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -1030,7 +802,7 @@
                     "Расписание и звонки"
                 ],
                 "summary": "Редактирование шаблона звонков",
-                "operationId": "ff2ecea64d6fd4da225e8f82f7f40a5a",
+                "operationId": "e3d94c11552419d6a41b9dd15705b4f8",
                 "parameters": [
                     {
                         "name": "template",
@@ -1054,7 +826,7 @@
                     "Расписание и звонки"
                 ],
                 "summary": "Обновление шаблона звонков",
-                "operationId": "96a809bc5485627f427ea8bb6ef4888f",
+                "operationId": "c1f43b38f68ca48cb3ddceb5924a3b42",
                 "parameters": [
                     {
                         "name": "template",
@@ -1076,7 +848,7 @@
                     "Расписание и звонки"
                 ],
                 "summary": "Удаление шаблона звонков",
-                "operationId": "dca4e59c342ae5857134d80e961ffd89",
+                "operationId": "e0ed81cb24f3e37f19f0fb0b1e37732b",
                 "parameters": [
                     {
                         "name": "template",
@@ -1100,7 +872,7 @@
                     "Расписание и звонки"
                 ],
                 "summary": "Добавить пару в шаблон звонков",
-                "operationId": "78d29c02dd850413d0c062d54e9a01b5",
+                "operationId": "8186d8fb52282499337758e204fc3a26",
                 "parameters": [
                     {
                         "name": "template",
@@ -1124,7 +896,7 @@
                     "Расписание и звонки"
                 ],
                 "summary": "Удалить пару из шаблона",
-                "operationId": "2c8755add10cd9752907bddbe0756d67",
+                "operationId": "0db2a2cb29bb3d17f92e68ae7589ac8a",
                 "parameters": [
                     {
                         "name": "slot",
@@ -1138,6 +910,20 @@
                 "responses": {
                     "302": {
                         "description": "Удалено"
+                    }
+                }
+            }
+        },
+        "/bells/print": {
+            "get": {
+                "tags": [
+                    "Расписание и звонки"
+                ],
+                "summary": "Печать расписания звонков",
+                "operationId": "3494170a8dbc1d0bdc3a82cd55705c29",
+                "responses": {
+                    "200": {
+                        "description": "OK"
                     }
                 }
             }
@@ -1202,6 +988,263 @@
                         "description": "Обновлено"
                     }
                 }
+            }
+        },
+        "/api/schedules": {
+            "get": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Список записей расписания",
+                "operationId": "e072463d106348657ab2a2a0b2595e1a",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "exam",
+                                "diff_cert"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "is_consultation",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "format_type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "oral",
+                                "written",
+                                "computer"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "subject_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "group_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "teacher_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "room_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "semester",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "session": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Создать запись расписания",
+                "operationId": "ab3190ae7c1e8a8d00f82b282b9cbc39",
+                "responses": {
+                    "201": {
+                        "description": "Создано"
+                    },
+                    "403": {
+                        "description": "Нет прав"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации"
+                    }
+                },
+                "security": [
+                    {
+                        "session": []
+                    }
+                ]
+            }
+        },
+        "/api/schedules/meta": {
+            "get": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Справочники для фильтров и форм",
+                "operationId": "48a6fb331bf295ed8dc38d0f8cebe86d",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "session": []
+                    }
+                ]
+            }
+        },
+        "/api/schedules/{schedule}": {
+            "get": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Получить запись расписания",
+                "operationId": "9c4d0797e666e412ae15a52a93114985",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Не найдено"
+                    }
+                },
+                "security": [
+                    {
+                        "session": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Обновить запись расписания",
+                "operationId": "22d15925d8d1ae0ada642efbfa0751c2",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Обновлено"
+                    },
+                    "403": {
+                        "description": "Нет прав"
+                    }
+                },
+                "security": [
+                    {
+                        "session": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Частично обновить запись расписания",
+                "operationId": "d8c4b103bc2ddb2ed934a617b700b609",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Обновлено"
+                    }
+                },
+                "security": [
+                    {
+                        "session": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Расписание экзаменов"
+                ],
+                "summary": "Удалить запись расписания",
+                "operationId": "57b0d709283f2ffb92ce5e44d6487f5e",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Удалено"
+                    },
+                    "403": {
+                        "description": "Нет прав"
+                    }
+                },
+                "security": [
+                    {
+                        "session": []
+                    }
+                ]
             }
         },
         "/journal-grades/grades": {
@@ -2634,30 +2677,6 @@
                         "description": "OK"
                     }
                 }
-            },
-            "patch": {
-                "tags": [
-                    "Профиль"
-                ],
-                "summary": "Обновление данных профиля",
-                "operationId": "354f5b23296bed4036564563e7423f43",
-                "responses": {
-                    "302": {
-                        "description": "Редирект после сохранения"
-                    }
-                }
-            },
-            "delete": {
-                "tags": [
-                    "Профиль"
-                ],
-                "summary": "Удаление аккаунта",
-                "operationId": "1d6a5c6489e35a763aa97ebef12863ce",
-                "responses": {
-                    "302": {
-                        "description": "Редирект"
-                    }
-                }
             }
         },
         "/profile/avatar": {
@@ -2672,15 +2691,895 @@
                         "description": "Аватар отправлен на модерацию"
                     }
                 }
+            },
+            "delete": {
+                "tags": [
+                    "Профиль"
+                ],
+                "summary": "Удаление аватарки",
+                "operationId": "df2fd7008896ea422cfc27a87e86b020",
+                "responses": {
+                    "302": {
+                        "description": "Аватар удалён"
+                    }
+                }
             }
         },
-        "/schedules/schedule": {
+        "/commander/reports": {
+            "get": {
+                "tags": [
+                    "Рапорты - Командир"
+                ],
+                "summary": "Список рапортов на согласование командиру",
+                "operationId": "fe43e3cb9f0140c1207e0f78b51c6bb1",
+                "responses": {
+                    "200": {
+                        "description": "Список pending-рапортов"
+                    }
+                }
+            }
+        },
+        "/commander/reports/{id}": {
+            "get": {
+                "tags": [
+                    "Рапорты - Командир"
+                ],
+                "summary": "Просмотр рапорта командиром",
+                "operationId": "a42d158d10d4a183822c9a66a66022a3",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Карточка рапорта"
+                    },
+                    "404": {
+                        "description": "Рапорт не найден"
+                    }
+                }
+            }
+        },
+        "/commander/reports/{id}/approve": {
+            "post": {
+                "tags": [
+                    "Рапорты - Командир"
+                ],
+                "summary": "Согласовать рапорт командиром",
+                "description": "Командир роты одобряет рапорт. Для объяснительной записки статус сразу меняется на approved, для обычного рапорта — если куратор уже согласовал, статус pending_head_approval.",
+                "operationId": "0e5d181b378d0b833f1e3f7b794bcb5c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "comment": {
+                                        "type": "string",
+                                        "example": "Ок"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "302": {
+                        "description": "Рапорт согласован"
+                    },
+                    "404": {
+                        "description": "Рапорт или согласование не найдены"
+                    }
+                }
+            }
+        },
+        "/commander/reports/{id}/return": {
+            "post": {
+                "tags": [
+                    "Рапорты - Командир"
+                ],
+                "summary": "Вернуть рапорт на доработку",
+                "operationId": "0d08025a9d9b06be94680ea003152294",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "comment": {
+                                        "type": "string",
+                                        "example": "Уточните причину"
+                                    }
+                                },
+                                "required": [
+                                    "comment"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "302": {
+                        "description": "Рапорт возвращён"
+                    },
+                    "422": {
+                        "description": "Комментарий обязателен"
+                    }
+                }
+            }
+        },
+        "/curator/reports": {
+            "get": {
+                "tags": [
+                    "Рапорты - Куратор"
+                ],
+                "summary": "Список рапортов на согласование куратору",
+                "operationId": "f3f286c1b9db7b03a4940d4f0d104b2b",
+                "responses": {
+                    "200": {
+                        "description": "Список pending-рапортов"
+                    }
+                }
+            }
+        },
+        "/curator/reports/{id}": {
+            "get": {
+                "tags": [
+                    "Рапорты - Куратор"
+                ],
+                "summary": "Просмотр рапорта куратором",
+                "operationId": "07718538b5ba8e6e172291cced3c10ea",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Карточка рапорта"
+                    },
+                    "404": {
+                        "description": "Рапорт не найден"
+                    }
+                }
+            }
+        },
+        "/curator/reports/{id}/approve": {
+            "post": {
+                "tags": [
+                    "Рапорты - Куратор"
+                ],
+                "summary": "Согласовать рапорт куратором",
+                "description": "Куратор одобряет рапорт. Для объяснительной записки статус сразу меняется на approved, для обычного рапорта — ждём согласования командира.",
+                "operationId": "c704f4c7864f9b6797ffbfe9d9853dd1",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "comment": {
+                                        "type": "string",
+                                        "example": "Ок"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "302": {
+                        "description": "Рапорт согласован"
+                    },
+                    "404": {
+                        "description": "Рапорт или согласование не найдены"
+                    }
+                }
+            }
+        },
+        "/curator/reports/{id}/return": {
+            "post": {
+                "tags": [
+                    "Рапорты - Куратор"
+                ],
+                "summary": "Вернуть рапорт на доработку",
+                "operationId": "1fcb7c7acd9b0b3ff8ac6f68831d1211",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "comment": {
+                                        "type": "string",
+                                        "example": "Укажите дату опоздания"
+                                    }
+                                },
+                                "required": [
+                                    "comment"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "302": {
+                        "description": "Рапорт возвращён"
+                    },
+                    "422": {
+                        "description": "Комментарий обязателен"
+                    }
+                }
+            }
+        },
+        "/student/reports": {
+            "get": {
+                "tags": [
+                    "Рапорты"
+                ],
+                "summary": "Список рапортов курсанта",
+                "operationId": "115a49499c8c69435fce4674a445a4e6",
+                "responses": {
+                    "200": {
+                        "description": "Список рапортов"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Рапорты"
+                ],
+                "summary": "Подать рапорт",
+                "operationId": "f99fd468a6b061a88064a2336f8976ca",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "report_type_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "subject": {
+                                        "type": "string",
+                                        "example": "Опоздание"
+                                    },
+                                    "body": {
+                                        "type": "string",
+                                        "example": "Опоздал на занятия"
+                                    },
+                                    "addressee_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "curator",
+                                            "commander"
+                                        ],
+                                        "example": "curator"
+                                    },
+                                    "desired_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-12-20"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "302": {
+                        "description": "Рапорт подан"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации"
+                    }
+                }
+            }
+        },
+        "/student/reports/create": {
+            "get": {
+                "tags": [
+                    "Рапорты"
+                ],
+                "summary": "Форма подачи рапорта",
+                "operationId": "ea7022ac157e824ca8432111b4b9216b",
+                "responses": {
+                    "200": {
+                        "description": "Форма подачи"
+                    }
+                }
+            }
+        },
+        "/student/reports/{id}": {
+            "get": {
+                "tags": [
+                    "Рапорты"
+                ],
+                "summary": "Просмотр рапорта",
+                "operationId": "442667f9cf4b85d965d143653255ae9c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Карточка рапорта"
+                    },
+                    "404": {
+                        "description": "Рапорт не найден"
+                    }
+                }
+            }
+        },
+        "/student/reports/{id}/resubmit": {
+            "post": {
+                "tags": [
+                    "Рапорты"
+                ],
+                "summary": "Повторная подача рапорта",
+                "description": "Создаёт новый рапорт с attempt + 1 после запроса уточнения (needs_clarification) или возврата (returned). Старые решения остаются в истории.",
+                "operationId": "17175b79607b6cfb75390840b8edb4af",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID исходного рапорта",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "report_type_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "subject": {
+                                        "type": "string",
+                                        "example": "Уточнённая тема"
+                                    },
+                                    "body": {
+                                        "type": "string",
+                                        "example": "Уточнённое содержание"
+                                    },
+                                    "desired_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-12-25"
+                                    },
+                                    "addressee_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "curator",
+                                            "commander"
+                                        ],
+                                        "example": "curator"
+                                    },
+                                    "files[]": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "report_type_id",
+                                    "subject",
+                                    "body"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "302": {
+                        "description": "Рапорт подан повторно"
+                    },
+                    "404": {
+                        "description": "Рапорт не найден"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации или статус не позволяет повторную подачу"
+                    }
+                }
+            }
+        },
+        "/study-office/reports": {
+            "get": {
+                "tags": [
+                    "Рапорты - Зав. отделением"
+                ],
+                "summary": "Список рапортов на решение зав. отделением",
+                "operationId": "4f5e7d2feb49f2d5e9b02041c660e4ec",
+                "responses": {
+                    "200": {
+                        "description": "Список pending_head_approval рапортов"
+                    }
+                }
+            }
+        },
+        "/study-office/reports/{id}": {
+            "get": {
+                "tags": [
+                    "Рапорты - Зав. отделением"
+                ],
+                "summary": "Просмотр рапорта зав. отделением",
+                "operationId": "0a7176af80a62330a302961a69f83864",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Карточка рапорта"
+                    },
+                    "404": {
+                        "description": "Рапорт не найден"
+                    }
+                }
+            }
+        },
+        "/study-office/reports/{id}/decide": {
+            "post": {
+                "tags": [
+                    "Рапорты - Зав. отделением"
+                ],
+                "summary": "Вынести решение по рапорту",
+                "description": "Зав. отделением принимает итоговое решение: одобрить / отклонить / запросить уточнение. При needs_clarification рапорт возвращается курсанту для повторной подачи.",
+                "operationId": "1711a4f41ebd48c0d610aea7dff2f42c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID рапорта",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "resolution_type": {
+                                        "type": "string",
+                                        "description": "Тип решения",
+                                        "enum": [
+                                            "approved",
+                                            "rejected",
+                                            "needs_clarification"
+                                        ],
+                                        "example": "approved"
+                                    },
+                                    "resolution_text": {
+                                        "type": "string",
+                                        "description": "Текст резолюции",
+                                        "example": "Одобрено"
+                                    },
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "Файл решения (PDF/DOCX/JPG/PNG, до 5 МБ, опционально)"
+                                    }
+                                },
+                                "required": [
+                                    "resolution_type",
+                                    "resolution_text"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "302": {
+                        "description": "Решение сохранено, курсант уведомлён"
+                    },
+                    "404": {
+                        "description": "Рапорт не найден"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации"
+                    }
+                }
+            }
+        },
+        "/api/document-types": {
+            "get": {
+                "tags": [
+                    "Заявки на справки (Курсант)"
+                ],
+                "summary": "Получить справочник видов справок",
+                "operationId": "3af14f955d62a9b13f21abd2e602bf00",
+                "responses": {
+                    "200": {
+                        "description": "Список доступных видов справок"
+                    },
+                    "401": {
+                        "description": "Не авторизован"
+                    }
+                }
+            }
+        },
+        "/api/student/requests": {
+            "get": {
+                "tags": [
+                    "Заявки на справки (Курсант)"
+                ],
+                "summary": "Получить список заявок текущего курсанта",
+                "operationId": "9bc710a7d45ce645cf5091064c489d92",
+                "responses": {
+                    "200": {
+                        "description": "Список заявок курсанта"
+                    },
+                    "401": {
+                        "description": "Не авторизован"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Заявки на справки (Курсант)"
+                ],
+                "summary": "Создать новую заявку на справку",
+                "operationId": "819a35b718564761925b73854066f7a6",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "doc_type_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "quantity": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5,
+                                        "example": 1
+                                    },
+                                    "format": {
+                                        "type": "string",
+                                        "enum": [
+                                            "pdf",
+                                            "paper"
+                                        ],
+                                        "example": "pdf"
+                                    },
+                                    "is_urgent": {
+                                        "type": "boolean",
+                                        "example": false
+                                    },
+                                    "comment": {
+                                        "type": "string",
+                                        "example": "Для военкомата"
+                                    }
+                                },
+                                "required": [
+                                    "doc_type_id",
+                                    "quantity",
+                                    "format"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Заявка успешно создана"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации"
+                    }
+                }
+            }
+        },
+        "/api/student/requests/{id}": {
+            "get": {
+                "tags": [
+                    "Заявки на справки (Курсант)"
+                ],
+                "summary": "Посмотреть детальную информацию по своей заявке",
+                "operationId": "6d76a61010bbffb7fc662591df291913",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Данные заявки"
+                    },
+                    "403": {
+                        "description": "Доступ запрещён"
+                    },
+                    "404": {
+                        "description": "Заявка не найдена"
+                    }
+                }
+            }
+        },
+        "/api/student/requests/{id}/cancel": {
+            "patch": {
+                "tags": [
+                    "Заявки на справки (Курсант)"
+                ],
+                "summary": "Отменить заявку (только в статусе pending)",
+                "operationId": "32c6e33367157cf819ad87d1346b6450",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Заявка отменена"
+                    },
+                    "422": {
+                        "description": "Невозможно отменить заявку"
+                    }
+                }
+            }
+        },
+        "/api/student/requests/{id}/download": {
+            "get": {
+                "tags": [
+                    "Заявки на справки (Курсант)"
+                ],
+                "summary": "Скачать готовый PDF-файл справки",
+                "operationId": "c5f6640577da7decdd38f9baa56f3183",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PDF-файл документа"
+                    },
+                    "404": {
+                        "description": "Файл недоступен"
+                    }
+                }
+            }
+        },
+        "/api/study-office/requests": {
+            "get": {
+                "tags": [
+                    "Заявки на справки (Учебный отдел)"
+                ],
+                "summary": "Получить список всех заявок (с фильтрацией по статусу, типу и группе)",
+                "operationId": "d9d857005c39f1de648d20cc7b40b3c9",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "ready",
+                                "rejected",
+                                "cancelled"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "doc_type_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "group",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Список всех заявок"
+                    },
+                    "403": {
+                        "description": "Нет прав доступа"
+                    }
+                }
+            }
+        },
+        "/api/study-office/requests/{id}": {
+            "get": {
+                "tags": [
+                    "Заявки на справки (Учебный отдел)"
+                ],
+                "summary": "Просмотр карточки заявки с историей статусов",
+                "operationId": "858516d0420c9f2cd9e76f0afb0c9daf",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Детали заявки и история изменений"
+                    },
+                    "404": {
+                        "description": "Заявка не найдена"
+                    }
+                }
+            }
+        },
+        "/api/study-office/requests/{id}/status": {
+            "post": {
+                "tags": [
+                    "Заявки на справки (Учебный отдел)"
+                ],
+                "summary": "Выдать справку (загрузить PDF) или отклонить заявку",
+                "operationId": "a776e8e925e117ed8cd0ae0c18e346bd",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "approve",
+                                            "reject"
+                                        ],
+                                        "example": "approve"
+                                    },
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "PDF-файл (обязателен при approve для формата pdf)"
+                                    },
+                                    "rejection_reason": {
+                                        "type": "string",
+                                        "description": "Причина отказа (обязательна при reject)"
+                                    }
+                                },
+                                "required": [
+                                    "action"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Статус заявки обновлён"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации или заявка уже обработана"
+                    }
+                }
+            }
+        },
+        "/examSchedule/schedule": {
             "get": {
                 "tags": [
                     "Расписание и звонки"
                 ],
                 "summary": "Расписание экзаменов",
-                "operationId": "4eba0f30c64e1a356b9bdb53546c83d8",
+                "operationId": "2dce27e7126e84f19cb9d56655a39605",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -4781,9 +5680,20 @@
                     }
                 }
             }
+        },
+        "securitySchemes": {
+            "session": {
+                "type": "apiKey",
+                "name": "laravel_session",
+                "in": "cookie"
+            }
         }
     },
     "tags": [
+        {
+            "name": "Расписание экзаменов",
+            "description": "API расписания экзаменов и диф. зачётов"
+        },
         {
             "name": "Оценки и посещаемость",
             "description": "JSON-методы модуля «Оценки и посещаемость»: посещаемость за неделю, сводка за месяц, выставление отметок и семестровые оценки"
@@ -4827,6 +5737,30 @@
         {
             "name": "Профиль",
             "description": "Профиль"
+        },
+        {
+            "name": "Рапорты - Командир",
+            "description": "Рапорты - Командир"
+        },
+        {
+            "name": "Рапорты - Куратор",
+            "description": "Рапорты - Куратор"
+        },
+        {
+            "name": "Рапорты",
+            "description": "Рапорты"
+        },
+        {
+            "name": "Рапорты - Зав. отделением",
+            "description": "Рапорты - Зав. отделением"
+        },
+        {
+            "name": "Заявки на справки (Курсант)",
+            "description": "Заявки на справки (Курсант)"
+        },
+        {
+            "name": "Заявки на справки (Учебный отдел)",
+            "description": "Заявки на справки (Учебный отдел)"
         },
         {
             "name": "Учебное расписание",

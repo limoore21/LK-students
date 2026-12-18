@@ -32,12 +32,12 @@ Route::middleware(['auth'])->group(function () {
     })->name('dashboard');
 
     // Профиль (Breeze)
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
 
-    // Загрузка аватарки
+    // Загрузка аватарки и ее удаление
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+    Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])
+    ->name('profile.avatar.destroy');
 
     // РАСПИСАНИЕ ЭКЗАМЕНОВ И ДИФ. ЗАЧЁТОВ (web)
     require __DIR__.'/examSchedule/web.php';
@@ -118,6 +118,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 // Курсант — отчёты
+Route::post('/student/reports/{id}/resubmit', [StudentReportController::class, 'resubmit'])->name('student.reports.resubmit');
 Route::middleware(['auth', 'role:user'])->prefix('student/reports')->name('student.reports.')->group(function () {
     Route::get('/', [StudentReportController::class, 'index'])->name('index');
     Route::get('/create', [StudentReportController::class, 'create'])->name('create');

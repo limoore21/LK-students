@@ -23,12 +23,12 @@
 
             @if ($currentTeacher)
                 <div class="mb-4 p-4 bg-slate-50 border border-slate-200 text-slate-800 rounded">
-                    Режим преподавателя: можно изменить только свой <strong>дифференцированный зачёт</strong>.
+                    Режим преподавателя: можно редактировать записи в своей группе.
                     Преподаватель: <strong>{{ $currentTeacher->full_name }}</strong>.
                 </div>
             @else
                 <div class="mb-4 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded">
-                    Режим администратора: можно изменить все поля записи.
+                    Режим администратора/диспетчера: можно изменить все поля записи.
                 </div>
             @endif
 
@@ -52,8 +52,8 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Тип</th>
                         <td class="px-6 py-4 text-sm">
                             @if ($currentTeacher)
-                                <input type="hidden" name="type" value="diff_cert">
-                                <span class="font-medium">Диф. зачёт</span>
+                                <input type="hidden" name="type" value="exam">
+                                <span class="font-medium">Экзамен / Консультация</span>
                             @else
                                 <select name="type" required class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                                     @foreach ($typeLabels as $value => $label)
@@ -149,8 +149,8 @@
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Семестр</th>
                         <td class="px-6 py-4 text-sm">
-                            <input type="number" name="semester" min="1" max="12" required
-                                   value="{{ old('semester', $schedule->semester) }}"
+                            <input type="number" name="semester" min="1" max="10" required
+                                   value="{{ old('semester', $schedule->semester ?? 5) }}"
                                    class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
                         </td>
                     </tr>
@@ -159,8 +159,8 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Консультация</th>
                         <td class="px-6 py-4 text-sm">
                             @if ($currentTeacher)
-                                <input type="hidden" name="is_consultation" value="0">
-                                <span>Нет</span>
+                                <input type="hidden" name="is_consultation" value="{{ $schedule->is_consultation ? 1 : 0 }}">
+                                <span>{{ $schedule->is_consultation ? 'Да' : 'Нет' }}</span>
                             @else
                                 <input type="hidden" name="is_consultation" value="0">
                                 <input type="checkbox" name="is_consultation" value="1"
