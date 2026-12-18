@@ -118,6 +118,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 // Курсант — отчёты
+Route::post('/student/reports/{id}/resubmit', [StudentReportController::class, 'resubmit'])->name('student.reports.resubmit');
 Route::middleware(['auth', 'role:user'])->prefix('student/reports')->name('student.reports.')->group(function () {
     Route::get('/', [StudentReportController::class, 'index'])->name('index');
     Route::get('/create', [StudentReportController::class, 'create'])->name('create');

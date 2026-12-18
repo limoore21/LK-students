@@ -3281,6 +3281,83 @@
                 }
             }
         },
+        "/student/reports/{id}/resubmit": {
+            "post": {
+                "tags": [
+                    "Рапорты"
+                ],
+                "summary": "Повторная подача рапорта после уточнения или возврата",
+                "description": "Создаёт новый рапорт с attempt + 1 на основе возвращённого. Доступно только для статусов needs_clarification и returned.",
+                "operationId": "17175b79607b6cfb75390840b8edb4af",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ID исходного рапорта",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "report_type_id": {
+                                        "type": "integer",
+                                        "description": "Тип рапорта",
+                                        "example": 1
+                                    },
+                                    "subject": {
+                                        "type": "string",
+                                        "description": "Тема",
+                                        "example": "Уточнённая тема"
+                                    },
+                                    "body": {
+                                        "type": "string",
+                                        "description": "Содержание",
+                                        "example": "Уточнённое содержание"
+                                    },
+                                    "desired_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-12-25"
+                                    },
+                                    "addressee_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "curator",
+                                            "commander"
+                                        ],
+                                        "example": "curator"
+                                    }
+                                },
+                                "required": [
+                                    "report_type_id",
+                                    "subject",
+                                    "body"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "302": {
+                        "description": "Рапорт подан повторно"
+                    },
+                    "404": {
+                        "description": "Рапорт не найден"
+                    },
+                    "422": {
+                        "description": "Ошибка валидации или статус не позволяет повторную подачу"
+                    }
+                }
+            }
+        },
         "/study-office/reports": {
             "get": {
                 "tags": [
@@ -3328,11 +3405,13 @@
                     "Рапорты - Зав. отделением"
                 ],
                 "summary": "Вынести решение по рапорту",
+                "description": "Зав. отделением принимает решение: approve / reject / needs_clarification. При needs_clarification рапорт возвращается курсанту для повторной подачи.",
                 "operationId": "1711a4f41ebd48c0d610aea7dff2f42c",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
+                        "description": "ID рапорта",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -3345,23 +3424,30 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "decision": {
+                                    "resolution_type": {
                                         "type": "string",
+                                        "description": "Тип решения",
                                         "enum": [
-                                            "approve",
-                                            "reject",
-                                            "clarification"
+                                            "approved",
+                                            "rejected",
+                                            "needs_clarification"
                                         ],
-                                        "example": "approve"
+                                        "example": "approved"
                                     },
-                                    "text": {
+                                    "resolution_text": {
                                         "type": "string",
+                                        "description": "Текст резолюции",
                                         "example": "Одобрено"
+                                    },
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "description": "Файл решения (опционально)"
                                     }
                                 },
                                 "required": [
-                                    "decision",
-                                    "text"
+                                    "resolution_type",
+                                    "resolution_text"
                                 ]
                             }
                         }
@@ -3370,7 +3456,10 @@
                 },
                 "responses": {
                     "302": {
-                        "description": "Решение вынесено"
+                        "description": "Решение сохранено"
+                    },
+                    "404": {
+                        "description": "Рапорт не найден"
                     },
                     "422": {
                         "description": "Ошибка валидации"

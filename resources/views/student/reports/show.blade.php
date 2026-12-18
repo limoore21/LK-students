@@ -134,7 +134,14 @@
                             </div>
                         @endforeach
                     </div>
-                </div>
+                </div><br>
+            @endif
+
+            @if (in_array($report->status, ['needs_clarification', 'returned']))
+                <a href="{{ route('student.reports.create', ['resubmit' => $report->id]) }}"
+                class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                    Подать повторно
+                </a>
             @endif
 
         </div>
