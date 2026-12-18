@@ -41,6 +41,7 @@ Route::middleware(['auth'])->group(function () {
 
     // РАСПИСАНИЕ ЭКЗАМЕНОВ И ДИФ. ЗАЧЁТОВ (web)
     require __DIR__.'/examSchedule/web.php';
+
     // Учебное расписание: просмотр (все роли), управление — учебная часть
     require __DIR__.'/schedule.php';
 
@@ -79,7 +80,8 @@ Route::middleware(['auth'])->group(function () {
 
     // Модуль достижений и регалий курсанта
     require __DIR__.'/achievements.php';
-        // Модуль оценок и посещаемости
+
+    // Модуль оценок и посещаемости
     require __DIR__.'/journal-grades/journal-grades.php';
 
     // ==========================================
@@ -113,11 +115,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('bells/notifications', [BellNotificationController::class, 'index'])->name('bells.notifications.index');
         Route::post('bells/notifications/{notification}/read', [BellNotificationController::class, 'read'])->name('bells.notifications.read');
     });
-
-    // Модуль оценок и посещаемости
-    require __DIR__.'/journal-grades/journal-grades.php';
 });
-
 
 // Курсант — отчёты
 Route::middleware(['auth', 'role:user'])->prefix('student/reports')->name('student.reports.')->group(function () {
