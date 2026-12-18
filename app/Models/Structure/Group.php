@@ -2,7 +2,7 @@
 
 namespace App\Models\Structure;
 
-use App\Models\ScheduleLesson;
+use App\Models\Schedule\ScheduleLesson;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;

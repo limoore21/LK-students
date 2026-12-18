@@ -1,7 +1,14 @@
 <?php
 
-namespace App\Models;
+namespace App\Models\Schedule;
 
+use App\Models\Group;
+use App\Models\Room;
+use App\Models\Subject;
+use App\Models\Teacher;
+use App\Models\User;
+
+use Database\Factories\ScheduleLessonFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +16,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ScheduleLesson extends Model
 {
     use HasFactory;
+
+    protected static function newFactory(): ScheduleLessonFactory
+    {
+        return ScheduleLessonFactory::new();
+    }
 
     protected $table = 'schedule_lessons';
 
