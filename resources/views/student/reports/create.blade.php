@@ -42,7 +42,7 @@
                         <label for="addressee_type" class="block text-sm font-medium text-gray-700 mb-2">Адресат</label>
                         <select name="addressee_type" id="addressee_type"
                             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                            <option value="">-- Выберите адресата --</option>
+                            <option value=""> Выберите адресата </option>
                             <option value="curator" {{ old('addressee_type') == 'curator' ? 'selected' : '' }}>Классный руководитель</option>
                             <option value="commander" {{ old('addressee_type') == 'commander' ? 'selected' : '' }}>Командир роты</option>
                         </select>
