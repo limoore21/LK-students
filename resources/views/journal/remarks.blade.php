@@ -13,8 +13,11 @@
     <div class="py-6">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             @php
-                // Курсанты для формы: берём группу из прошлой отправки, иначе из фильтра
-                $formGroupId = (int) old('group_id', $selectedGroupId);
+                // Курсанты для формы. Старшина группу не выбирает — берём его группу;
+                // остальные — группу из прошлой отправки, иначе из фильтра
+                $formGroupId = $canChooseGroup
+                    ? (int) old('group_id', $selectedGroupId)
+                    : (int) ($groups->first()?->id ?? 0);
                 $formCadets = $cadetsByGroup[$formGroupId] ?? [];
             @endphp
 
@@ -79,17 +82,25 @@
                 @else
                     <form method="POST" action="{{ route('journal.remarks.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         @csrf
-                        <div>
-                            <label class="block text-sm font-medium text-slate-700">Группа</label>
-                            <select name="group_id" data-cadets-target="form-user-id" required class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
-                                <option value="">Выберите группу</option>
-                                @foreach ($groups as $group)
-                                    <option value="{{ $group->id }}" @selected(old('group_id', $selectedGroupId) == $group->id)>
-                                        {{ $group->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
+                        @if ($canChooseGroup)
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700">Группа</label>
+                                <select name="group_id" data-cadets-target="form-user-id" required class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
+                                    <option value="">Выберите группу</option>
+                                    @foreach ($groups as $group)
+                                        <option value="{{ $group->id }}" @selected(old('group_id', $selectedGroupId) == $group->id)>
+                                            {{ $group->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @else
+                            <div>
+                                <span class="block text-sm font-medium text-slate-700">Группа</span>
+                                <p class="mt-1 text-sm text-slate-900" data-remark-group>{{ $groups->first()?->name }}</p>
+                                <p class="mt-1 text-xs text-slate-500">Замечание относится к вашей группе — выбирать её не нужно.</p>
+                            </div>
+                        @endif
                         <div>
                             <label class="block text-sm font-medium text-slate-700">Курсант (необязательно)</label>
                             <select name="user_id" id="form-user-id" data-placeholder="Вся группа" class="mt-1 w-full rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
@@ -100,7 +111,9 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <p class="mt-1 text-xs text-slate-500">Выберите группу — и появится список её курсантов.</p>
+                            @if ($canChooseGroup)
+                                <p class="mt-1 text-xs text-slate-500">Выберите группу — и появится список её курсантов.</p>
+                            @endif
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-slate-700">Дата</label>

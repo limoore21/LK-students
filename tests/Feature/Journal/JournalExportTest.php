@@ -2,16 +2,20 @@
 
 namespace Tests\Feature\Journal;
 
+use App\Http\Controllers\Journal\JournalExportController;
 use App\Models\Group;
 use App\Models\Journal\DaySignature;
 use App\Models\Journal\JournalRecord;
 use App\Models\Journal\Status;
 use App\Models\User;
+use App\Services\Journal\AccessService;
+use App\Services\Journal\JournalService;
 use App\Support\XlsxReader;
 use Database\Seeders\Journal\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use ReflectionMethod;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -127,6 +131,37 @@ class JournalExportTest extends TestCase
         $shared = $sharedXml === false ? [] : XlsxReader::parseSharedStrings($sharedXml);
 
         return XlsxReader::parseSheet($sheetXml, $shared);
+    }
+
+    /**
+     * Названия листов скачанного файла .xlsx по порядку.
+     *
+     * @return array<int, string>
+     */
+    private function sheetNames(TestResponse $response): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'export_names_');
+        file_put_contents($path, $response->getContent());
+
+        $zip = new ZipArchive();
+        $opened = $zip->open($path);
+        $workbook = $opened === true ? $zip->getFromName('xl/workbook.xml') : false;
+
+        if ($opened === true) {
+            $zip->close();
+        }
+
+        @unlink($path);
+
+        $this->assertTrue($opened === true, 'Ответ должен быть файлом .xlsx (ZIP-архивом)');
+        $this->assertIsString($workbook, 'В файле нет xl/workbook.xml');
+
+        preg_match_all('/<sheet\b[^>]*\bname="([^"]*)"/u', $workbook, $matches);
+
+        return array_map(
+            static fn (string $name) => html_entity_decode($name, ENT_QUOTES | ENT_XML1, 'UTF-8'),
+            $matches[1]
+        );
     }
 
     /** Номер столбца по названию в строке заголовков */
@@ -333,6 +368,208 @@ class JournalExportTest extends TestCase
         $this->assertSame($sergeant->name, $mondayRow[2]);
         $this->assertStringStartsWith('подписано', $mondayRow[3]);
         $this->assertSame('не подписано', $mondayRow[5]);
+    }
+
+    public function test_month_export_contains_every_week_and_totals(): void
+    {
+        $this->seed(StatusSeeder::class);
+        [$group, $cadet] = $this->createGroupWithCadet();
+        $sergeant = $this->createSergeant($group);
+        $statusN = Status::where('code', 'Н')->firstOrFail();
+        $statusP = Status::where('code', 'П')->firstOrFail();
+
+        // Декабрь 2026: 1 декабря — вторник, 31 декабря — четверг
+        $this->mark($group, $cadet, $statusN, '2026-12-01', 1);
+        $this->mark($group, $cadet, $statusP, '2026-12-16', 2);
+        $this->mark($group, $cadet, $statusP, '2026-12-30', 1);
+
+        $response = $this->actingAs($sergeant)->get(route('journal.export', [
+            'group_id' => $group->id,
+            'period' => 'month',
+            'month' => '2026-12',
+        ]));
+
+        $response->assertOk();
+
+        // Имя файла: journal-<транслит группы>-<месяц>.xlsx
+        $disposition = (string) $response->baseResponse->headers->get('content-disposition');
+        $this->assertStringContainsString('journal-is-21-2026-12.xlsx', $disposition);
+
+        // По листу на неделю, затем сводка и подписи за месяц
+        $this->assertSame([
+            'Неделя 1 (01.12–05.12)',
+            'Неделя 2 (07.12–12.12)',
+            'Неделя 3 (14.12–19.12)',
+            'Неделя 4 (21.12–26.12)',
+            'Неделя 5 (28.12–31.12)',
+            'Сводка',
+            'Подписи',
+        ], $this->sheetNames($response));
+
+        // Первая неделя: отметка за 1 декабря и итоги недели
+        $firstWeek = $this->sheet($response, 1);
+        $this->assertStringContainsString('неделя 01.12.2026 — 05.12.2026', $firstWeek[0][0]);
+
+        $header = $firstWeek[1];
+        $cadetRow = $this->rowWith($firstWeek, 1, $cadet->name);
+
+        $this->assertSame('Н', $cadetRow[$this->column($header, 'Вт 01.12, пара 1')]);
+        $this->assertSame('1', $cadetRow[$this->column($header, 'Всего')]);
+        $this->assertSame('1', $cadetRow[$this->column($header, 'Уваж.')]);
+        $this->assertSame('0', $cadetRow[$this->column($header, 'Неуваж.')]);
+
+        // Третья неделя: отметка за 16 декабря
+        $thirdWeek = $this->sheet($response, 3);
+        $thirdHeader = $thirdWeek[1];
+        $thirdRow = $this->rowWith($thirdWeek, 1, $cadet->name);
+
+        $this->assertSame('П', $thirdRow[$this->column($thirdHeader, 'Ср 16.12, пара 2')]);
+        $this->assertSame('1', $thirdRow[$this->column($thirdHeader, 'Всего')]);
+
+        // Сводка за месяц: все три отметки
+        $summary = $this->sheet($response, 6);
+        $this->assertStringContainsString('месяц декабрь 2026', $summary[0][0]);
+
+        $summaryHeader = $summary[1];
+        $summaryRow = $this->rowWith($summary, 0, $cadet->name);
+
+        $this->assertSame('3', $summaryRow[$this->column($summaryHeader, 'Всего отметок')]);
+        $this->assertSame('1', $summaryRow[$this->column($summaryHeader, 'Уважительных')]);
+        $this->assertSame('2', $summaryRow[$this->column($summaryHeader, 'Неуважительных')]);
+
+        $totalRow = end($summary);
+        $this->assertSame('Итого по группе', $totalRow[0]);
+        $this->assertSame('3', $totalRow[$this->column($summaryHeader, 'Всего отметок')]);
+
+        // Подписи за месяц: все учебные дни, кроме воскресений
+        $signatures = $this->sheet($response, 7);
+        $this->assertSame('Дата', $signatures[1][0]);
+        $this->assertSame(27, count($signatures) - 2);
+    }
+
+    public function test_export_supports_only_week_and_month(): void
+    {
+        $this->seed(StatusSeeder::class);
+        [$group] = $this->createGroupWithCadet();
+        $sergeant = $this->createSergeant($group);
+
+        // Период длиннее месяца не поддерживается
+        $this->actingAs($sergeant)->get(route('journal.export', [
+            'group_id' => $group->id,
+            'period' => 'quarter',
+        ]))->assertSessionHasErrors('period');
+
+        // Несуществующий месяц
+        $this->actingAs($sergeant)->get(route('journal.export', [
+            'group_id' => $group->id,
+            'period' => 'month',
+            'month' => '2026-13',
+        ]))->assertSessionHasErrors('month');
+
+        // Через API — 422
+        $this->actingAs($sergeant)->getJson(route('api.journal.export', [
+            'group_id' => $group->id,
+            'period' => 'year',
+        ]))->assertStatus(422)->assertJsonValidationErrors('period');
+    }
+
+    public function test_export_shows_mark_beyond_schedule(): void
+    {
+        $this->seed(StatusSeeder::class);
+        [$group, $cadet] = $this->createGroupWithCadet();
+        $sergeant = $this->createSergeant($group);
+        $statusP = Status::where('code', 'П')->firstOrFail();
+
+        $monday = now()->startOfWeek();
+
+        // В расписании 6 пар, а отметка стоит за 7-ю: она не должна пропасть из выгрузки
+        $this->mark($group, $cadet, $statusP, $monday->toDateString(), 7);
+
+        $response = $this->actingAs($sergeant)->get(route('journal.export', [
+            'group_id' => $group->id,
+            'week' => $monday->toDateString(),
+        ]));
+
+        $response->assertOk();
+
+        $rows = $this->sheet($response, 1);
+        $header = $rows[1];
+        $cadetRow = $this->rowWith($rows, 1, $cadet->name);
+
+        $this->assertSame('П', $cadetRow[$this->column($header, 'Пн '.$monday->format('d.m').', пара 7')]);
+        $this->assertSame('1', $cadetRow[$this->column($header, 'Всего')]);
+
+        $totalRow = end($rows);
+        $this->assertSame('1', $totalRow[$this->column($header, 'Всего')]);
+    }
+
+    public function test_export_ignores_marks_of_users_outside_group(): void
+    {
+        $this->seed(StatusSeeder::class);
+        [$group, $cadet] = $this->createGroupWithCadet();
+        $sergeant = $this->createSergeant($group);
+        $statusP = Status::where('code', 'П')->firstOrFail();
+        $outsider = User::factory()->create(['role' => 'user']);
+
+        $monday = now()->startOfWeek();
+
+        $this->mark($group, $cadet, $statusP, $monday->toDateString(), 1);
+        // Отметка с этой группой, но человек в списке группы не числится
+        $this->mark($group, $outsider, $statusP, $monday->toDateString(), 1);
+
+        $response = $this->actingAs($sergeant)->get(route('journal.export', [
+            'group_id' => $group->id,
+            'week' => $monday->toDateString(),
+        ]));
+
+        $response->assertOk();
+
+        $rows = $this->sheet($response, 1);
+        $header = $rows[1];
+
+        $this->assertNotContains($outsider->name, array_column($rows, 1));
+
+        // Итоги равны сумме клеток: отметка постороннего не считается
+        $totalRow = end($rows);
+        $this->assertSame('1', $totalRow[$this->column($header, 'Всего')]);
+    }
+
+    public function test_duplicate_marks_are_removed_from_export(): void
+    {
+        $this->seed(StatusSeeder::class);
+        [$group, $cadet] = $this->createGroupWithCadet();
+        $statusP = Status::where('code', 'П')->firstOrFail();
+        $monday = now()->startOfWeek();
+
+        // В базе повторов быть не может (уникальный индекс), поэтому проверяем
+        // сборку выгрузки напрямую: из двух отметок одной клетки остаётся поздняя
+        $first = new JournalRecord([
+            'user_id' => $cadet->id,
+            'group_id' => $group->id,
+            'date' => $monday->toDateString(),
+            'lesson_number' => 1,
+            'subject_name' => 'Занятие 1',
+            'status_id' => $statusP->id,
+        ]);
+        $first->id = 1;
+
+        $second = new JournalRecord([
+            'user_id' => $cadet->id,
+            'group_id' => $group->id,
+            'date' => $monday->toDateString(),
+            'lesson_number' => 1,
+            'subject_name' => 'Занятие 1',
+            'status_id' => $statusP->id,
+        ]);
+        $second->id = 2;
+
+        $controller = new JournalExportController(app(JournalService::class), app(AccessService::class));
+        $method = new ReflectionMethod($controller, 'cleanRecords');
+
+        $result = $method->invoke($controller, collect([$first, $second]), collect([$cadet]), collect([$monday]));
+
+        $this->assertCount(1, $result);
+        $this->assertSame(2, $result->first()->id);
     }
 
     public function test_export_without_group_is_not_found(): void
