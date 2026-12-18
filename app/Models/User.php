@@ -36,10 +36,4 @@ class User extends Authenticatable
     {
         return $this->hasOne(StudentProfile::class);
     }
-
-    public function teacher(): \Illuminate\Database\Eloquent\Relations\HasOne
-{
-    return $this->hasOne(\App\Models\Teacher::class);
-}
-
 }
