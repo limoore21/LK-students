@@ -1,9 +1,15 @@
 <x-app-layout>
     <div class="py-12">
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white border border-slate-200 shadow-sm sm:rounded-lg p-6">
-                <form action="{{ route('student.reports.store') }}" method="POST" enctype="multipart/form-data">
-                    @csrf
+
+            <div class="bg-white shadow-sm sm:rounded-lg p-6">
+                <form action="{{ $old ? route('student.reports.resubmit', $old->id) : route('student.reports.store') }}"
+      method="POST" enctype="multipart/form-data">
+                @csrf
+                <input type="text" name="subject" value="{{ old('subject', $old?->subject) }}" required>
+                <textarea name="body" required>{{ old('body', $old?->body) }}</textarea>
+                                @csrf
+
 
                     @if ($errors->any())
                         <div class="mb-4 p-4 bg-rose-50/70 border border-rose-200 text-rose-800 rounded-md">
@@ -41,8 +47,10 @@
                     <div class="mb-4" id="addressee-group" style="display: none;">
                         <label for="addressee_type" class="block text-sm font-medium text-slate-700 mb-2">Адресат</label>
                         <select name="addressee_type" id="addressee_type"
-                            class="block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-900 focus:ring-blue-900">
-                            <option value="">-- Выберите адресата --</option>
+
+                            class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value=""> Выберите адресата </option>
+
                             <option value="curator" {{ old('addressee_type') == 'curator' ? 'selected' : '' }}>Классный руководитель</option>
                             <option value="commander" {{ old('addressee_type') == 'commander' ? 'selected' : '' }}>Командир роты</option>
                         </select>

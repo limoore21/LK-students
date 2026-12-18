@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Reports;
 
+use OpenApi\Attributes as OA;
 use App\Http\Controllers\Controller;
 use App\Models\Reports\ReportSubmission;
 use App\Models\Reports\ReportApproval;
@@ -12,6 +13,15 @@ use Illuminate\Support\Facades\DB;
 
 class CommanderReportController extends Controller
 {
+
+    #[OA\Get(
+    path: '/commander/reports',
+    summary: 'Список рапортов на согласование командиру',
+    tags: ['Рапорты - Командир'],
+    responses: [
+        new OA\Response(response: 200, description: 'Список pending-рапортов')
+    ]
+    )]
     public function index()
     {
         $reports = ReportSubmission::whereHas('approvals', function ($q) {
@@ -26,6 +36,19 @@ class CommanderReportController extends Controller
         return view('commander.reports.index', compact('reports'));
     }
 
+    #[OA\Get(
+    path: '/commander/reports/{id}',
+    summary: 'Просмотр рапорта командиром',
+    tags: ['Рапорты - Командир'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    responses: [
+        new OA\Response(response: 200, description: 'Карточка рапорта'),
+        new OA\Response(response: 404, description: 'Рапорт не найден')
+    ]
+    )]
+
     public function show($id)
     {
         $report = ReportSubmission::where('id', $id)
@@ -38,6 +61,26 @@ class CommanderReportController extends Controller
 
         return view('commander.reports.show', compact('report'));
     }
+
+    #[OA\Post(
+    path: '/commander/reports/{id}/approve',
+    summary: 'Согласовать рапорт командиром',
+    tags: ['Рапорты - Командир'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    requestBody: new OA\RequestBody(
+        content: new OA\JsonContent(
+            properties: [
+                new OA\Property(property: 'comment', type: 'string', example: 'Ок')
+            ]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Рапорт согласован'),
+        new OA\Response(response: 404, description: 'Рапорт или согласование не найдены')
+    ]
+    )]
 
    public function approve(Request $request, $id)
 {
@@ -134,6 +177,28 @@ class CommanderReportController extends Controller
         return back()->with('error', 'Ошибка: ' . $e->getMessage());
     }
 }
+
+    #[OA\Post(
+    path: '/commander/reports/{id}/return',
+    summary: 'Вернуть рапорт на доработку',
+    tags: ['Рапорты - Командир'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            required: ['comment'],
+            properties: [
+                new OA\Property(property: 'comment', type: 'string', example: 'Уточните причину')
+            ]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Рапорт возвращён'),
+        new OA\Response(response: 422, description: 'Комментарий обязателен')
+    ]
+    )]
 
     public function return(Request $request, $id)
     {

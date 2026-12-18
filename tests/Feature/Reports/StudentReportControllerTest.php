@@ -224,4 +224,27 @@ public function test_explanatory_requires_valid_addressee_type(): void
         ->assertSessionHasErrors('addressee_type');
 }
 
+public function test_can_resubmit_after_clarification(): void
+{
+    $type = \App\Models\Reports\ReportDocumentType::factory()->create(['is_explanatory' => false]);
+    $report = \App\Models\Reports\ReportSubmission::factory()->create([
+        'user_id' => $this->student->id,
+        'report_type_id' => $type->id,
+        'status' => 'needs_clarification',
+        'current_attempt' => 1,
+    ]);
+
+    $this->actingAs($this->student)
+        ->post(route('student.reports.resubmit', $report->id), [
+            'report_type_id' => $type->id,
+            'subject' => 'Уточнённая тема',
+            'body' => 'Уточнённое содержание',
+        ])
+        ->assertRedirect();
+
+    $new = \App\Models\Reports\ReportSubmission::where('user_id', $this->student->id)->latest('id')->first();
+    $this->assertEquals(2, $new->current_attempt);
+    $this->assertEquals('pending_approval', $new->status);
+}
+
 }
