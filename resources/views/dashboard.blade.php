@@ -1,65 +1,184 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <title>Личный кабинет</title>
-</head>
-<body>
-    <center>
-        <h2>Привет, {{ auth()->user()->name }}!</h2>
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-sans font-semibold text-xl text-slate-900 leading-tight">
+            @switch(Auth::user()->role)
+                @case('study_office')
+                    Панель учебного отделения
+                    @break
+                @case('curator')
+                    Кабинет куратора
+                    @break
+                @case('teacher')
+                    Кабинет преподавателя
+                    @break
+                @case('admin')
+                    Панель администратора
+                    @break
+                @default
+                    Личный кабинет курсанта
+            @endswitch
+        </h2>
+    </x-slot>
 
-        @if(auth()->user()->avatar_status === 'approved' && auth()->user()->avatar_path)
-            <a href="{{ asset('storage/' . auth()->user()->avatar_path) }}" target="_blank">
-                <img src="{{ asset('storage/' . auth()->user()->avatar_path) }}" alt="Аватар" width="100">
+    <div class="py-8 sm:py-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            @php
+                $user = Auth::user();
+                $avatarUrl = $user->avatar_path
+                    ? Storage::disk('public')->url($user->avatar_path)
+                    : null;
+            @endphp
+
+            {{-- Объединённый блок: приветствие + аватарка + переход в профиль --}}
+            <a href="{{ route('profile.edit') }}"
+               class="flex items-center justify-between gap-4 p-6 mb-6 bg-slate-50 rounded-lg border border-slate-200 hover:bg-blue-50/40 hover:border-blue-200 transition group">
+                <div class="flex items-center gap-4 min-w-0">
+                    @if($avatarUrl)
+                        <img src="{{ $avatarUrl }}" alt="Аватар"
+                             class="h-16 w-16 rounded-full object-cover border border-slate-300 shrink-0">
+                    @else
+                        <div class="h-16 w-16 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 text-xs shrink-0">
+                            Нет фото
+                        </div>
+                    @endif
+
+                    <div class="min-w-0">
+                        <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-900 transition truncate">
+                            Добро пожаловать, {{ $user->name }}!
+                        </h3>
+                        <p class="text-sm text-slate-600">
+                            Мой профиль — личные данные и управление аватаркой
+                        </p>
+
+                        @if($user->avatar_status === 'pending')
+                            <p class="text-xs text-amber-800 mt-1">Аватарка на модерации</p>
+                        @elseif($user->avatar_status === 'rejected')
+                            <p class="text-xs text-rose-800 mt-1">Аватарка отклонена — загрузите новую</p>
+                        @endif
+                    </div>
+                </div>
+
+                <span class="text-sm font-medium text-blue-900 group-hover:underline shrink-0">
+                    Перейти в профиль →
+                </span>
             </a>
-        @endif
 
-        <ul style="list-style:none; padding:0;">
-            @if(auth()->user()->role !== 'sergeant')
-                <li style="display:inline;"><a href="{{ route('profile.edit') }}">Мой профиль</a></li>
-            @endif
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {{-- 2. Учебное расписание (для всех) --}}
+                <a href="{{ route('study-schedule.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                    <h4 class="font-semibold text-lg text-slate-900 mb-2">Учебное расписание</h4>
+                    <p class="text-sm text-slate-600">Занятия на сегодня, текущую неделю и две недели, кабинеты</p>
+                </a>
 
-            @if(auth()->user()->role === 'curator')
-                <li style="display:inline; margin-left:10px;"><a href="{{ route('curator.students.index') }}">Список курсантов</a></li>
-            @endif
+                {{-- 2.1. Панель расписания для учебной части --}}
+                @if(in_array(Auth::user()->role, ['study_office', 'admin'], true))
+                    <a href="{{ route('study-schedule.manage') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                        <h4 class="font-semibold text-lg text-slate-900 mb-2">Загрузка расписания</h4>
+                        <p class="text-sm text-slate-600">Импорт Excel на 2 недели, назначение кабинетов, правка пар</p>
+                    </a>
+                @endif
 
-            @if(auth()->user()->role === 'sergeant')
-                <li style="display:inline; margin-left:10px;"><a href="{{ route('sergeant.avatars.index') }}">Модерация аватарок</a></li>
-            @endif
+                {{-- 2.2. Расписание экзаменов --}}
+                <a href="{{ route('examSchedules.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                    <h4 class="font-semibold text-lg text-slate-900 mb-2">Расписание экзаменов</h4>
+                    <p class="text-sm text-slate-600">Расписание экзаменов и дифференцированных зачётов</p>
+                </a>
 
-            <li style="display:inline; margin-left:10px;">
-                <form action="{{ route('logout') }}" method="POST" style="display:inline; margin:0;">
-                    @csrf
-                    <button type="submit">Выйти</button>
-                </form>
-            </li>
-        </ul>
+                {{-- 2.5. Старшинский журнал / Справки и рапорты --}}
+                @if(in_array(Auth::user()->role, ['sergeant', 'curator', 'commander', 'admin'], true))
+                    <a href="{{ route('journal.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                        <h4 class="font-semibold text-lg text-slate-900 mb-2">Старшинский журнал</h4>
+                        <p class="text-sm text-slate-600">Посещаемость, справки и рапорты</p>
+                    </a>
+                @else
+                    <a href="{{ route('journal.documents.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                        <h4 class="font-semibold text-lg text-slate-900 mb-2">Справки и рапорты</h4>
+                        <p class="text-sm text-slate-600">Загрузка и статус моих документов</p>
+                    </a>
+                @endif
 
-        <hr width="400">
+                {{-- 2.6. Мой журнал (только для курсанта) --}}
+                @if(in_array(Auth::user()->role, ['user', 'sergeant'], true))
+                    <a href="{{ route('journal.cabinet') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                        <h4 class="font-semibold text-lg text-slate-900 mb-2">Мой журнал</h4>
+                        <p class="text-sm text-slate-600">Мои отметки за неделю, замечания и личная статистика</p>
+                    </a>
+                @endif
 
-        @if(auth()->user()->profile)
-            <h3>Твои данные:</h3>
-            <table>
-                <tr>
-                    <td align="right"><strong>ФИО:</strong></td>
-                    <td>{{ auth()->user()->profile->last_name }} {{ auth()->user()->profile->first_name }} {{ auth()->user()->profile->middle_name }}</td>
-                </tr>
-                <tr>
-                    <td align="right"><strong>Курс:</strong></td>
-                    <td>{{ auth()->user()->profile->course }}</td>
-                </tr>
-                <tr>
-                    <td align="right"><strong>Группа:</strong></td>
-                    <td>{{ auth()->user()->profile->group_name }}</td>
-                </tr>
-                <tr>
-                    <td align="right"><strong>Дата рождения:</strong></td>
-                    <td>{{ auth()->user()->profile->date_of_birth }}</td>
-                </tr>
-            </table>
-        @else
-            <p>Данные профиля еще не заполнены классным руководителем.</p>
-        @endif
-    </center>
-</body>
-</html>
+                {{-- Опросы и предложения (Добавили для всех) --}}
+                <a dusk="open-appeals-index-btn" href="{{ route('appeals.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                    <h4 class="font-semibold text-lg text-slate-900 mb-2">Опросы и предложения</h4>
+                    <p class="text-sm text-slate-600">Предложения по улучшению и опросы группы</p>
+                </a>
+
+                {{-- 3. Панель старшины --}}
+                @if(Auth::user()->role === 'sergeant' || Auth::user()->role === 'admin')
+                    <a href="{{ route('sergeant.avatars.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                        <h4 class="font-semibold text-lg text-slate-900 mb-2">Модерация аватарок</h4>
+                        <p class="text-sm text-slate-600">Одобрить или отклонить аватарки курсантов</p>
+                    </a>
+                @endif
+
+                {{-- 4. Панель куратора --}}
+                @if(Auth::user()->role === 'curator' || Auth::user()->role === 'admin')
+                    <a href="{{ route('curator.students.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                        <h4 class="font-semibold text-lg text-slate-900 mb-2">Управление курсантами</h4>
+                        <p class="text-sm text-slate-600">Заполнить ФИО, группу, курс</p>
+                    </a>
+                @endif
+
+                {{-- 5. Модерация достижений (классный руководитель, со счётчиком заявок) --}}
+                <x-achievements.moderation-card />
+
+                {{-- 6. МОИ ЗАЯВКИ НА СПРАВКИ (Только для курсанта) --}}
+                @if(Auth::user()->role === 'user')
+                    <a href="{{ route('student.requests.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                        <h4 class="font-semibold text-lg text-slate-900 mb-2">Мои заявки</h4>
+                        <p class="text-sm text-slate-600">Заказ справок и отслеживание статуса</p>
+                    </a>
+                @endif
+
+                {{-- 7. ЗАЯВКИ НА СПРАВКИ (Только для учебного отделения) --}}
+                @if(Auth::user()->role === 'study_office')
+                    <a href="{{ route('study-office.requests.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                        <h4 class="font-semibold text-lg text-slate-900 mb-2">Заявки на справки</h4>
+                        <p class="text-sm text-slate-600">Обработка заявок курсантов, выдача PDF и отказы</p>
+                    </a>
+                @endif
+
+                {{-- 8. Расписание звонков --}}
+                <a href="{{ route('bells.templates.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                    <h4 class="font-semibold text-lg text-slate-900 mb-2">Расписание звонков</h4>
+                    <p class="text-sm text-slate-600">Управление шаблонами звонков и изменениями на дату</p>
+                </a>
+
+                {{-- Карточка для модуля рапортов --}}
+                @php
+                    $reportsRoute = match(auth()->user()->role) {
+                        'curator' => route('curator.reports.index'),
+                        'commander' => route('commander.reports.index'),
+                        'study_office', 'admin' => route('study-office.reports.index'),
+                        default => route('student.reports.index'),
+                    };
+                    $reportsText = match(auth()->user()->role) {
+                        'curator' => 'Согласование рапортов курсантов',
+                        'commander' => 'Согласование рапортов роты',
+                        'study_office', 'admin' => 'Итоговое решение по рапортам',
+                        default => 'Подача рапортов и отслеживание статуса',
+                    };
+                @endphp
+
+                <a href="{{ $reportsRoute }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                    <h4 class="font-semibold text-lg text-slate-900 mb-2">Рапорты</h4>
+                    <p class="text-sm text-slate-600">{{ $reportsText }}</p>
+                </a>
+
+                {{-- 9. ЗАДОЛЖЕННОСТИ --}}
+                <a href="{{ route('debts.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                    <h4 class="font-semibold text-lg text-slate-900 mb-2">Задолженности</h4>
+                    <p class="text-sm text-slate-600">Список задолженностей и управление ими</p>
+                </a>
+            </div>
+        </div>
+    </div>
+</x-app-layout>
