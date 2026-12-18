@@ -5,6 +5,10 @@
         </h2>
     </x-slot>
 
+    @php
+        $canEdit = auth()->check() && auth()->user()->role === 'study_office';
+    @endphp
+
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
@@ -14,9 +18,11 @@
                         <div class="mb-4 text-green-600 font-bold">{{ session('success') }}</div>
                     @endif
 
-                    <div class="mb-4 flex gap-2">
-                        <a href="{{ route('bells.templates.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">+ Добавить шаблон</a>
-                        <a href="{{ route('bells.changes.create') }}" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">Изменить звонки на дату</a>
+                    <div class="mb-4 flex gap-2 flex-wrap">
+                        @if($canEdit)
+                            <a href="{{ route('bells.templates.create') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded whitespace-nowrap">+ Добавить шаблон</a>
+                            <a href="{{ route('bells.changes.create') }}" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded whitespace-nowrap">Изменить звонки на дату</a>
+                        @endif
                         <a href="{{ route('bells.print') }}" target="_blank" class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded whitespace-nowrap">Печать расписания</a>
                     </div>
 
@@ -38,7 +44,11 @@
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $template->is_default ? 'Да' : 'Нет' }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $template->slots->count() }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                    <a href="{{ route('bells.templates.edit', $template) }}" class="text-indigo-600 hover:text-indigo-900">Редактировать</a>
+                                    @if($canEdit)
+                                        <a href="{{ route('bells.templates.edit', $template) }}" class="text-indigo-600 hover:text-indigo-900">Редактировать</a>
+                                    @else
+                                        <span class="text-gray-400">—</span>
+                                    @endif
                                 </td>
                             </tr>
                             @empty

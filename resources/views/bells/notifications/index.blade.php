@@ -1,4 +1,8 @@
 <x-app-layout>
+    @php
+        abort_unless(auth()->check() && auth()->user()->role === 'curator', 403);
+    @endphp
+
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
             {{ __('Уведомления об изменении звонков') }}

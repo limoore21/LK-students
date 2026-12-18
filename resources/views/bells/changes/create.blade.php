@@ -1,4 +1,8 @@
 <x-app-layout>
+    @php
+        abort_unless(auth()->check() && auth()->user()->role === 'study_office', 403);
+    @endphp
+
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
             {{ __('Изменение звонков на дату') }}
@@ -22,7 +26,6 @@
                         
                         <div class="mb-4">
                             <label class="block text-gray-700 text-sm font-bold mb-2">Дата:</label>
-                            <!-- Меняем type="date" на type="text" для работы календаря -->
                             <input type="text" id="datepicker" name="change_date" required value="{{ old('change_date') }}" placeholder="Выберите дату..." class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
                             @error('change_date') <span class="text-red-500 text-xs italic">{{ $message }}</span> @enderror
                         </div>
@@ -57,10 +60,10 @@
     <!-- Активируем календарь на русском -->
     <script>
         flatpickr("#datepicker", {
-            locale: "ru",          // Русский язык
-            dateFormat: "Y-m-d",   // Формат для базы данных (ГГГГ-ММ-ДД)
+            locale: "ru",
+            dateFormat: "Y-m-d",
             altInput: true,
-            altFormat: "d.m.Y",    // Красивый формат для глаз (ДД.ММ.ГГГГ)
+            altFormat: "d.m.Y",
         });
     </script>
 </x-app-layout>
