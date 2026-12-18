@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">Редактирование занятия</h2>
+        <h2 class="text-xl font-semibold leading-tight text-slate-900">Редактирование занятия</h2>
     </x-slot>
 
     <div class="bg-slate-50 py-8">
@@ -13,11 +13,11 @@
                 @method('PUT')
                 @include('study-schedule.partials.form', ['lesson' => $lesson])
 
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
                     <a href="{{ route('study-schedule.manage', ['tab' => 'editor', 'date' => $lesson->date->toDateString()]) }}"
                        class="text-sm font-semibold text-slate-600 hover:text-slate-900">Назад к редактору</a>
                     <button type="submit"
-                            class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
+                            class="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-black">
                         Сохранить изменения
                     </button>
                 </div>

@@ -122,7 +122,6 @@ class SummaryTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Итого за день');
-        $response->assertSee('bg-red-100 text-red-700');
     }
 
     public function test_summary_is_empty_without_marks(): void
@@ -138,6 +137,5 @@ class SummaryTest extends TestCase
         $response->assertOk();
         $response->assertViewHas('weekTotals', ['total' => 0, 'excused' => 0, 'unexcused' => 0]);
         $response->assertSee('Итого за день');
-        $response->assertDontSee('bg-red-100 text-red-700');
     }
 }

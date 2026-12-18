@@ -4,10 +4,10 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="text-xl font-semibold leading-tight text-gray-800">
+                <h2 class="text-xl font-semibold leading-tight text-slate-900">
                     Учебное расписание
                 </h2>
-                <p class="mt-1 text-sm text-gray-500">
+                <p class="mt-1 text-sm text-slate-500">
                     @switch($view)
                         @case('today') Актуальное расписание на текущий учебный день @break
                         @case('week') Полное расписание на текущую учебную неделю @break
@@ -18,13 +18,13 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <span class="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+                <span class="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900">
                     {{ ScheduleDate::range($weekStart, $twoWeeksEnd) }}
                 </span>
 
                 @if ($canManage)
                     <a href="{{ route('study-schedule.manage') }}"
-                       class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+                       class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-black">
                         Панель управления
                     </a>
                 @endif
@@ -44,7 +44,7 @@
                             @if (in_array($key, $allowedViews, true))
                                 <a href="{{ route('study-schedule.index', array_filter(['view' => $key, 'group_id' => $selectedGroupId, 'date' => $key === 'day' ? $date : null])) }}"
                                    class="rounded-md px-3 py-1.5 text-sm font-medium transition
-                                   {{ $view === $key ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
+                                   {{ $view === $key ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
                                     {{ $label }}
                                 </a>
                             @endif
@@ -60,7 +60,7 @@
                                     Учебная группа
                                 </label>
                                 <select id="group_id" name="group_id"
-                                        class="mt-1 w-48 rounded-lg border-slate-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                        class="mt-1 w-48 rounded-lg border-slate-300 text-sm focus:border-blue-900 focus:ring-blue-900">
                                     <option value="">Все группы</option>
                                     @foreach ($groups as $group)
                                         <option value="{{ $group->id }}" @selected($selectedGroupId === $group->id)>
@@ -83,12 +83,12 @@
                             <div>
                                 <label for="date" class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Дата</label>
                                 <input type="date" id="date" name="date" value="{{ $date }}"
-                                       class="mt-1 rounded-lg border-slate-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                       class="mt-1 rounded-lg border-slate-300 text-sm focus:border-blue-900 focus:ring-blue-900">
                             </div>
                         @endif
 
                         <button type="submit"
-                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
                             Показать
                         </button>
                     </form>
@@ -115,7 +115,7 @@
                     <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div class="flex items-start gap-4">
-                                <div class="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+                                <div class="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-blue-50 text-blue-900">
                                     <span class="text-[10px] font-semibold uppercase leading-none">Пара</span>
                                     <span class="text-lg font-bold leading-tight">{{ $lesson->pair_number }}</span>
                                 </div>
@@ -161,12 +161,12 @@
 
                 <div class="grid gap-4 lg:grid-cols-3 xl:grid-cols-6">
                     @foreach ($dayColumns as $column)
-                        <div class="flex flex-col rounded-xl border {{ ScheduleDate::isToday($column['date']) ? 'border-indigo-400 ring-1 ring-indigo-200' : 'border-slate-200' }} bg-white shadow-sm">
-                            <div class="border-b border-slate-100 px-3 py-2">
-                                <p class="text-sm font-semibold {{ ScheduleDate::isToday($column['date']) ? 'text-indigo-700' : 'text-slate-800' }}">
+                        <div class="flex flex-col rounded-xl border {{ ScheduleDate::isToday($column['date']) ? 'border-blue-400 ring-1 ring-blue-200' : 'border-slate-200' }} bg-white shadow-sm">
+                            <div class="border-b border-slate-200 px-3 py-2">
+                                <p class="text-sm font-semibold {{ ScheduleDate::isToday($column['date']) ? 'text-blue-900' : 'text-slate-800' }}">
                                     {{ ScheduleDate::dayName($column['date']) }}
                                     @if (ScheduleDate::isToday($column['date']))
-                                        <span class="ml-1 rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700">Сегодня</span>
+                                        <span class="ml-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-blue-900">Сегодня</span>
                                     @endif
                                 </p>
                                 <p class="text-xs text-slate-500">{{ $column['date']->format('d.m') }}</p>
@@ -174,7 +174,7 @@
 
                             <div class="flex-1 space-y-2 p-2">
                                 @forelse ($column['lessons'] as $lesson)
-                                    <div class="rounded-lg border border-slate-100 bg-slate-50 p-2">
+                                    <div class="rounded-lg border border-slate-200 bg-slate-50 p-2">
                                         <p class="text-xs font-semibold text-slate-500">
                                             {{ $lesson->pair_number }}.
                                             @if ($selectedGroupId === null)
@@ -199,7 +199,7 @@
             {{-- ЭКРАН: ДВЕ НЕДЕЛИ / ОТДЕЛЬНЫЙ ДЕНЬ (табличный вид) --}}
             @if (in_array($view, ['two-weeks', 'day'], true))
                 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-5">
                         <div>
                             <h3 class="text-lg font-semibold text-slate-900">
                                 @if ($view === 'two-weeks')
@@ -219,23 +219,23 @@
                         <table class="min-w-full divide-y divide-slate-200 text-sm">
                             <thead class="bg-slate-50">
                                 <tr>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Дата</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Дата</th>
                                     @if ($selectedGroupId === null)
-                                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Группа</th>
+                                        <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Группа</th>
                                     @endif
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Пара</th>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Дисциплина</th>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Преподаватель</th>
-                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Кабинет</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Пара</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Дисциплина</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Преподаватель</th>
+                                    <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">Кабинет</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 bg-white">
+                            <tbody class="divide-y divide-slate-200 bg-white">
                                 @forelse ($lessons as $lesson)
-                                    <tr class="{{ ScheduleDate::isToday($lesson->date) ? 'bg-indigo-50/50' : '' }}">
+                                    <tr class="{{ ScheduleDate::isToday($lesson->date) ? 'bg-blue-50/50' : '' }}">
                                         <td class="whitespace-nowrap px-4 py-3 text-slate-700">
                                             {{ ScheduleDate::withShortDay($lesson->date) }}
                                             @if (ScheduleDate::isToday($lesson->date))
-                                                <span class="ml-1 rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700">Сегодня</span>
+                                                <span class="ml-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-blue-900">Сегодня</span>
                                             @endif
                                         </td>
                                         @if ($selectedGroupId === null)
