@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Reports;
 
+use OpenApi\Attributes as OA;
 use App\Http\Controllers\Controller;
 use App\Models\Reports\ReportSubmission;
 use App\Models\Reports\ReportResolution;
@@ -11,6 +12,15 @@ use Illuminate\Support\Facades\DB;
 
 class StudyOfficeReportController extends Controller
 {
+
+    #[OA\Get(
+    path: '/study-office/reports',
+    summary: 'Список рапортов на решение зав. отделением',
+    tags: ['Рапорты - Зав. отделением'],
+    responses: [
+        new OA\Response(response: 200, description: 'Список pending_head_approval рапортов')
+    ]
+    )]
     public function index()
     {
         $reports = ReportSubmission::where('status', 'pending_head_approval')
@@ -20,6 +30,19 @@ class StudyOfficeReportController extends Controller
 
         return view('study-office.reports.index', compact('reports'));
     }
+
+    #[OA\Get(
+    path: '/study-office/reports/{id}',
+    summary: 'Просмотр рапорта зав. отделением',
+    tags: ['Рапорты - Зав. отделением'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    responses: [
+        new OA\Response(response: 200, description: 'Карточка рапорта'),
+        new OA\Response(response: 404, description: 'Рапорт не найден')
+    ]
+    )]
 
    public function show($id)
 {
@@ -34,6 +57,29 @@ class StudyOfficeReportController extends Controller
 
     return view('study-office.reports.show', compact('report', 'resolution'));
 }
+
+    #[OA\Post(
+    path: '/study-office/reports/{id}/decide',
+    summary: 'Вынести решение по рапорту',
+    tags: ['Рапорты - Зав. отделением'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            required: ['decision', 'text'],
+            properties: [
+                new OA\Property(property: 'decision', type: 'string', enum: ['approve', 'reject', 'clarification'], example: 'approve'),
+                new OA\Property(property: 'text', type: 'string', example: 'Одобрено'),
+            ]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Решение вынесено'),
+        new OA\Response(response: 422, description: 'Ошибка валидации')
+    ]
+    )]
 
     public function decide(Request $request, $id)
 {

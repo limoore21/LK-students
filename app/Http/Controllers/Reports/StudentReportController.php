@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Reports;
 
+use OpenApi\Attributes as OA;
 use App\Http\Controllers\Controller;
 use App\Models\Reports\ReportDocumentType;
 use App\Models\Reports\ReportSubmission;
@@ -17,6 +18,15 @@ use Illuminate\Support\Facades\Storage;
 
 class StudentReportController extends Controller
 {
+
+    #[OA\Get(
+    path: '/student/reports',
+    summary: 'Список рапортов курсанта',
+    tags: ['Рапорты'],
+    responses: [
+        new OA\Response(response: 200, description: 'Список рапортов')
+    ]
+    )]
     public function index()
     {
         $reports = ReportSubmission::where('user_id', auth()->id())
@@ -27,11 +37,42 @@ class StudentReportController extends Controller
         return view('student.reports.index', compact('reports'));
     }
 
+    #[OA\Get(
+    path: '/student/reports/create',
+    summary: 'Форма подачи рапорта',
+    tags: ['Рапорты'],
+    responses: [
+        new OA\Response(response: 200, description: 'Форма подачи')
+    ]
+    )]
+
     public function create()
 {
     $reportTypes = ReportDocumentType::all();
     return view('student.reports.create', compact('reportTypes'));
 }
+
+    #[OA\Post(
+    path: '/student/reports',
+    summary: 'Подать рапорт',
+    tags: ['Рапорты'],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            properties: [
+                new OA\Property(property: 'report_type_id', type: 'integer', example: 1),
+                new OA\Property(property: 'subject', type: 'string', example: 'Опоздание'),
+                new OA\Property(property: 'body', type: 'string', example: 'Опоздал на занятия'),
+                new OA\Property(property: 'addressee_type', type: 'string', enum: ['curator', 'commander'], example: 'curator'),
+                new OA\Property(property: 'desired_date', type: 'string', format: 'date', example: '2026-12-20'),
+            ]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Рапорт подан'),
+        new OA\Response(response: 422, description: 'Ошибка валидации')
+    ]
+    )]
 
    public function store(Request $request)
 {
@@ -148,6 +189,19 @@ class StudentReportController extends Controller
     }
     
 }
+
+    #[OA\Get(
+    path: '/student/reports/{id}',
+    summary: 'Просмотр рапорта',
+    tags: ['Рапорты'],
+    parameters: [
+        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+    ],
+    responses: [
+        new OA\Response(response: 200, description: 'Карточка рапорта'),
+        new OA\Response(response: 404, description: 'Рапорт не найден')
+    ]
+    )]
 
 public function show($id)
 {
