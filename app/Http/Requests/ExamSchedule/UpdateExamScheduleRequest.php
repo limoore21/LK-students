@@ -9,30 +9,33 @@ use Illuminate\Validation\Rule;
 
 class UpdateExamScheduleRequest extends FormRequest
 {
+    protected function normalizeRole(): ?string
+    {
+        $role = auth()->user()?->role;
+        if ($role === null) {
+            return null;
+        }
+        return strtolower(str_replace(' ', '_', trim((string) $role)));
+    }
+
     public function authorize(): bool
     {
-        $user = auth()->user();
+        $role = $this->normalizeRole();
 
-        if (!$user) {
-            return false;
-        }
-
-        if (in_array($user->role, ['admin', 'dispatcher'], true)) {
+        if (in_array($role, ['study_office', 'dispatcher'], true)) {
             return true;
         }
 
-        if ($user->role !== 'teacher') {
+        if ($role !== 'teacher') {
             return false;
         }
 
         $schedule = $this->route('schedule');
-
         if (!$schedule instanceof ExamSchedule) {
             return false;
         }
 
-        $teacher = Teacher::where('user_id', $user->id)->first();
-
+        $teacher = Teacher::where('user_id', auth()->id())->first();
         if (!$teacher) {
             return false;
         }
@@ -48,12 +51,11 @@ class UpdateExamScheduleRequest extends FormRequest
             'is_consultation' => $this->boolean('is_consultation'),
         ];
 
-        if (auth()->check() && auth()->user()->role === 'teacher') {
+        if ($this->normalizeRole() === 'teacher') {
             $teacher = Teacher::where('user_id', auth()->id())->first();
             if ($teacher) {
                 $merge['teacher_id'] = $teacher->id;
             }
-            $merge['type'] = 'exam';
         }
 
         $this->merge($merge);
@@ -74,18 +76,8 @@ class UpdateExamScheduleRequest extends FormRequest
 
     public function rules(): array
     {
-        $role = auth()->user()?->role;
-
         return [
-            'type' => [
-                'required',
-                Rule::in(array_keys(ExamSchedule::TYPE_LABELS)),
-                function ($attribute, $value, $fail) use ($role) {
-                    if ($role === 'teacher' && $value !== 'exam') {
-                        $fail('Преподаватель не может использовать тип «Диф. зачёт».');
-                    }
-                },
-            ],
+            'type'            => ['required', Rule::in(array_keys(ExamSchedule::TYPE_LABELS))],
             'starts_at'       => ['required', 'date_format:Y-m-d H:i'],
             'ends_at'         => ['required', 'date_format:Y-m-d H:i', 'after:starts_at'],
             'format_type'     => ['required', Rule::in(array_keys(ExamSchedule::FORMAT_LABELS))],
