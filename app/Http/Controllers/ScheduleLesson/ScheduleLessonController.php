@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\ScheduleLesson;
+
+use App\Http\Controllers\Controller;
 
 use App\Http\Requests\Schedule\AssignRoomsRequest;
 use App\Http\Requests\Schedule\StoreScheduleLessonRequest;
