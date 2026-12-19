@@ -5,8 +5,11 @@ namespace Tests\Feature\Journal;
 use App\Models\Group;
 use App\Models\Journal\Remark;
 use App\Models\User;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class RemarkTest extends TestCase
@@ -56,6 +59,25 @@ class RemarkTest extends TestCase
         return $sergeant;
     }
 
+    /** Сколько элементов на странице находит XPath */
+    private function countNodes(TestResponse $response, string $xpath): int
+    {
+        $dom = new DOMDocument();
+        $dom->loadHTML((string) $response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        $nodes = (new DOMXPath($dom))->query($xpath);
+
+        $this->assertNotFalse($nodes, "Неверный XPath: {$xpath}");
+
+        return $nodes->length;
+    }
+
+    /** XPath формы добавления замечания (у фильтра и у формы один адрес, разные методы) */
+    private function addForm(string $expression): string
+    {
+        return "//form[@method='POST' and @action='".route('journal.remarks.store')."']".$expression;
+    }
+
     public function test_sergeant_can_create_group_remark(): void
     {
         [$group, $cadet] = $this->createGroupWithCadet();
@@ -94,6 +116,104 @@ class RemarkTest extends TestCase
             'text' => 'Опоздал на занятие',
             'commander_id' => $sergeant->id,
         ]);
+    }
+
+    public function test_sergeant_creates_remark_without_group_id(): void
+    {
+        [$group, $cadet] = $this->createGroupWithCadet();
+        $sergeant = $this->createSergeant($group);
+
+        // Старшина не присылает группу: она берётся из его личного дела
+        $this->actingAs($sergeant)->post(route('journal.remarks.store'), [
+            'user_id' => $cadet->id,
+            'date' => now()->toDateString(),
+            'text' => 'Опоздал на занятие',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('remarks', [
+            'group_id' => $group->id,
+            'user_id' => $cadet->id,
+            'text' => 'Опоздал на занятие',
+            'commander_id' => $sergeant->id,
+        ]);
+    }
+
+    public function test_sergeant_cannot_choose_another_group(): void
+    {
+        [$group] = $this->createGroupWithCadet('ИС-21');
+        [$otherGroup] = $this->createGroupWithCadet('ИС-22');
+        $sergeant = $this->createSergeant($group);
+
+        $this->actingAs($sergeant)->post(route('journal.remarks.store'), [
+            'group_id' => $otherGroup->id,
+            'date' => now()->toDateString(),
+            'text' => 'Замечание чужой группе',
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('remarks', 0);
+    }
+
+    public function test_sergeant_does_not_choose_group_on_remarks_page(): void
+    {
+        [$group, $cadet] = $this->createGroupWithCadet();
+        $sergeant = $this->createSergeant($group);
+
+        $response = $this->actingAs($sergeant)->get(route('journal.remarks.index'));
+
+        $response->assertOk();
+        $response->assertViewHas('canChooseGroup', false);
+
+        // В форме добавления нет списка групп, но видно, к какой группе относится замечание
+        $this->assertSame(0, $this->countNodes($response, $this->addForm("//select[@name='group_id']")));
+        $this->assertSame(1, $this->countNodes($response, $this->addForm('//*[@data-remark-group]')));
+        $this->assertSame(1, $this->countNodes($response, $this->addForm("//select[@name='user_id']/option[@value='{$cadet->id}']")));
+
+        $response->assertSee($group->name);
+        $response->assertSee('Замечание относится к вашей группе');
+    }
+
+    public function test_curator_still_chooses_group(): void
+    {
+        [$group] = $this->createGroupWithCadet();
+        $curator = User::factory()->create(['role' => 'curator']);
+        $group->update(['curator_id' => $curator->id]);
+
+        // Без группы замечание не создаётся
+        $this->actingAs($curator)->post(route('journal.remarks.store'), [
+            'date' => now()->toDateString(),
+            'text' => 'Замечание без группы',
+        ])->assertSessionHasErrors('group_id');
+
+        $this->assertDatabaseCount('remarks', 0);
+
+        $this->actingAs($curator)->post(route('journal.remarks.store'), [
+            'group_id' => $group->id,
+            'date' => now()->toDateString(),
+            'text' => 'Замечание с группой',
+        ])->assertRedirect();
+
+        $this->assertDatabaseCount('remarks', 1);
+
+        // У куратора список групп в форме остаётся
+        $response = $this->actingAs($curator)->get(route('journal.remarks.index'));
+
+        $response->assertOk();
+        $response->assertViewHas('canChooseGroup', true);
+        $this->assertSame(1, $this->countNodes($response, $this->addForm("//select[@name='group_id']")));
+        $this->assertSame(0, $this->countNodes($response, $this->addForm('//*[@data-remark-group]')));
+    }
+
+    public function test_sergeant_without_group_cannot_create_remark(): void
+    {
+        $this->createGroupWithCadet();
+        $sergeant = User::factory()->create(['role' => 'sergeant']);
+
+        $this->actingAs($sergeant)->post(route('journal.remarks.store'), [
+            'date' => now()->toDateString(),
+            'text' => 'Замечание без группы',
+        ])->assertSessionHasErrors('group_id');
+
+        $this->assertDatabaseCount('remarks', 0);
     }
 
     public function test_cadet_cannot_create_remark(): void

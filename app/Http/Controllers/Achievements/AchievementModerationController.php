@@ -9,6 +9,7 @@ use App\Http\Requests\Achievements\ModerateAchievementRequest;
 use App\Models\Achievements\AchievementCategory;
 use App\Models\Achievements\AchievementNotification;
 use App\Models\Achievements\StudentAchievement;
+use App\Models\Group;
 use App\Services\Achievements\AchievementModerationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -43,6 +44,7 @@ class AchievementModerationController extends Controller
         tags: ['Достижения: Модерация'],
         parameters: [
             new OA\Parameter(name: 'tab', in: 'query', required: false, description: 'Вкладка', schema: new OA\Schema(type: 'string', enum: ['pending', 'history'], default: 'pending')),
+            new OA\Parameter(name: 'group', in: 'query', required: false, description: 'ID учебной группы куратора', schema: new OA\Schema(type: 'integer', example: 1)),
             new OA\Parameter(name: 'category', in: 'query', required: false, description: 'ID категории достижения', schema: new OA\Schema(type: 'integer', example: 1)),
             new OA\Parameter(name: 'search', in: 'query', required: false, description: 'Фамилия курсанта или номер заявки', schema: new OA\Schema(type: 'string', maxLength: 100, example: 'Иванов')),
             new OA\Parameter(name: 'page', in: 'query', required: false, description: 'Номер страницы', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
@@ -66,6 +68,7 @@ class AchievementModerationController extends Controller
 
         $query = StudentAchievement::forCurator($curator)
             ->with(['user.profile', 'group', 'category', 'level'])
+            ->when($filters['group'] ?? null, fn ($query, $groupId) => $query->where('group_id', $groupId))
             ->when($filters['category'] ?? null, fn ($query, $categoryId) => $query->where('category_id', $categoryId))
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->search($search));
 
@@ -81,6 +84,11 @@ class AchievementModerationController extends Controller
         }
 
         $achievements = $query->paginate(self::PER_PAGE)->withQueryString();
+
+        // Группы куратора — для фильтра (показывается, если групп больше одной)
+        $groups = Group::where('curator_id', $curator->id)
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
         $categories = AchievementCategory::where('is_active', true)
             ->orderBy('sort_order')
@@ -99,6 +107,7 @@ class AchievementModerationController extends Controller
         return view('achievements.curator.index', compact(
             'achievements',
             'tab',
+            'groups',
             'pendingCount',
             'categories',
             'filters',
@@ -140,7 +149,11 @@ class AchievementModerationController extends Controller
             'history' => fn ($query) => $query->with('reviewer')->orderBy('created_at')->orderBy('id'),
         ]);
 
-        return view('achievements.curator.show', compact('achievement'));
+        // Файл может отсутствовать на диске (например, удалён вручную) — тогда вместо предпросмотра заглушка
+        $documentAvailable = $achievement->document_path !== null
+            && Storage::disk('local')->exists($achievement->document_path);
+
+        return view('achievements.curator.show', compact('achievement', 'documentAvailable'));
     }
 
     /**

@@ -574,6 +574,106 @@ class AchievementModerationTest extends TestCase
             ->assertRedirect(route('curator.achievements.index'))
             ->assertSessionHasErrors('category');
     }
+
+    /**
+     * Фильтр по группе: показывается куратору с несколькими группами и сужает очередь
+     */
+    public function test_queue_can_be_filtered_by_group(): void
+    {
+        $secondGroup = $this->createGroup('ИСП-33', $this->curator);
+
+        $this->createAchievement($this->createCadet($this->group), ['title' => 'Заявка ИСП-31']);
+        $this->createAchievement($this->createCadet($secondGroup), ['title' => 'Заявка ИСП-33']);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index'))
+            ->assertOk()
+            ->assertSee('Все группы')
+            ->assertSee('Заявка ИСП-31')
+            ->assertSee('Заявка ИСП-33');
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index', ['group' => $secondGroup->id]))
+            ->assertOk()
+            ->assertSee('Заявка ИСП-33')
+            ->assertDontSee('Заявка ИСП-31');
+    }
+
+    /**
+     * С одной группой фильтр не нужен — он скрыт
+     */
+    public function test_group_filter_is_hidden_for_curator_with_one_group(): void
+    {
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index'))
+            ->assertOk()
+            ->assertDontSee('Все группы');
+    }
+
+    /**
+     * Чужую группу нельзя подставить в фильтр через URL
+     */
+    public function test_other_curator_group_filter_is_rejected(): void
+    {
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.index', ['group' => $this->otherGroup->id]))
+            ->assertRedirect(route('curator.achievements.index'))
+            ->assertSessionHasErrors('group');
+    }
+
+    /**
+     * В карточке — имя, формат и размер документа
+     */
+    public function test_card_shows_document_name_format_and_size(): void
+    {
+        $achievement = $this->createAchievement($this->createCadet($this->group), [], withDocument: true);
+        $achievement->update(['document_size' => 1572864]);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.show', $achievement))
+            ->assertOk()
+            ->assertSee('Диплом.pdf')
+            ->assertSee('PDF')
+            ->assertSee('1,5 МБ');
+    }
+
+    /**
+     * Файл пропал с диска — заглушка вместо предпросмотра и без ссылки на документ
+     */
+    public function test_card_shows_placeholder_when_document_file_is_missing(): void
+    {
+        $achievement = $this->createAchievement($this->createCadet($this->group), [], withDocument: true);
+        Storage::disk('local')->delete($achievement->document_path);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.show', $achievement))
+            ->assertOk()
+            ->assertSee('Файл документа не найден в хранилище.')
+            ->assertDontSee(route('curator.achievements.document', $achievement));
+    }
+
+    /**
+     * История проверки: подписи на русском и цвет по статусу
+     */
+    public function test_review_history_has_russian_labels_and_status_colors(): void
+    {
+        $achievement = $this->createAchievement($this->createCadet($this->group), [
+            'status' => 'rejected',
+            'reviewed_by' => $this->curator->id,
+            'reviewed_at' => now(),
+            'rejection_reason' => 'Нечитаемый скан',
+        ]);
+        $achievement->history()->create(['reviewer_id' => $achievement->user_id, 'action' => 'submitted', 'created_at' => now()->subHour()]);
+        $achievement->history()->create(['reviewer_id' => $this->curator->id, 'action' => 'rejected', 'reason' => 'Нечитаемый скан', 'created_at' => now()]);
+
+        $this->actingAs($this->curator)
+            ->get(route('curator.achievements.show', $achievement))
+            ->assertOk()
+            ->assertSeeInOrder(['Отправлена на проверку', 'Отклонена'])
+            ->assertSee(AchievementStatus::Pending->dotColor())
+            ->assertSee(AchievementStatus::Rejected->dotColor());
+    }
+
     // ----------------------------------------------------------------- helpers
 
     private function createGroup(string $name, User $curator): Group

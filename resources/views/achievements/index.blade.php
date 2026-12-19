@@ -4,7 +4,7 @@
         <style>[x-cloak] { display: none !important; }</style>
 
 <div class="flex justify-between items-center gap-3">
-    <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+    <h2 class="font-semibold text-xl text-slate-900 leading-tight">
         {{ __('Мои достижения') }}
     </h2>
 
@@ -15,13 +15,13 @@
                     :aria-expanded="open.toString()"
                     aria-controls="achievement-notifications-popup"
                     aria-label="Уведомления"
-                    class="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    class="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-900">
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 0 0-4.5-5.8V4a1.5 1.5 0 0 0-3 0v1.2A6 6 0 0 0 6 11v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0m6 0H9" />
                 </svg>
 
                 @if($unreadNotificationsCount > 0)
-                    <span class="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                    <span class="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-emerald-700 px-1 text-[10px] font-bold text-white">
                         {{ $unreadNotificationsCount > 9 ? '9+' : $unreadNotificationsCount }}
                     </span>
                 @endif
@@ -32,22 +32,22 @@
                  x-show="open"
                  x-transition.origin.top.right
                  @click.outside="open = false"
-                 class="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-white shadow-xl ring-1 ring-black/10 sm:w-96">
-                <div class="flex items-center justify-between border-b px-4 py-3">
-                    <h3 class="font-semibold text-gray-900">Уведомления</h3>
-                    <span class="text-xs text-gray-500">
+                 class="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg bg-white shadow-xl ring-1 ring-slate-900/10 sm:w-96">
+                <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                    <h3 class="font-semibold text-slate-900">Уведомления</h3>
+                    <span class="text-xs text-slate-500">
                         Непрочитано: {{ $unreadNotificationsCount }}
                     </span>
                 </div>
 
                 @if($notifications->isNotEmpty())
-                    <ul class="max-h-96 divide-y divide-gray-100 overflow-y-auto">
+                    <ul class="max-h-96 divide-y divide-slate-100 overflow-y-auto">
                         @foreach($notifications as $notification)
-                            <li class="p-4 {{ $notification->is_read ? 'bg-white' : 'bg-indigo-50' }}">
-                                <p class="text-sm text-gray-800">{{ $notification->message }}</p>
+                            <li class="p-4 {{ $notification->is_read ? 'bg-white' : 'bg-blue-50/70' }}">
+                                <p class="text-sm text-slate-800">{{ $notification->message }}</p>
 
                                 <div class="mt-2 flex items-center justify-between gap-3">
-                                    <time class="text-xs text-gray-500"
+                                    <time class="text-xs text-slate-500"
                                           datetime="{{ $notification->created_at?->toIso8601String() }}">
                                         {{ $notification->created_at?->format('d.m.Y H:i') }}
                                     </time>
@@ -57,25 +57,25 @@
                                               action="{{ route('achievements.notifications.read', $notification) }}">
                                             @csrf
                                             <button type="submit"
-                                                    class="text-xs font-medium text-indigo-700 hover:underline">
+                                                    class="text-xs font-medium text-blue-900 hover:underline">
                                                 Отметить прочитанным
                                             </button>
                                         </form>
                                     @else
-                                        <span class="text-xs text-gray-400">Прочитано</span>
+                                        <span class="text-xs text-slate-400">Прочитано</span>
                                     @endunless
                                 </div>
                             </li>
                         @endforeach
                     </ul>
                 @else
-                    <p class="p-5 text-center text-sm text-gray-500">Новых уведомлений нет.</p>
+                    <p class="p-5 text-center text-sm text-slate-500">Новых уведомлений нет.</p>
                 @endif
             </div>
         </div>
 
         <a href="{{ route('achievements.create') }}"
-           class="inline-flex items-center px-4 py-2 bg-indigo-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 transition">
+           class="inline-flex items-center px-4 py-2 bg-slate-900 border border-slate-900 rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-black transition">
             + Добавить достижение
         </a>
     </div>
@@ -86,7 +86,7 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
             {{-- Фильтры по статусам --}}
-            <div class="bg-white p-4 shadow-sm sm:rounded-lg flex flex-wrap gap-2">
+            <div class="bg-white p-4 shadow-sm sm:rounded-lg border border-slate-200 flex flex-wrap gap-2">
                 @php
                     $filters = [
                         '' => 'Все',
@@ -98,7 +98,7 @@
                 @endphp
                 @foreach($filters as $key => $label)
                     <a href="{{ route('achievements.index', $key ? ['status' => $key] : []) }}"
-                       class="px-3 py-1.5 rounded-md text-sm font-medium {{ request('status', '') === $key ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
+                       class="px-3 py-1.5 rounded-md text-sm font-medium {{ request('status', '') === $key ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
                         {{ $label }}
                     </a>
                 @endforeach
@@ -107,30 +107,30 @@
             {{-- Список достижений --}}
             <div class="space-y-4">
                 @forelse($achievements as $achievement)
-                    <div class="bg-white p-6 shadow-sm sm:rounded-lg border border-gray-100">
+                    <div class="bg-white p-6 shadow-sm sm:rounded-lg border border-slate-200">
                         <div class="flex flex-col md:flex-row md:justify-between md:items-start gap-4">
                             <div>
                                 <div class="flex flex-wrap items-center gap-2 mb-1">
-                                    <span class="text-xs font-mono text-gray-500">{{ $achievement->request_number }}</span>
+                                    <span class="text-xs font-mono text-slate-500">{{ $achievement->request_number }}</span>
                                     <span class="px-2 py-0.5 text-xs rounded-full {{ $achievement->status->color() }}">{{ $achievement->status->label() }}</span>
                                 </div>
 
-                                <h3 class="text-lg font-semibold text-gray-900">
+                                <h3 class="text-lg font-semibold text-slate-900">
                                             {{ $achievement->title ?: 'Черновик без названия' }}
                                         </h3>
 
-                                        <p class="text-sm text-gray-600 mt-1">
+                                        <p class="text-sm text-slate-600 mt-1">
                                             Категория: <span class="font-medium">{{ $achievement->category?->name ?? 'Не выбрана' }}</span> •
                                             Уровень: <span class="font-medium">{{ $achievement->level?->name ?? 'Не выбран' }}</span> •
                                             Дата: <span class="font-medium">{{ $achievement->achieved_at?->format('d.m.Y') ?? 'Не указана' }}</span>
                                         </p>
 
                                 @if($achievement->student_comment)
-                                    <p class="text-sm text-gray-500 mt-2">{{ $achievement->student_comment }}</p>
+                                    <p class="text-sm text-slate-500 mt-2">{{ $achievement->student_comment }}</p>
                                 @endif
 
                                 @if($achievement->status === AchievementStatus::Rejected && $achievement->rejection_reason)
-                                    <div class="mt-3 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-700">
+                                    <div class="mt-3 p-3 bg-rose-50/70 border border-rose-200 rounded text-sm text-rose-800">
                                         <strong>Причина отказа:</strong> {{ $achievement->rejection_reason }}
                                     </div>
                                 @endif
@@ -139,14 +139,14 @@
                             <div class="flex flex-wrap items-center gap-3 shrink-0">
                                 @if($achievement->document_path)
                                     <a href="{{ route('achievements.document', $achievement) }}" target="_blank"
-                                       class="text-sm text-indigo-600 hover:underline">
+                                       class="text-sm text-blue-900 hover:underline">
                                         Документ
                                     </a>
                                 @endif
 
                                 @if($achievement->status === AchievementStatus::Draft)
                                     <a href="{{ route('achievements.edit', $achievement) }}"
-                                    class="px-3 py-1.5 bg-gray-100 text-gray-700 rounded text-sm hover:bg-gray-200">
+                                    class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded text-sm hover:bg-slate-200">
                                         Редактировать
                                     </a>
 
@@ -155,7 +155,7 @@
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit"
-                                                class="px-3 py-1.5 text-red-600 rounded text-sm hover:bg-red-50">
+                                                class="px-3 py-1.5 text-rose-700 rounded text-sm hover:bg-rose-50">
                                             Удалить
                                         </button>
                                     </form>
@@ -163,7 +163,7 @@
 
                                 @if($achievement->status === AchievementStatus::Rejected)
                                     <a href="{{ route('achievements.create', ['resubmit' => $achievement->id]) }}"
-                                       class="px-3 py-1.5 bg-indigo-600 text-white rounded text-sm hover:bg-indigo-700">
+                                       class="px-3 py-1.5 bg-slate-900 text-white rounded text-sm hover:bg-black">
                                         Исправить и отправить повторно
                                     </a>
                                 @endif
@@ -177,7 +177,7 @@
                                         name="show_in_profile"
                                         value="{{ $achievement->show_in_profile ? 0 : 1 }}">
 
-                                    <button type="submit" class="text-sm text-indigo-600 hover:underline">
+                                    <button type="submit" class="text-sm text-blue-900 hover:underline">
                                         {{ $achievement->show_in_profile
                                             ? 'Скрыть из профиля'
                                             : 'Показывать в профиле' }}
@@ -188,7 +188,7 @@
                         </div>
                     </div>
                 @empty
-                    <div class="bg-white p-8 shadow-sm sm:rounded-lg text-center text-gray-500">
+                    <div class="bg-white p-8 shadow-sm sm:rounded-lg border border-slate-200 text-center text-slate-500">
                         У вас пока нет добавленных достижений.
                     </div>
                 @endforelse

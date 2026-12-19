@@ -29,8 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        // Все ошибки для /api/* и запросов, ожидающих JSON, отдаём в JSON.
-        $exceptions->shouldRenderJsonWhen(function (Request $request, Throwable $e): bool {
-            return $request->is('api/*') || $request->expectsJson();
-        });
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request, Throwable $exception): bool => $request->is('api/*') || $request->expectsJson()
+        );
     })->create();

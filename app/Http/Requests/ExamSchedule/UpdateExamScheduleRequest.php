@@ -2,16 +2,45 @@
 
 namespace App\Http\Requests\ExamSchedule;
 
-use App\Models\Schedule;
+use App\Models\ExamSchedule\ExamSchedule;
 use App\Models\Teacher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateExamScheduleRequest extends FormRequest
 {
+    protected function normalizeRole(): ?string
+    {
+        $role = auth()->user()?->role;
+        if ($role === null) {
+            return null;
+        }
+        return strtolower(str_replace(' ', '_', trim((string) $role)));
+    }
+
     public function authorize(): bool
     {
-        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
+        $role = $this->normalizeRole();
+
+        if (in_array($role, ['study_office', 'dispatcher'], true)) {
+            return true;
+        }
+
+        if ($role !== 'teacher') {
+            return false;
+        }
+
+        $schedule = $this->route('schedule');
+        if (!$schedule instanceof ExamSchedule) {
+            return false;
+        }
+
+        $teacher = Teacher::where('user_id', auth()->id())->first();
+        if (!$teacher) {
+            return false;
+        }
+
+        return (int) $schedule->teacher_id === (int) $teacher->id;
     }
 
     protected function prepareForValidation(): void
@@ -22,14 +51,8 @@ class UpdateExamScheduleRequest extends FormRequest
             'is_consultation' => $this->boolean('is_consultation'),
         ];
 
-        $role = auth()->user()?->role;
-
-        if ($role === 'teacher') {
+        if ($this->normalizeRole() === 'teacher') {
             $teacher = Teacher::where('user_id', auth()->id())->first();
-
-            $merge['type']            = 'diff_cert';
-            $merge['is_consultation'] = false;
-
             if ($teacher) {
                 $merge['teacher_id'] = $teacher->id;
             }
@@ -43,48 +66,61 @@ class UpdateExamScheduleRequest extends FormRequest
         if (!$value) {
             return null;
         }
-
         $value = str_replace('T', ' ', trim((string) $value));
-
         try {
             return \Carbon\Carbon::parse($value)->format('Y-m-d H:i');
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             return $value;
         }
     }
 
     public function rules(): array
     {
-        $role = auth()->user()?->role;
-
         return [
-            'type' => [
-                'required',
-                Rule::in(array_keys(Schedule::TYPE_LABELS)),
-                function ($attribute, $value, $fail) use ($role) {
-                    if ($role === 'teacher' && $value !== 'diff_cert') {
-                        $fail('Преподаватель может работать только с дифференцированным зачётом.');
-                    }
-                },
-            ],
+            'type'            => ['required', Rule::in(array_keys(ExamSchedule::TYPE_LABELS))],
             'starts_at'       => ['required', 'date_format:Y-m-d H:i'],
             'ends_at'         => ['required', 'date_format:Y-m-d H:i', 'after:starts_at'],
-            'format_type'     => ['required', Rule::in(array_keys(Schedule::FORMAT_LABELS))],
+            'format_type'     => ['required', Rule::in(array_keys(ExamSchedule::FORMAT_LABELS))],
             'subject_id'      => ['required', 'exists:subjects,id'],
             'group_id'        => ['required', 'exists:study_groups,id'],
             'teacher_id'      => ['required', 'exists:teachers,id'],
             'room_id'         => ['required', 'exists:rooms,id'],
-            'semester'        => ['required', 'integer', 'between:1,12'],
-            'is_consultation' => [
-                'sometimes',
-                'boolean',
-                function ($attribute, $value, $fail) use ($role) {
-                    if ($role === 'teacher' && (bool) $value === true) {
-                        $fail('Преподаватель не может создавать консультацию.');
-                    }
-                },
-            ],
+            'semester'        => ['required', 'integer', 'between:1,10'],
+            'is_consultation' => ['sometimes', 'boolean'],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $roomId   = $this->input('room_id');
+            $startsAt = $this->input('starts_at');
+            $endsAt   = $this->input('ends_at');
+            $current  = $this->route('schedule');
+
+            if (!$roomId || !$startsAt || !$endsAt) {
+                return;
+            }
+
+            $query = ExamSchedule::where('room_id', $roomId)
+                ->where('starts_at', '<', $endsAt)
+                ->where('ends_at', '>', $startsAt);
+
+            if ($current instanceof ExamSchedule) {
+                $query->where('id', '!=', $current->id);
+            }
+
+            if ($query->exists()) {
+                $validator->errors()->add(
+                    'room_id',
+                    'В выбранной аудитории уже есть запись на это время.'
+                );
+            }
+        });
     }
 
     public function attributes(): array

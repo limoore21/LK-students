@@ -10,13 +10,13 @@
     };
 
     $computedColor = $color ?? match ($status) {
-        'apply' => 'bg-green-100 text-green-800',
-        'reject' => 'bg-red-100 text-red-800',
-        'in_progress' => 'bg-indigo-100 text-indigo-800',
-        default => 'bg-yellow-100 text-yellow-800',
+        'apply' => 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+        'reject' => 'bg-rose-50 text-rose-800 border border-rose-200',
+        'in_progress' => 'bg-blue-50 text-blue-900 border border-blue-200',
+        default => 'bg-amber-50 text-amber-800 border border-amber-200',
     };
 @endphp
 
-<span {{ $attributes->merge(['class' => "px-2.5 py-1 rounded {$computedColor}"]) }}>
+<span {{ $attributes->merge(['class' => "inline-flex px-2.5 py-1 text-xs font-medium rounded {$computedColor}"]) }}>
     {{ $computedLabel }}
 </span>

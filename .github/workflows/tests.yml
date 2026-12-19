@@ -16,6 +16,19 @@ jobs:
           php-version: '8.5'
           extensions: mbstring openssl pdo pdo_mysql curl intl gd zip dom mysqli bcmath filter tokenizer session
           coverage: none
+      
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+      
+      - name: Cache composer deps
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
 
       - name: Install composer deps
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
@@ -38,8 +51,8 @@ jobs:
           DB_CONNECTION: sqlite
           DB_DATABASE: ":memory:"
         run: |
-          ./vendor/bin/phpunit --display-warnings --display-deprecations --display-incomplete
-          php artisan test 
+          # ./vendor/bin/phpunit --display-warnings --display-deprecations --display-incomplete
+          php artisan test --parallel --display-warnings --display-deprecations --display-incomplete
 
       
     

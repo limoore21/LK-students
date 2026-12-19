@@ -2,12 +2,10 @@
 
 namespace App\Models\Structure;
 
-use App\Models\ScheduleLesson;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Group extends Model
 {
@@ -22,18 +20,13 @@ class Group extends Model
         'curator_id',
     ];
 
-    public function lessons(): HasMany
+    public function company(): BelongsTo
     {
-        return $this->hasMany(ScheduleLesson::class, 'group_id');
+        return $this->belongsTo(Company::class, 'company_id');
     }
 
     public function curator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'curator_id');
-    }
-
-    public function studentProfiles(): HasMany
-    {
-        return $this->hasMany(\App\Models\StudentProfile::class, 'group_id');
     }
 }

@@ -54,13 +54,8 @@ class StudyScheduleController extends Controller
             $view = $this->defaultView($user);
         }
 
-        $directory = $this->scheduleService->directory();
         $visibleIds = $this->accessService->visibleGroupIds($user);
-
-        // В фильтре показываем только те группы, которые доступны роли.
-        $groups = empty($visibleIds)
-            ? $directory['groups']->take(0)
-            : $directory['groups']->whereIn('id', $visibleIds)->values();
+        $groups = $this->scheduleService->groupsVisibleTo($user);
 
         // Курсант по умолчанию видит свою группу.
         $defaultGroupId = in_array($user->role, ['user', 'sergeant'], true)
@@ -150,7 +145,7 @@ class StudyScheduleController extends Controller
         $onlyUnassigned = $request->boolean('only_unassigned');
         $groupId = $request->filled('group_id') ? (int) $request->integer('group_id') : null;
 
-        $directory = $this->scheduleService->directory();
+        $directory = $this->scheduleService->directory($user);
         $lessons = $this->scheduleService->lessonsOn($user, $date, $groupId, $onlyUnassigned);
         $unassignedCount = $this->scheduleService->unassignedOn($user, $date, $groupId)->count();
 

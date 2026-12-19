@@ -3,7 +3,7 @@
 namespace App\Services\Schedule;
 
 use App\Models\Group;
-use App\Models\ScheduleLesson;
+use App\Models\Schedule\ScheduleLesson;
 use App\Models\StudentProfile;
 use App\Models\Teacher;
 use App\Models\User;

@@ -4,7 +4,11 @@ WORKDIR /app
 COPY package*.json ./
 
 RUN npm install
-COPY . .
+COPY package-lock.json package.json ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
+
+COPY . . 
 RUN npm run build
 
 FROM composer:latest AS vendor
@@ -12,15 +16,23 @@ FROM composer:latest AS vendor
 WORKDIR /app
 
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist
 
-COPY . .
-RUN composer dump-autoload --optimize
+RUN --mount=type=cache,target=/tmp/cache \
+    composer install --no-dev --no-scripts --no-autoloader --prefer-dist --ignore-platform-req=ext-gd
+
+# COPY . .
+
+COPY app ./app
+COPY database ./database
+COPY routes ./routes
+
+RUN composer dump-autoload --optimize --no-scripts
 
 FROM php:8.5-fpm-alpine
 
 
-RUN apk add --no-cache \
+RUN --mount=type=cache,target=/var/cache/apk \ 
+    apk add \
     libpng-dev \
     libzip-dev \
     oniguruma-dev \

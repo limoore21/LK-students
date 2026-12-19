@@ -18,7 +18,7 @@ class CreateAppealCommentRequest extends FormRequest
             return false;
         }
 
-        return in_array($user->role, ['sergeant', 'curator', 'admin']);
+        return in_array($user->role, ['sergeant', 'curator', 'admin', 'study_office'], true);
     }
 
     /**

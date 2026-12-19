@@ -1,25 +1,47 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Удаление записи из расписания</h2>
-
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('dashboard') }}" class="px-4 py-2 bg-gray-200 text-gray-800 text-sm rounded-md hover:bg-gray-300">← На главную</a>
-                <a href="{{ route('schedules.index') }}" class="px-4 py-2 bg-blue-100 text-blue-800 text-sm rounded-md hover:bg-blue-200">К списку расписания</a>
-            </div>
-        </div>
+        <h2 class="font-semibold text-xl text-slate-900 leading-tight">
+            Расписание
+        </h2>
     </x-slot>
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white p-6 rounded shadow-sm">
-                <p class="mb-4">Вы действительно хотите удалить запись?</p>
-                <form action="{{ route('schedules.destroy', $schedule) }}" method="POST">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="px-4 py-2 bg-red-600 text-white text-sm rounded-md">Удалить</button>
-                    <a href="{{ route('schedules.index') }}" class="px-4 py-2 bg-gray-200 text-gray-800 text-sm rounded-md">Отмена</a>
-                </form>
+            <div class="overflow-x-auto bg-white border border-slate-200 shadow-sm sm:rounded-lg">
+                <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Тип</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Начало</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Конец</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Формат</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Предмет</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Группа</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Преподаватель</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Аудитория</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Семестр</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-600 uppercase tracking-wider">Действия</th>
+                    </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-slate-200">
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900"></td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <form action="@" method="POST">
+                                <button type="submit" class="text-rose-700 hover:underline">Удалить</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>

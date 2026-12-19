@@ -7,7 +7,6 @@ use App\Http\Requests\SurveyAndSuggestions\CreateAppealCommentRequest;
 use App\Services\SurveyAndSuggestions\SurveyAndSuggestionService;
 use Auth;
 use Illuminate\Http\Request;
-use OpenApi\Attributes as OA;
 
 class SurveyAndSuggestionController extends Controller
 {
@@ -17,12 +16,6 @@ class SurveyAndSuggestionController extends Controller
     {
         $this->service = $service;
     }
-    #[OA\Get(
-        path: '/appeals',
-        summary: 'Лента опросов и предложений по улучшению',
-        tags: ['Опросы и предложения'],
-        responses: [new OA\Response(response: 200, description: 'OK')]
-    )]
 
     public function index(Request $request) {
         $input = $request->all();
@@ -50,12 +43,6 @@ class SurveyAndSuggestionController extends Controller
             // 'statistic' => $this->service()->
         ]);
     }
-    #[OA\Get(
-        path: '/appeals/create',
-        summary: 'Форма создания опроса или предложения',
-        tags: ['Опросы и предложения'],
-        responses: [new OA\Response(response: 200, description: 'OK')]
-    )]
 
     public function show_create_form(Request $request) {
        $allCategories = $this->service->fetch_all_categories();

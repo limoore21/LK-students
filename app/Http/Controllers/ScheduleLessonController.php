@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Schedule\AssignRoomsRequest;
 use App\Http\Requests\Schedule\StoreScheduleLessonRequest;
 use App\Http\Requests\Schedule\UpdateScheduleLessonRequest;
-use App\Models\ScheduleLesson;
+use App\Models\Schedule\ScheduleLesson;
 use App\Services\Schedule\ScheduleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +27,7 @@ class ScheduleLessonController extends Controller
 
     public function create(Request $request): View
     {
-        $directory = $this->scheduleService->directory();
+        $directory = $this->scheduleService->directory($request->user());
 
         return view('study-schedule.create', [
             'date' => $request->string('date')->toString() ?: now()->toDateString(),
@@ -63,9 +63,9 @@ class ScheduleLessonController extends Controller
         responses: [new OA\Response(response: 200, description: 'OK')]
     )]
 
-    public function edit(ScheduleLesson $lesson): View
+    public function edit(Request $request, ScheduleLesson $lesson): View
     {
-        $directory = $this->scheduleService->directory();
+        $directory = $this->scheduleService->directory($request->user());
 
         return view('study-schedule.edit', [
             'lesson' => $lesson->load(['group', 'subject', 'teacher', 'room']),

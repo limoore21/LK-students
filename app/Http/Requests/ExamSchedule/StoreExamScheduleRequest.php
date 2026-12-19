@@ -2,38 +2,33 @@
 
 namespace App\Http\Requests\ExamSchedule;
 
-use App\Models\Schedule;
-use App\Models\Teacher;
+use App\Models\ExamSchedule\ExamSchedule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreExamScheduleRequest extends FormRequest
 {
+    protected function normalizeRole(): ?string
+    {
+        $role = auth()->user()?->role;
+        if ($role === null) {
+            return null;
+        }
+        return strtolower(str_replace(' ', '_', trim((string) $role)));
+    }
+
     public function authorize(): bool
     {
-        return in_array(auth()->user()?->role, ['admin', 'teacher'], true);
+        return in_array($this->normalizeRole(), ['study_office', 'dispatcher'], true);
     }
 
     protected function prepareForValidation(): void
     {
-        $merge = [
+        $this->merge([
             'starts_at'       => $this->normalizeDate($this->starts_at),
             'ends_at'         => $this->normalizeDate($this->ends_at),
             'is_consultation' => $this->boolean('is_consultation'),
-        ];
-
-        if (auth()->check() && auth()->user()->role === 'teacher') {
-            $teacher = Teacher::where('user_id', auth()->id())->first();
-
-            $merge['type']            = 'diff_cert';
-            $merge['is_consultation'] = false;
-
-            if ($teacher) {
-                $merge['teacher_id'] = $teacher->id;
-            }
-        }
-
-        $this->merge($merge);
+        ]);
     }
 
     private function normalizeDate($value): ?string
@@ -41,48 +36,57 @@ class StoreExamScheduleRequest extends FormRequest
         if (!$value) {
             return null;
         }
-
         $value = str_replace('T', ' ', trim((string) $value));
-
         try {
             return \Carbon\Carbon::parse($value)->format('Y-m-d H:i');
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             return $value;
         }
     }
 
     public function rules(): array
     {
-        $role = auth()->user()?->role;
-
         return [
-            'type' => [
-                'required',
-                Rule::in(array_keys(Schedule::TYPE_LABELS)),
-                function ($attribute, $value, $fail) use ($role) {
-                    if ($role === 'teacher' && $value !== 'diff_cert') {
-                        $fail('Преподаватель может добавлять только дифференцированный зачёт.');
-                    }
-                },
-            ],
+            'type'            => ['required', Rule::in(array_keys(ExamSchedule::TYPE_LABELS))],
             'starts_at'       => ['required', 'date_format:Y-m-d H:i'],
             'ends_at'         => ['required', 'date_format:Y-m-d H:i', 'after:starts_at'],
-            'format_type'     => ['required', Rule::in(array_keys(Schedule::FORMAT_LABELS))],
+            'format_type'     => ['required', Rule::in(array_keys(ExamSchedule::FORMAT_LABELS))],
             'subject_id'      => ['required', 'exists:subjects,id'],
             'group_id'        => ['required', 'exists:study_groups,id'],
             'teacher_id'      => ['required', 'exists:teachers,id'],
             'room_id'         => ['required', 'exists:rooms,id'],
-            'semester'        => ['required', 'integer', 'between:1,12'],
-            'is_consultation' => [
-                'sometimes',
-                'boolean',
-                function ($attribute, $value, $fail) use ($role) {
-                    if ($role === 'teacher' && (bool) $value === true) {
-                        $fail('Преподаватель не может создавать консультацию.');
-                    }
-                },
-            ],
+            'semester'        => ['required', 'integer', 'between:1,10'],
+            'is_consultation' => ['sometimes', 'boolean'],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $roomId   = $this->input('room_id');
+            $startsAt = $this->input('starts_at');
+            $endsAt   = $this->input('ends_at');
+
+            if (!$roomId || !$startsAt || !$endsAt) {
+                return;
+            }
+
+            $conflict = ExamSchedule::where('room_id', $roomId)
+                ->where('starts_at', '<', $endsAt)
+                ->where('ends_at', '>', $startsAt)
+                ->exists();
+
+            if ($conflict) {
+                $validator->errors()->add(
+                    'room_id',
+                    'В выбранной аудитории уже есть запись на это время.'
+                );
+            }
+        });
     }
 
     public function attributes(): array
