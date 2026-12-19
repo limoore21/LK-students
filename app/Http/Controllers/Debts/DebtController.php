@@ -20,16 +20,20 @@ class DebtController extends Controller
         return in_array(auth()->user()->role, ['admin', 'teacher', 'curator', 'study_office'], true);
     }
 
-    private function canDelete(): bool
-    {
-        return auth()->user()->role === 'admin';
-    }
-
     public function index()
     {
-        if (auth()->user()->role === 'user') {
+        $role = auth()->user()->role;
+
+        if ($role === 'user') {
             $debts = Debt::with(['student', 'subject', 'creator'])
                         ->where('student_id', auth()->id())
+                        ->latest()
+                        ->get();
+        } elseif ($role === 'teacher') {
+            $debts = Debt::with(['student', 'subject', 'creator'])
+                        ->whereHas('subject', function ($q) {
+                            $q->where('teacher_id', auth()->id());
+                        })
                         ->latest()
                         ->get();
         } else {
@@ -57,6 +61,14 @@ class DebtController extends Controller
         }
 
         $data = $request->validated();
+
+        if (auth()->user()->role === 'teacher') {
+            $subject = Subject::find($data['subject_id']);
+            if (!$subject || $subject->teacher_id !== auth()->id()) {
+                return back()->withErrors(['subject_id' => 'Вы можете создавать задолженности только по своим предметам.']);
+            }
+        }
+
         $data['created_by'] = auth()->id();
         $data['status'] = $data['status'] ?? 'open';
 
@@ -79,6 +91,10 @@ class DebtController extends Controller
             abort(403, 'У вас нет прав на редактирование.');
         }
 
+        if (auth()->user()->role === 'teacher' && $debt->subject?->teacher_id !== auth()->id()) {
+            abort(403, 'Вы можете редактировать только задолженности по своим предметам.');
+        }
+
         $students = User::where('role', 'user')->get();
         $subjects = Subject::all();
         return view('debts.edit', compact('debt', 'students', 'subjects'));
@@ -90,23 +106,23 @@ class DebtController extends Controller
             abort(403, 'У вас нет прав на редактирование.');
         }
 
-        $data = $request->validated();
-        
-        if ($data['status'] === 'closed' && $debt->status !== 'closed') {
-            $data['closed_by'] = auth()->id();
+        if (auth()->user()->role === 'teacher' && $debt->subject?->teacher_id !== auth()->id()) {
+            abort(403, 'Вы можете редактировать только задолженности по своим предметам.');
         }
-        
+
+        $data = $request->validated();
+
+        if ($data['status'] === 'closed') {
+            $debt->delete();
+            return redirect()->route('debts.index')->with('success', 'Задолженность закрыта и удалена');
+        }
+
         $debt->update($data);
         return redirect()->route('debts.index')->with('success', 'Задолженность обновлена');
     }
 
     public function destroy(Debt $debt)
     {
-        if (!$this->canDelete()) {
-            abort(403, 'У вас нет прав на удаление.');
-        }
-
-        $debt->delete();
-        return redirect()->route('debts.index')->with('success', 'Задолженность удалена');
+        abort(403, 'Удаление отключено. Закройте задолженность через редактирование.');
     }
 }

@@ -51,18 +51,8 @@
                             @endif
                         </td>
                         @if(auth()->user()->role !== 'user')
-                            <td class="px-4 py-2 flex space-x-2">
-                                @if(in_array(auth()->user()->role, ['admin', 'teacher', 'curator', 'study_office'], true))
-                                    <a href="{{ route('debts.edit', $debt->id) }}" class="text-blue-600 hover:underline">Редактировать</a>
-                                @endif
-
-                                @if(auth()->user()->role === 'admin')
-                                    <form action="{{ route('debts.destroy', $debt->id) }}" method="POST" onsubmit="return confirm('Вы уверены, что хотите удалить эту задолженность?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="text-red-600 hover:underline">Удалить</button>
-                                    </form>
-                                @endif
+                            <td class="px-4 py-2">
+                                <a href="{{ route('debts.edit', $debt->id) }}" class="text-blue-600 hover:underline">Редактировать</a>
                             </td>
                         @endif
                     </tr>
