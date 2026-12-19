@@ -231,7 +231,7 @@ class AchievementModerationController extends Controller
                     properties: [
                         new OA\Property(property: 'decision', type: 'string', enum: ['approved', 'rejected'], description: 'Решение куратора', example: 'rejected'),
                         new OA\Property(property: 'rejection_reason', type: 'string', maxLength: 1000, description: 'Причина отклонения — обязательна при decision=rejected', example: 'Документ нечитаемый, загрузите скан лучшего качества.'),
-                        new OA\Property(property: 'reviewer_comment', type: 'string', maxLength: 1000, nullable: true, description: 'Комментарий проверяющего (необязательно)', example: 'После исправления подайте заявку повторно.'),
+                        new OA\Property(property: 'reviewer_comment', type: 'string', maxLength: 1000, nullable: true, description: 'Комментарий проверяющего — необязательно, только при decision=rejected (при одобрении игнорируется)', example: 'После исправления подайте заявку повторно.'),
                     ]
                 )
             )
