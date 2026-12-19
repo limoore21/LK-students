@@ -4,9 +4,11 @@ namespace App\Http\Controllers\JournalGradesAndAttendance\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\JournalGradesAndAttendance\Grade;
+use App\Models\Schedule\ScheduleLesson;
 use App\Models\StudentProfile;
 use App\Models\Structure\Group;
 use App\Models\Subject;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Services\Journal\AccessService;
 use Illuminate\Http\JsonResponse;
@@ -24,14 +26,12 @@ class GradeController extends Controller
     {
         $user = $request->user();
 
-        // Доступные группы: admin — все, curator — только свои
-        $accessibleIds = $this->accessService->accessibleGroupIds($user);
+        $accessibleIds = $this->accessibleGroupIds($user);
         $groups = Group::whereIn('id', $accessibleIds)->orderBy('name')->get();
 
-        // Выбранная группа: из запроса или первая доступная
         $selectedGroupId = $request->integer('group_id') ?: $groups->first()?->id;
 
-        if ($selectedGroupId && !in_array($selectedGroupId, $accessibleIds, true)) {
+        if ($selectedGroupId && ! in_array($selectedGroupId, $accessibleIds, true)) {
             abort(403, 'Нет доступа к этой группе.');
         }
 
@@ -66,8 +66,9 @@ class GradeController extends Controller
     {
         $user = $request->user();
 
-        if (! in_array($user->role, ['curator', 'admin'], true)) {
-            return response()->json(['error' => 'Нет прав'], 403);
+        // Кто может изменять: curator, admin, teacher (teacher — только свои группы)
+        if (! in_array($user->role, ['curator', 'admin', 'teacher'], true)) {
+            return response()->json(['error' => 'Нет прав на изменение оценок'], 403);
         }
 
         $validator = Validator::make($request->all(), [
@@ -99,6 +100,16 @@ class GradeController extends Controller
             if (! $canManageStudent) {
                 return response()->json(['error' => 'Нет прав на изменение оценок этого курсанта.'], 403);
             }
+        } elseif ($user->role === 'teacher') {
+            $teacherGroupIds = $this->teacherGroupIds($user);
+            $canManageStudent = $teacherGroupIds !== [] && StudentProfile::query()
+                ->where('user_id', $studentId)
+                ->whereIn('group_id', $teacherGroupIds)
+                ->exists();
+
+            if (! $canManageStudent) {
+                return response()->json(['error' => 'Вы можете изменять оценки только по своим группам.'], 403);
+            }
         }
 
         $grade = Grade::firstOrNew([
@@ -128,5 +139,40 @@ class GradeController extends Controller
             'grade_id' => $grade->id,
             'new_value' => $grade->grade_value,
         ]);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function accessibleGroupIds(User $user): array
+    {
+        if (in_array($user->role, ['admin', 'study_office'], true)) {
+            return Group::query()->pluck('id')->all();
+        }
+
+        if ($user->role === 'teacher') {
+            return $this->teacherGroupIds($user);
+        }
+
+        return $this->accessService->accessibleGroupIds($user);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function teacherGroupIds(User $user): array
+    {
+        $teacherId = Teacher::query()->where('user_id', $user->id)->value('id');
+
+        if ($teacherId === null) {
+            return [];
+        }
+
+        return ScheduleLesson::query()
+            ->where('teacher_id', $teacherId)
+            ->pluck('group_id')
+            ->unique()
+            ->values()
+            ->all();
     }
 }

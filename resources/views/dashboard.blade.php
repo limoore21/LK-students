@@ -64,13 +64,13 @@
             </a>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {{-- 2. Учебное расписание (для всех) --}}
+                {{-- Учебное расписание --}}
                 <a href="{{ route('study-schedule.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                     <h4 class="font-semibold text-lg text-slate-900 mb-2">Учебное расписание</h4>
                     <p class="text-sm text-slate-600">Занятия на сегодня, текущую неделю и две недели, кабинеты</p>
                 </a>
 
-                {{-- 2.1. Панель расписания для учебной части --}}
+                {{-- Загрузка расписания (учебная часть) --}}
                 @if(in_array(Auth::user()->role, ['study_office', 'admin'], true))
                     <a href="{{ route('study-schedule.manage') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Загрузка расписания</h4>
@@ -78,13 +78,13 @@
                     </a>
                 @endif
 
-                {{-- 2.2. Расписание экзаменов --}}
+                {{-- Расписание экзаменов --}}
                 <a href="{{ route('examSchedules.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                     <h4 class="font-semibold text-lg text-slate-900 mb-2">Расписание экзаменов</h4>
                     <p class="text-sm text-slate-600">Расписание экзаменов и дифференцированных зачётов</p>
                 </a>
 
-                {{-- 2.5. Старшинский журнал / Справки и рапорты --}}
+                {{-- Старшинский журнал / Справки и рапорты --}}
                 @if(in_array(Auth::user()->role, ['sergeant', 'curator', 'commander', 'admin'], true))
                     <a href="{{ route('journal.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Старшинский журнал</h4>
@@ -97,7 +97,7 @@
                     </a>
                 @endif
 
-                {{-- 2.6. Мой журнал (только для курсанта) --}}
+                {{-- Мой журнал (курсант, старшина) --}}
                 @if(in_array(Auth::user()->role, ['user', 'sergeant'], true))
                     <a href="{{ route('journal.cabinet') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Мой журнал</h4>
@@ -105,13 +105,13 @@
                     </a>
                 @endif
 
-                {{-- Опросы и предложения (Добавили для всех) --}}
+                {{-- Опросы и предложения --}}
                 <a dusk="open-appeals-index-btn" href="{{ route('appeals.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                     <h4 class="font-semibold text-lg text-slate-900 mb-2">Опросы и предложения</h4>
                     <p class="text-sm text-slate-600">Предложения по улучшению и опросы группы</p>
                 </a>
 
-                {{-- 3. Панель старшины --}}
+                {{-- Модерация аватарок --}}
                 @if(Auth::user()->role === 'sergeant' || Auth::user()->role === 'admin')
                     <a href="{{ route('sergeant.avatars.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Модерация аватарок</h4>
@@ -119,7 +119,7 @@
                     </a>
                 @endif
 
-                {{-- 4. Панель куратора --}}
+                {{-- Управление курсантами (куратор, админ) --}}
                 @if(Auth::user()->role === 'curator' || Auth::user()->role === 'admin')
                     <a href="{{ route('curator.students.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Управление курсантами</h4>
@@ -127,10 +127,10 @@
                     </a>
                 @endif
 
-                {{-- 5. Модерация достижений (классный руководитель, со счётчиком заявок) --}}
+                {{-- Модерация достижений --}}
                 <x-achievements.moderation-card />
 
-                {{-- 6. МОИ ЗАЯВКИ НА СПРАВКИ (Только для курсанта) --}}
+                {{-- Мои заявки (курсант) --}}
                 @if(Auth::user()->role === 'user')
                     <a href="{{ route('student.requests.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Мои заявки</h4>
@@ -138,7 +138,7 @@
                     </a>
                 @endif
 
-                {{-- 7. ЗАЯВКИ НА СПРАВКИ (Только для учебного отделения) --}}
+                {{-- Заявки на справки (учебное отделение) --}}
                 @if(Auth::user()->role === 'study_office')
                     <a href="{{ route('study-office.requests.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Заявки на справки</h4>
@@ -146,13 +146,13 @@
                     </a>
                 @endif
 
-                {{-- 8. Расписание звонков --}}
+                {{-- Расписание звонков --}}
                 <a href="{{ route('bells.templates.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                     <h4 class="font-semibold text-lg text-slate-900 mb-2">Расписание звонков</h4>
                     <p class="text-sm text-slate-600">Управление шаблонами звонков и изменениями на дату</p>
                 </a>
 
-                {{-- Карточка для модуля рапортов --}}
+                {{-- Рапорты --}}
                 @php
                     $reportsRoute = match(auth()->user()->role) {
                         'curator' => route('curator.reports.index'),
@@ -173,11 +173,24 @@
                     <p class="text-sm text-slate-600">{{ $reportsText }}</p>
                 </a>
 
-                {{-- 9. ЗАДОЛЖЕННОСТИ --}}
+                {{-- Задолженности --}}
                 <a href="{{ route('debts.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                     <h4 class="font-semibold text-lg text-slate-900 mb-2">Задолженности</h4>
                     <p class="text-sm text-slate-600">Список задолженностей и управление ими</p>
                 </a>
+
+                {{-- НАШ МОДУЛЬ: Ведомость оценок и Посещаемость (curator, admin, study_office) --}}
+                @if(in_array(Auth::user()->role, ['curator', 'admin', 'study_office'], true))
+                    <a href="{{ route('journal-grades.grades.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                        <h4 class="font-semibold text-lg text-slate-900 mb-2">Ведомость оценок</h4>
+                        <p class="text-sm text-slate-600">Семестровые оценки и средний балл курсантов</p>
+                    </a>
+
+                    <a href="{{ route('journal-grades.journal.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
+                        <h4 class="font-semibold text-lg text-slate-900 mb-2">Посещаемость</h4>
+                        <p class="text-sm text-slate-600">Недельная матрица, сводка за месяц и экспорт</p>
+                    </a>
+                @endif
             </div>
         </div>
     </div>
