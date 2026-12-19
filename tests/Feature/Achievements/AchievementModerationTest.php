@@ -703,7 +703,8 @@ class AchievementModerationTest extends TestCase
 
     private function createCadet(Group $group, string $lastName = 'Иванов'): User
     {
-        $cadet = User::factory()->create(['role' => 'user']);
+        // Явное имя: случайное ФИО (ru_RU) может содержать «Петров» в отчестве и сломать тесты поиска
+        $cadet = User::factory()->create(['role' => 'user', 'name' => $lastName.' Иван']);
 
         $profile = StudentProfile::create([
             'user_id' => $cadet->id,
