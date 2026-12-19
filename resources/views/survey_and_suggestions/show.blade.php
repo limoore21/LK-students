@@ -38,12 +38,12 @@
                 @if ($canModerate)
                     @if ($isPoll)
                         <a href="{{ route('appelas.surveys.delete', $appeal->id)  }}"
-                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition" onclick="confirm('Вы уверены?')">
+                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition" onclick="return confirm('Вы уверены?')">
                             Удалить
                         </a>
                     @else
                         <a href="{{ route('appelas.suggestions.delete', $appeal->id)  }}"
-                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition" onclick="confirm('Вы уверены?')">
+                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition" onclick="return confirm('Вы уверены?')">
                             Удалить
                         </a>
                     @endif
@@ -145,7 +145,7 @@
                 @endif
 
                 {{-- 3. КОММЕНТАРИИ И ОТВЕТ РУКОВОДИТЕЛЯ (только для предложений) --}}
-                @if (!$isPoll)
+               @if (!$isPoll)
                     <div class="bg-white overflow-hidden border border-slate-200 shadow-sm sm:rounded-lg p-6 space-y-5">
                         <h3 class="text-lg font-bold text-slate-900">Комментарии и ответ по обращению</h3>
 
