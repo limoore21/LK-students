@@ -4165,7 +4165,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Удаление предложения",
-                "description": "Доступно ролям curator и admin.",
+                "description": "Доступно ролям admin, curator и study_office; автор может удалить собственное предложение только со статусом open.",
                 "operationId": "acbce4ed465b405c088025deed622234",
                 "parameters": [
                     {
@@ -4201,6 +4201,68 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Изменение предложения",
+                "description": "Доступно автору предложения в течение 30 минут после создания, пока статус предложения — open.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Идентификатор предложения",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AppealSuggestionCreateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Предложение изменено",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Предложение изменено"
+                                        },
+                                        "suggestion": {
+                                            "$ref": "#/components/schemas/AppealSuggestion"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 }
             }

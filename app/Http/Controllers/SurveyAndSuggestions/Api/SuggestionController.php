@@ -5,6 +5,7 @@ namespace App\Http\Controllers\SurveyAndSuggestions\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SurveyAndSuggestions\CreateAppealCommentRequest;
 use App\Http\Requests\SurveyAndSuggestions\CreateSuggestionRequest;
+use App\Http\Requests\SurveyAndSuggestions\ChangeSuggestionRequest;
 use App\Http\Requests\SurveyAndSuggestions\ValidateRoleRequest;
 use App\Http\Resources\SurveyAndSuggestions\AppealCommentResource;
 use App\Http\Resources\SurveyAndSuggestions\AppealSuggestionResource;
@@ -165,12 +166,43 @@ class SuggestionController extends Controller
     }
 
     /**
-     * Удаление предложения (admin, curator или study_office).
+     * Изменение предложения его автором в течение 30 минут после создания.
+     */
+    #[OA\Put(
+        path: '/v1/appeals/suggestions/{id}',
+        summary: 'Изменение предложения',
+        description: 'Доступно автору предложения в течение 30 минут после создания, пока статус предложения — open.',
+        tags: ['Опросы и предложения'],
+        parameters: [new OA\Parameter(name: 'id', description: 'Идентификатор предложения', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1))],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/AppealSuggestionCreateRequest')),
+        responses: [
+            new OA\Response(response: 200, description: 'Предложение изменено', content: new OA\JsonContent(properties: [new OA\Property(property: 'message', type: 'string', example: 'Предложение изменено'), new OA\Property(property: 'suggestion', ref: '#/components/schemas/AppealSuggestion')])),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
+            new OA\Response(response: 404, ref: '#/components/responses/NotFound'),
+            new OA\Response(response: 422, ref: '#/components/responses/ValidationError'),
+        ]
+    )]
+    public function update(ChangeSuggestionRequest $request, int $id): JsonResponse
+    {
+        $suggestion = AppealSuggestion::findOrFail($id);
+        $suggestion->fill($request->validated());
+        $suggestion->save();
+        $suggestion->load(['user', 'category']);
+
+        return response()->json([
+            'message' => 'Предложение изменено',
+            'suggestion' => new AppealSuggestionResource($suggestion),
+        ]);
+    }
+
+    /**
+     * Удаление предложения модератором или автором, если предложение открыто.
      */
     #[OA\Delete(
         path: '/v1/appeals/suggestions/{id}',
         summary: 'Удаление предложения',
-        description: 'Доступно ролям curator и admin.',
+        description: 'Доступно ролям admin, curator и study_office; автор может удалить собственное предложение только со статусом open.',
         tags: ['Опросы и предложения'],
         parameters: [
             new OA\Parameter(name: 'id', description: 'Идентификатор предложения', in: 'path', required: true, schema: new OA\Schema(type: 'integer', minimum: 1)),
