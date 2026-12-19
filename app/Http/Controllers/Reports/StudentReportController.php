@@ -121,6 +121,7 @@ class StudentReportController extends Controller
                     'file_name' => $file->getClientOriginalName(),
                     'file_path' => $path,
                     'file_size' => $file->getSize(),
+                    'file_type' => $file->getMimeType(),
                 ]);
             }
         }
@@ -314,6 +315,7 @@ public function resubmit(Request $request, $id)
                     'file_name' => $file->getClientOriginalName(),
                     'file_path' => $path,
                     'file_size' => $file->getSize(),
+                    'file_type' => $file->getMimeType(),
                 ]);
             }
         }
