@@ -1,9 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center gap-4">
-            <a href="{{ route('dashboard') }}" class="text-slate-600 hover:text-slate-900 text-sm font-medium">
-                &larr; На главную
-            </a>
             <h2 class="font-semibold text-xl text-slate-900 leading-tight">
                 {{ __('Заявки на справки (Учебный отдел)') }}
             </h2>
@@ -78,7 +75,7 @@
                                         <td class="px-6 py-4 whitespace-nowrap">{{ $request->id }}</td>
                                         <td class="px-6 py-4">
                                             <div class="text-sm font-medium text-slate-900">{{ $request->user->profile->full_name ?? $request->user->name }}</div>
-                                            <div class="text-sm text-slate-500">{{ $request->user->profile->group ?? '—' }}</div>
+                                            <div class="text-sm text-slate-500">{{ $request->user->profile?->group?->name ?? $request->user->profile?->group_name ?? '—' }}</div>
                                         </td>
                                         <td class="px-6 py-4">{{ $request->documentType->name }}</td>
                                         <td class="px-6 py-4 whitespace-nowrap">
