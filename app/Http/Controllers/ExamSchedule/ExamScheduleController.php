@@ -16,23 +16,37 @@ use Illuminate\Support\Facades\Schema;
 
 class ExamScheduleController extends Controller
 {
-    public function index(Request $request)
+    protected function currentRole(): ?string
     {
         $role = auth()->user()?->role;
+        if ($role === null) {
+            return null;
+        }
+        return strtolower(str_replace(' ', '_', trim((string) $role)));
+    }
+
+    protected function isFullAccessRole(?string $role): bool
+    {
+        return in_array($role, ['study_office', 'dispatcher'], true);
+    }
+
+    public function index(Request $request)
+    {
+        $role = $this->currentRole();
+        $fullAccess = $this->isFullAccessRole($role);
+        $isTeacher = $role === 'teacher';
 
         $query = ExamSchedule::with(['subject', 'group', 'teacher', 'room'])
             ->orderBy('starts_at');
 
         $scopedGroupIds = null;
 
-        // Ролевая видимость
         if ($role === 'user') {
             $ids = $this->studentGroupIds();
             if (!empty($ids)) {
                 $query->whereIn('group_id', $ids);
                 $scopedGroupIds = $ids;
             }
-            // Если у курсанта не найдена группа — не ограничиваем, чтобы вывод работал
         } elseif ($role === 'curator') {
             $ids = $this->curatorGroupIds();
             if (!empty($ids)) {
@@ -42,22 +56,18 @@ class ExamScheduleController extends Controller
                 $query->whereRaw('1 = 0');
                 $scopedGroupIds = [];
             }
-        } elseif ($role === 'teacher') {
+        } elseif ($isTeacher) {
             $teacher = $this->resolveTeacher();
             if ($teacher) {
                 $query->where('teacher_id', $teacher->id);
+            } else {
+                $query->whereRaw('1 = 0');
             }
-            // Если профиль Teacher не привязан к user — не отсекаем всё (чтобы вывод работал)
         }
-        // admin, dispatcher, sergeant, study_office, commander — видят все записи
 
-        // Вкладки: Экзамены (type=exam) / Диф. зачёты (type=diff_cert)
         $type = $request->query('type');
         if (!in_array($type, ['exam', 'diff_cert'], true)) {
-            if ($role === 'teacher') {
-                // Преподаватель работает только с экзаменами/консультациями
-                $type = 'exam';
-            } elseif (in_array($role, ['user', 'curator'], true)) {
+            if (in_array($role, ['user', 'curator'], true)) {
                 $examQuery = ExamSchedule::where('type', 'exam');
                 $diffQuery = ExamSchedule::where('type', 'diff_cert');
 
@@ -76,8 +86,7 @@ class ExamScheduleController extends Controller
         }
         $query->where('type', $type);
 
-        // Блок фильтров доступен только admin и dispatcher
-        $showFilters = in_array($role, ['admin', 'dispatcher'], true);
+        $showFilters = $fullAccess;
 
         if ($showFilters) {
             if ($request->filled('is_consultation')) {
@@ -117,48 +126,29 @@ class ExamScheduleController extends Controller
             [
                 'activeType'       => $type,
                 'showFilters'      => $showFilters,
-                'canManageAny'     => in_array($role, ['admin', 'dispatcher'], true),
-                'isTeacher'        => $role === 'teacher',
+                'canManageAny'     => $fullAccess,
+                'isTeacher'        => $isTeacher,
                 'currentTeacherId' => $currentTeacher?->id,
+                'teacherProfileMissing' => $isTeacher && !$currentTeacher,
             ]
         ));
     }
 
     public function create()
     {
-        $role = auth()->user()?->role;
-
-        if (!in_array($role, ['admin', 'dispatcher', 'teacher'], true)) {
+        if (!$this->isFullAccessRole($this->currentRole())) {
             abort(403, 'Недостаточно прав.');
         }
 
-        $teacher = $role === 'teacher' ? $this->resolveTeacher() : null;
-
-        if ($role === 'teacher' && !$teacher) {
-            abort(403, 'Профиль Teacher не найден.');
-        }
-
-        $groups = $this->groupsForForm($role, $teacher);
-
         return view('examSchedule.create', array_merge(
-            $this->formData($groups),
-            ['currentTeacher' => $teacher]
+            $this->formData(),
+            ['currentTeacher' => null]
         ));
     }
 
     public function store(StoreExamScheduleRequest $request)
     {
         $data = $request->validated();
-
-        if (auth()->user()?->role === 'teacher') {
-            $teacher = $this->resolveTeacher();
-            if (!$teacher) {
-                abort(403, 'Профиль Teacher не найден.');
-            }
-            $data['type']            = 'exam';
-            $data['teacher_id']      = $teacher->id;
-            $data['is_consultation'] = true;
-        }
 
         ExamSchedule::create($data);
 
@@ -167,16 +157,14 @@ class ExamScheduleController extends Controller
                 'type'            => $data['type'],
                 'is_consultation' => (int) ($data['is_consultation'] ?? 0),
             ])
-            ->with('success', auth()->user()?->role === 'teacher'
-                ? 'Консультация успешно добавлена.'
-                : 'Запись в расписании экзаменов успешно добавлена.');
+            ->with('success', 'Запись в расписании экзаменов успешно добавлена.');
     }
 
     public function edit(ExamSchedule $schedule)
     {
         $this->authorizeEdit($schedule);
 
-        $role = auth()->user()?->role;
+        $role = $this->currentRole();
         $teacher = $role === 'teacher' ? $this->resolveTeacher() : null;
         $groups = $this->groupsForForm($role, $teacher);
 
@@ -193,13 +181,12 @@ class ExamScheduleController extends Controller
 
         $data = $request->validated();
 
-        if (auth()->user()?->role === 'teacher') {
+        if ($this->currentRole() === 'teacher') {
             $teacher = $this->resolveTeacher();
             if (!$teacher) {
                 abort(403, 'Профиль Teacher не найден.');
             }
             $data['teacher_id'] = $teacher->id;
-            $data['type']       = 'exam';
         }
 
         $schedule->update($data);
@@ -209,9 +196,7 @@ class ExamScheduleController extends Controller
                 'type'            => $schedule->type,
                 'is_consultation' => (int) $schedule->is_consultation,
             ])
-            ->with('success', auth()->user()?->role === 'teacher'
-                ? 'Запись обновлена.'
-                : 'Запись в расписании экзаменов обновлена.');
+            ->with('success', 'Запись в расписании экзаменов обновлена.');
     }
 
     public function destroy(ExamSchedule $schedule)
@@ -230,7 +215,7 @@ class ExamScheduleController extends Controller
 
     protected function resolveTeacher(): ?Teacher
     {
-        if (auth()->check() && auth()->user()->role === 'teacher') {
+        if ($this->currentRole() === 'teacher') {
             return Teacher::where('user_id', auth()->id())->first();
         }
         return null;
@@ -271,10 +256,8 @@ class ExamScheduleController extends Controller
             ->all();
     }
 
-    protected function groupsForForm(string $role, ?Teacher $teacher = null)
+    protected function groupsForForm(?string $role, ?Teacher $teacher = null)
     {
-        $groups = Group::orderBy('name')->get();
-
         if ($role === 'teacher' && $teacher) {
             $teacherGroupIds = ExamSchedule::where('teacher_id', $teacher->id)
                 ->pluck('group_id')
@@ -283,20 +266,20 @@ class ExamScheduleController extends Controller
                 ->all();
 
             if (!empty($teacherGroupIds)) {
-                $groups = Group::whereIn('id', $teacherGroupIds)
+                return Group::whereIn('id', $teacherGroupIds)
                     ->orderBy('name')
                     ->get();
             }
         }
 
-        return $groups;
+        return Group::orderBy('name')->get();
     }
 
     protected function authorizeEdit(ExamSchedule $schedule): void
     {
-        $role = auth()->user()?->role;
+        $role = $this->currentRole();
 
-        if (in_array($role, ['admin', 'dispatcher'], true)) {
+        if ($this->isFullAccessRole($role)) {
             return;
         }
 
@@ -305,7 +288,7 @@ class ExamScheduleController extends Controller
             if ($teacher && (int) $schedule->teacher_id === (int) $teacher->id) {
                 return;
             }
-            abort(403, 'Преподаватель может редактировать только записи в своей группе.');
+            abort(403, 'Преподаватель может редактировать только свои записи.');
         }
 
         abort(403, 'Недостаточно прав. Доступен только просмотр.');
@@ -313,9 +296,7 @@ class ExamScheduleController extends Controller
 
     protected function authorizeDelete(): void
     {
-        $role = auth()->user()?->role;
-
-        if (in_array($role, ['admin', 'dispatcher'], true)) {
+        if ($this->isFullAccessRole($this->currentRole())) {
             return;
         }
 

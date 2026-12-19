@@ -10,6 +10,7 @@ use App\Models\Group;
 use App\Models\Room;
 use App\Models\Subject;
 use App\Models\Teacher;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,20 @@ use OpenApi\Attributes as OA;
 #[OA\SecurityScheme(securityScheme: 'session', type: 'apiKey', in: 'cookie', name: 'laravel_session')]
 class ExamScheduleApiController extends Controller
 {
+    protected function currentRole(): ?string
+    {
+        $role = auth()->user()?->role;
+        if ($role === null) {
+            return null;
+        }
+        return strtolower(str_replace(' ', '_', trim((string) $role)));
+    }
+
+    protected function isFullAccessRole(?string $role): bool
+    {
+        return in_array($role, ['study_office', 'dispatcher'], true);
+    }
+
     #[OA\Get(
         path: '/api/schedules',
         summary: 'Список записей расписания',
@@ -40,71 +55,111 @@ class ExamScheduleApiController extends Controller
     )]
     public function index(Request $request): JsonResponse
     {
-        $role = auth()->user()?->role;
+        $role = $this->currentRole();
 
         $query = ExamSchedule::with(['subject', 'group', 'teacher', 'room'])
             ->orderBy('starts_at');
 
-        $restrictedToOwnGroup = false;
-
-        if ($role === 'user') {
-            $ids = $this->studentGroupIds();
-            $query->whereIn('group_id', !empty($ids) ? $ids : [0]);
-            $restrictedToOwnGroup = true;
-        } elseif ($role === 'curator') {
-            $ids = $this->curatorGroupIds();
-            $query->whereIn('group_id', !empty($ids) ? $ids : [0]);
-            $restrictedToOwnGroup = true;
-        } elseif ($role === 'teacher') {
-            $teacher = $this->resolveTeacher();
-            if ($teacher) {
-                $query->where('teacher_id', $teacher->id);
-            }
-        }
-
-        if ($request->filled('type')) {
-            $query->where('type', $request->type);
-        }
-
-        // Для staff (кроме user/curator/teacher) по умолчанию исключаем консультации
-        if ($request->filled('is_consultation')) {
-            $query->where('is_consultation', $request->boolean('is_consultation'));
-        } elseif (!in_array($role, ['user', 'curator', 'teacher'], true)) {
-            $query->where('is_consultation', false);
-        }
-
-        if ($request->filled('format_type')) {
-            $query->where('format_type', $request->format_type);
-        }
-
-        if ($request->filled('subject_id')) {
-            $query->where('subject_id', $request->subject_id);
-        }
-
-        if ($request->filled('group_id') && !$restrictedToOwnGroup) {
-            $query->where('group_id', $request->group_id);
-        }
-
-        if ($request->filled('teacher_id') && $role !== 'teacher') {
-            $query->where('teacher_id', $request->teacher_id);
-        }
-
-        if ($request->filled('room_id')) {
-            $query->where('room_id', $request->room_id);
-        }
-
-        if ($request->filled('semester')) {
-            $semester = trim((string) $request->semester);
-            if (ctype_digit($semester) && (int) $semester >= 1 && (int) $semester <= 10) {
-                $query->where('semester', (int) $semester);
-            } else {
-                $query->whereRaw('1 = 0');
-            }
-        }
+        $restrictedToOwnGroup = $this->applyRoleScope($query, $role);
+        $this->applyRequestFilters($query, $request, $role, $restrictedToOwnGroup);
 
         $perPage = min(max((int) $request->query('per_page', 15), 1), 100);
 
         return response()->json($query->paginate($perPage)->withQueryString());
+    }
+
+    protected function applyRoleScope(Builder $query, ?string $role): bool
+    {
+        return match ($role) {
+            'user'    => $this->scopeByGroupIds($query, $this->studentGroupIds()),
+            'curator' => $this->scopeByGroupIds($query, $this->curatorGroupIds()),
+            'teacher' => $this->scopeByTeacher($query),
+            default   => false,
+        };
+    }
+
+    protected function scopeByGroupIds(Builder $query, array $groupIds): bool
+    {
+        $query->whereIn('group_id', $groupIds ?: [0]);
+        return true;
+    }
+
+    protected function scopeByTeacher(Builder $query): bool
+    {
+        $teacher = $this->resolveTeacher();
+
+        if ($teacher) {
+            $query->where('teacher_id', $teacher->id);
+        } else {
+            $query->whereRaw('1 = 0');
+        }
+
+        return false;
+    }
+
+    protected function applyRequestFilters(
+        Builder $query,
+        Request $request,
+        ?string $role,
+        bool $restrictedToOwnGroup
+    ): void {
+        $this->applyColumnFilters($query, $request);
+        $this->applyConsultationFilter($query, $request, $role);
+        $this->applyGroupFilter($query, $request, $restrictedToOwnGroup);
+        $this->applyTeacherFilter($query, $request, $role);
+        $this->applySemesterFilter($query, $request);
+    }
+
+    protected function applyColumnFilters(Builder $query, Request $request): void
+    {
+        $columns = ['type', 'format_type', 'subject_id', 'room_id'];
+
+        foreach ($columns as $column) {
+            if ($request->filled($column)) {
+                $query->where($column, $request->input($column));
+            }
+        }
+    }
+
+    protected function applyConsultationFilter(Builder $query, Request $request, ?string $role): void
+    {
+        if ($request->filled('is_consultation')) {
+            $query->where('is_consultation', $request->boolean('is_consultation'));
+            return;
+        }
+
+        if (!in_array($role, ['user', 'curator', 'teacher'], true)) {
+            $query->where('is_consultation', false);
+        }
+    }
+
+    protected function applyGroupFilter(Builder $query, Request $request, bool $restrictedToOwnGroup): void
+    {
+        if (!$restrictedToOwnGroup && $request->filled('group_id')) {
+            $query->where('group_id', $request->group_id);
+        }
+    }
+
+    protected function applyTeacherFilter(Builder $query, Request $request, ?string $role): void
+    {
+        if ($role !== 'teacher' && $request->filled('teacher_id')) {
+            $query->where('teacher_id', $request->teacher_id);
+        }
+    }
+
+    protected function applySemesterFilter(Builder $query, Request $request): void
+    {
+        if (!$request->filled('semester')) {
+            return;
+        }
+
+        $semester = trim((string) $request->semester);
+
+        if (ctype_digit($semester) && (int) $semester >= 1 && (int) $semester <= 10) {
+            $query->where('semester', (int) $semester);
+        } else {
+            $query->whereRaw('1 = 0');
+        }
     }
 
     #[OA\Get(
@@ -156,23 +211,10 @@ class ExamScheduleApiController extends Controller
     public function store(StoreExamScheduleRequest $request): JsonResponse
     {
         $data = $request->validated();
-
-        if (auth()->user()?->role === 'teacher') {
-            $teacher = $this->resolveTeacher();
-            if (!$teacher) {
-                abort(403, 'Профиль Teacher не найден.');
-            }
-            $data['type']            = 'exam';
-            $data['teacher_id']      = $teacher->id;
-            $data['is_consultation'] = true;
-        }
-
         $schedule = ExamSchedule::create($data);
 
         return response()->json([
-            'message' => auth()->user()?->role === 'teacher'
-                ? 'Консультация успешно добавлена.'
-                : 'Запись в расписании экзаменов успешно добавлена.',
+            'message' => 'Запись в расписании экзаменов успешно добавлена.',
             'data'    => $schedule->load(['subject', 'group', 'teacher', 'room']),
         ], 201);
     }
@@ -202,21 +244,18 @@ class ExamScheduleApiController extends Controller
 
         $data = $request->validated();
 
-        if (auth()->user()?->role === 'teacher') {
+        if ($this->currentRole() === 'teacher') {
             $teacher = $this->resolveTeacher();
             if (!$teacher) {
                 abort(403, 'Профиль Teacher не найден.');
             }
             $data['teacher_id'] = $teacher->id;
-            $data['type']       = 'exam';
         }
 
         $schedule->update($data);
 
         return response()->json([
-            'message' => auth()->user()?->role === 'teacher'
-                ? 'Запись обновлена.'
-                : 'Запись в расписании экзаменов обновлена.',
+            'message' => 'Запись в расписании экзаменов обновлена.',
             'data'    => $schedule->fresh(['subject', 'group', 'teacher', 'room']),
         ]);
     }
@@ -235,7 +274,6 @@ class ExamScheduleApiController extends Controller
     public function destroy(ExamSchedule $schedule): JsonResponse
     {
         $this->authorizeDelete();
-
         $schedule->delete();
 
         return response()->json([
@@ -243,9 +281,37 @@ class ExamScheduleApiController extends Controller
         ]);
     }
 
+    protected function authorizeEdit(ExamSchedule $schedule): void
+    {
+        $role = $this->currentRole();
+
+        if ($this->isFullAccessRole($role)) {
+            return;
+        }
+
+        if ($role === 'teacher') {
+            $teacher = $this->resolveTeacher();
+            if ($teacher && (int) $schedule->teacher_id === (int) $teacher->id) {
+                return;
+            }
+            abort(403, 'Преподаватель может редактировать только свои записи.');
+        }
+
+        abort(403, 'Недостаточно прав. Доступен только просмотр.');
+    }
+
+    protected function authorizeDelete(): void
+    {
+        if ($this->isFullAccessRole($this->currentRole())) {
+            return;
+        }
+
+        abort(403, 'Недостаточно прав для удаления.');
+    }
+
     protected function resolveTeacher(): ?Teacher
     {
-        if (auth()->check() && auth()->user()->role === 'teacher') {
+        if ($this->currentRole() === 'teacher') {
             return Teacher::where('user_id', auth()->id())->first();
         }
         return null;
@@ -284,35 +350,5 @@ class ExamScheduleApiController extends Controller
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();
-    }
-
-    protected function authorizeEdit(ExamSchedule $schedule): void
-    {
-        $role = auth()->user()?->role;
-
-        if (in_array($role, ['admin', 'dispatcher'], true)) {
-            return;
-        }
-
-        if ($role === 'teacher') {
-            $teacher = $this->resolveTeacher();
-            if ($teacher && (int) $schedule->teacher_id === (int) $teacher->id) {
-                return;
-            }
-            abort(403, 'Преподаватель может редактировать только записи в своей группе.');
-        }
-
-        abort(403, 'Недостаточно прав. Доступен только просмотр.');
-    }
-
-    protected function authorizeDelete(): void
-    {
-        $role = auth()->user()?->role;
-
-        if (in_array($role, ['admin', 'dispatcher'], true)) {
-            return;
-        }
-
-        abort(403, 'Недостаточно прав для удаления.');
     }
 }
