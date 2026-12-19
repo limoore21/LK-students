@@ -179,7 +179,7 @@
                     <p class="text-sm text-slate-600">Список задолженностей и управление ими</p>
                 </a>
 
-                {{-- НАШ МОДУЛЬ: Ведомость оценок и Посещаемость (curator, admin, study_office) --}}
+                {{--  Ведомость оценок и Посещаемость (curator, admin, study_office) --}}
                 @if(in_array(Auth::user()->role, ['curator', 'admin', 'study_office'], true))
                     <a href="{{ route('journal-grades.grades.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Ведомость оценок</h4>
