@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\JournalGradesAndAttendance\JournalRecordRequest;
 use App\Models\Journal\JournalRecord;
 use App\Models\Journal\Status;
+use App\Models\Schedule\ScheduleLesson;
 use App\Models\Structure\Group;
 use App\Models\StudentProfile;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Services\Journal\AccessService;
 use App\Services\Journal\JournalService;
@@ -32,7 +34,7 @@ class JournalController extends Controller
 
         $days = collect(range(0, 5))->map(fn (int $offset) => $weekStart->copy()->addDays($offset));
 
-        $accessibleGroupIds = $this->accessService->accessibleGroupIds($user);
+        $accessibleGroupIds = $this->accessibleGroupIds($user);
         $groups = Group::query()
             ->whereIn('id', $accessibleGroupIds)
             ->orderBy('name')
@@ -49,7 +51,6 @@ class JournalController extends Controller
 
         $statuses = Status::query()->where('code', '!=', 'Н')->orderBy('id')->get();
 
-        // whereDate, чтобы не терять субботу (datetime vs date)
         $records = $selectedGroupId !== null
             ? JournalRecord::query()
                 ->with(['status', 'user'])
@@ -91,27 +92,41 @@ class JournalController extends Controller
 
     public function store(JournalRecordRequest $request): JsonResponse
     {
-        $data = $request->validated();
         $actor = $request->user();
+
+        // Кто может изменять: curator, admin, teacher (teacher — только свои группы)
+        if (! in_array($actor->role, ['curator', 'admin', 'teacher'], true)) {
+            return response()->json(['error' => 'Нет прав на изменение посещаемости'], 403);
+        }
+
+        $data = $request->validated();
         $groupId = (int) $data['group_id'];
         $cadetId = (int) $data['user_id'];
         $lessonNumber = (int) $data['lesson_number'];
         $statusId = isset($data['status_id']) ? (int) $data['status_id'] : null;
 
-        abort_unless(
-            $this->accessService->canEditGroup($actor, $groupId),
-            403,
-            'У вас нет прав на редактирование журнала этой группы.'
-        );
+        // Проверка доступа к группе
+        if ($actor->role === 'teacher') {
+            $teacherGroupIds = $this->teacherGroupIds($actor);
+            abort_unless(
+                in_array($groupId, $teacherGroupIds, true),
+                403,
+                'Вы можете редактировать только свои группы.'
+            );
+        } elseif ($actor->role === 'curator') {
+            abort_unless(
+                $this->accessService->canEditGroup($actor, $groupId),
+                403,
+                'У вас нет прав на редактирование журнала этой группы.'
+            );
+        }
 
-        // Проверка блокировки (для куратора/админа не ограничивает)
         $this->journalService->assertDayEditable(
             actor: $actor,
             groupId: $groupId,
             date: $data['date'],
         );
 
-        // Не сбрасываем document_id существующей записи, если он не передан в запросе
         $documentId = null;
         if (array_key_exists('document_id', $data)) {
             $documentId = $data['document_id'] !== null ? (int) $data['document_id'] : null;
@@ -125,7 +140,6 @@ class JournalController extends Controller
             $documentId = $existingDocumentId !== null ? (int) $existingDocumentId : null;
         }
 
-        // Через общий сервис: запись в journal_logs, удаление при null
         $this->journalService->setAttendance(
             actor: $actor,
             cadetId: $cadetId,
@@ -159,7 +173,7 @@ class JournalController extends Controller
             $year = now()->year;
         }
 
-        $accessibleGroupIds = $this->accessService->accessibleGroupIds($user);
+        $accessibleGroupIds = $this->accessibleGroupIds($user);
         $groups = Group::query()
             ->whereIn('id', $accessibleGroupIds)
             ->orderBy('name')
@@ -224,6 +238,48 @@ class JournalController extends Controller
             'year',
             'monthName',
         ));
+    }
+
+    /**
+     * Доступные группы для пользователя (для фильтра и просмотра).
+     *
+     * @return array<int, int>
+     */
+    private function accessibleGroupIds(User $user): array
+    {
+        // admin и study_office — все группы (study_office только чтение, см. store)
+        if (in_array($user->role, ['admin', 'study_office'], true)) {
+            return Group::query()->pluck('id')->all();
+        }
+
+        // teacher — только группы, где он ведёт пары (schedule_lessons.teacher_id)
+        if ($user->role === 'teacher') {
+            return $this->teacherGroupIds($user);
+        }
+
+        // curator — через AccessService
+        return $this->accessService->accessibleGroupIds($user);
+    }
+
+    /**
+     * Группы преподавателя по расписанию (schedule_lessons).
+     *
+     * @return array<int, int>
+     */
+    private function teacherGroupIds(User $user): array
+    {
+        $teacherId = Teacher::query()->where('user_id', $user->id)->value('id');
+
+        if ($teacherId === null) {
+            return [];
+        }
+
+        return ScheduleLesson::query()
+            ->where('teacher_id', $teacherId)
+            ->pluck('group_id')
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**

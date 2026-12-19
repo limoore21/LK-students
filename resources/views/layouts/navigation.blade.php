@@ -35,8 +35,8 @@
                         {{ __('Расписание') }}
                     </x-nav-link>
 
-                    {{-- Оценки и Посещаемость (только куратор и админ) --}}
-                    @if(in_array(Auth::user()->role, ['curator', 'admin']))
+                    {{-- Оценки и Посещаемость: curator, admin, study_office (чтение + экспорт) --}}
+                    @if(in_array(Auth::user()->role, ['curator', 'admin', 'study_office', 'teacher']))
                         <x-nav-link :href="route('journal-grades.grades.index')" :active="request()->is('journal-grades/grades*')">
                             Оценки
                         </x-nav-link>
@@ -117,7 +117,7 @@
             </x-responsive-nav-link>
 
             {{-- НАШ МОДУЛЬ (мобильная версия) --}}
-            @if(in_array(Auth::user()->role, ['curator', 'admin']))
+            @if(in_array(Auth::user()->role, ['curator', 'admin', 'study_office']))
                 <x-responsive-nav-link :href="route('journal-grades.grades.index')" :active="request()->is('journal-grades/grades*')">
                     Оценки
                 </x-responsive-nav-link>
