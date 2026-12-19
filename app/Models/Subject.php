@@ -23,4 +23,9 @@ class Subject extends Model
     {
         return $this->hasMany(\App\Models\Debts\Debt::class, 'subject_id');
     }
+    
+    public function lessons()
+    {
+    return $this->hasMany(\App\Models\Schedule\ScheduleLesson::class, 'subject_id');
+    }
 }
