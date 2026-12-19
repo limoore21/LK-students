@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Debts\Debt;
-use App\Models\Subject;
 use Illuminate\Http\Request;
 
 class DebtController extends Controller
@@ -21,18 +20,9 @@ class DebtController extends Controller
 
     public function index()
     {
-        $role = auth()->user()->role;
-
-        if ($role === 'user') {
+        if (auth()->user()->role === 'user') {
             $debts = Debt::with(['student', 'subject'])
                         ->where('student_id', auth()->id())
-                        ->latest()
-                        ->get();
-        } elseif ($role === 'teacher') {
-            $debts = Debt::with(['student', 'subject'])
-                        ->whereHas('subject', function ($q) {
-                            $q->where('teacher_id', auth()->id());
-                        })
                         ->latest()
                         ->get();
         } else {
@@ -45,10 +35,6 @@ class DebtController extends Controller
     public function show(Debt $debt)
     {
         if (auth()->user()->role === 'user' && $debt->student_id !== auth()->id()) {
-            return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
-        }
-
-        if (auth()->user()->role === 'teacher' && $debt->subject?->teacher_id !== auth()->id()) {
             return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
         }
 
@@ -68,13 +54,6 @@ class DebtController extends Controller
             'status' => 'required|in:open,rescheduled,pending_review,closed',
         ]);
 
-        if (auth()->user()->role === 'teacher') {
-            $subject = Subject::find($data['subject_id']);
-            if (!$subject || $subject->teacher_id !== auth()->id()) {
-                return response()->json(['message' => 'Forbidden: not your subject'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
-            }
-        }
-
         $data['created_by'] = auth()->id();
         $debt = Debt::create($data);
 
@@ -85,10 +64,6 @@ class DebtController extends Controller
     {
         if (!$this->canEdit()) {
             return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
-        }
-
-        if (auth()->user()->role === 'teacher' && $debt->subject?->teacher_id !== auth()->id()) {
-            return response()->json(['message' => 'Forbidden: not your subject'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
         }
 
         $data = $request->validate([
