@@ -12,17 +12,15 @@
                         ← На главную
                     </a>
 
-                    @php $role = auth()->user()?->role; @endphp
+                    @php
+                        $role = strtolower(str_replace(' ', '_', trim((string) (auth()->user()?->role ?? ''))));
+                        $fullAccess = in_array($role, ['study_office', 'dispatcher'], true);
+                    @endphp
 
-                    @if (in_array($role, ['admin', 'dispatcher'], true))
+                    @if ($fullAccess)
                         <a href="{{ route('examSchedules.create') }}"
                            class="px-4 py-2 bg-slate-900 text-white text-sm rounded-md hover:bg-black">
                             + Добавить запись
-                        </a>
-                    @elseif ($role === 'teacher')
-                        <a href="{{ route('examSchedules.create') }}"
-                           class="px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700">
-                            + Добавить консультацию
                         </a>
                     @endif
                 </div>
@@ -35,15 +33,12 @@
                     Экзамены
                 </a>
 
-                @if ($role !== 'teacher')
-                    <a href="{{ route('examSchedules.index', array_merge(request()->except(['type', 'page']), ['type' => 'diff_cert'])) }}"
-                       class="px-4 py-2 text-sm rounded-md {{ $activeType === 'diff_cert' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50' }}">
-                        Диф. зачёты
-                    </a>
-                @endif
+                <a href="{{ route('examSchedules.index', array_merge(request()->except(['type', 'page']), ['type' => 'diff_cert'])) }}"
+                   class="px-4 py-2 text-sm rounded-md {{ $activeType === 'diff_cert' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50' }}">
+                    Диф. зачёты
+                </a>
             </div>
 
-            {{-- Фильтры только для admin и dispatcher --}}
             @if ($showFilters)
                 <form method="GET" action="{{ route('examSchedules.index') }}">
                     <input type="hidden" name="type" value="{{ $activeType }}">
@@ -111,6 +106,12 @@
                 <div class="mb-4 p-4 bg-emerald-50/70 border border-emerald-200 text-emerald-800 rounded">{{ session('success') }}</div>
             @endif
 
+            @if (!empty($teacherProfileMissing))
+                <div class="mb-4 p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded">
+                    Профиль преподавателя не привязан к вашей учётной записи. Обратитесь к администратору.
+                </div>
+            @endif
+
             <div class="overflow-x-auto bg-white border border-slate-200 shadow-sm sm:rounded-lg">
                 <table class="min-w-full divide-y divide-slate-200">
                     <thead class="bg-slate-50">
@@ -125,7 +126,7 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Аудитория</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Семестр</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Консультация</th>
-                        @if ($canManageAny)
+                        @if ($canManageAny || $isTeacher)
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Действия</th>
                         @endif
                     </tr>
@@ -144,22 +145,44 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->semester }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->consultation_label }}</td>
 
-                            @if ($canManageAny)
+                            @if ($canManageAny || $isTeacher)
                                 <td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">
-                                    <a href="{{ route('examSchedules.edit', $schedule) }}" class="text-blue-900 hover:underline">Редактировать</a>
+                                    @php
+                                        $userRole = strtolower(str_replace(' ', '_', trim((string) (auth()->user()?->role ?? ''))));
+                                        $canEdit = false;
+                                        $canDelete = false;
 
-                                    <form action="{{ route('examSchedules.destroy', $schedule) }}" method="POST" class="inline"
-                                          onsubmit="return confirm('Удалить запись?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="text-rose-700 hover:underline">Удалить</button>
-                                    </form>
+                                        if (in_array($userRole, ['study_office', 'dispatcher'], true)) {
+                                            $canEdit = true;
+                                            $canDelete = true;
+                                        } elseif (
+                                            $userRole === 'teacher'
+                                            && $currentTeacherId
+                                            && (int) $schedule->teacher_id === (int) $currentTeacherId
+                                        ) {
+                                            // teacher редактирует любые свои записи
+                                            $canEdit = true;
+                                        }
+                                    @endphp
+
+                                    @if ($canEdit)
+                                        <a href="{{ route('examSchedules.edit', $schedule) }}" class="text-blue-900 hover:underline">Редактировать</a>
+                                    @endif
+
+                                    @if ($canDelete)
+                                        <form action="{{ route('examSchedules.destroy', $schedule) }}" method="POST" class="inline"
+                                              onsubmit="return confirm('Удалить запись?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-rose-700 hover:underline">Удалить</button>
+                                        </form>
+                                    @endif
                                 </td>
                             @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $canManageAny ? 11 : 10 }}" class="px-6 py-4 text-center text-sm text-slate-500">
+                            <td colspan="{{ ($canManageAny || $isTeacher) ? 11 : 10 }}" class="px-6 py-4 text-center text-sm text-slate-500">
                                 Записей нет
                             </td>
                         </tr>

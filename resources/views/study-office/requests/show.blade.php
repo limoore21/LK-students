@@ -51,7 +51,7 @@
                         <ul class="space-y-3">
                             <li><strong>ФИО:</strong> {{ $request->user->profile->full_name ?? $request->user->name }}</li>
                             <li><strong>Курс:</strong> {{ $request->user->profile->course ?? '—' }}</li>
-                            <li><strong>Группа:</strong> {{ $request->user->profile->group ?? '—' }}</li>
+                            <li><strong>Группа:</strong> {{ $request->user->profile?->group?->name ?? $request->user->profile?->group_name ?? '—' }}</li>
                         </ul>
 
                         {{-- История изменений статусов --}}
@@ -60,7 +60,16 @@
                             @foreach($request->statusLogs as $log)
                                 <li class="flex justify-between text-slate-600">
                                     <span>
-                                        <strong>{{ $log->status }}</strong> — {{ $log->changer->name ?? 'Система' }}
+                                        <strong>
+                                            {{ match($log->status) {
+                                                'pending' => 'В ожидании',
+                                                'in_progress' => 'В работе',
+                                                'ready' => 'Готова',
+                                                'rejected', 'rejected_by_study_office' => 'Отклонена',
+                                                'cancelled', 'cancelled_by_student' => 'Отменена',
+                                                default => $log->status,
+                                            } }}
+                                        </strong> — {{ $log->changer->name ?? 'Система' }}
                                     </span>
                                     <span class="text-slate-400">{{ $log->created_at?->format('d.m.Y H:i') }}</span>
                                 </li>
