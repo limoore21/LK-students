@@ -21,7 +21,9 @@ class BellScheduleController extends Controller
     public function index()
     {
         $templates = BellScheduleTemplate::with('slots')->get();
-        return view('bells.templates.index', compact('templates'));
+        $defaultTemplate = $templates->firstWhere('is_default', true) ?? $templates->first();
+
+        return view('bells.templates.index', compact('templates', 'defaultTemplate'));
     }
 
     #[OA\Get(
@@ -44,6 +46,7 @@ class BellScheduleController extends Controller
     public function store(BellScheduleTemplateRequest $request)
     {
         BellScheduleTemplate::create($request->validated());
+
         return redirect()->route('bells.templates.index')->with('success', 'Шаблон создан.');
     }
 
@@ -55,12 +58,14 @@ class BellScheduleController extends Controller
             name: 'template',
             in: 'path',
             required: true,
-            schema: new OA\Schema(type: 'integer'))],
+            schema: new OA\Schema(type: 'integer')
+        )],
         responses: [new OA\Response(response: 200, description: 'OK')]
     )]
     public function edit(BellScheduleTemplate $template)
     {
         $template->load('slots');
+
         return view('bells.templates.edit', compact('template'));
     }
 
@@ -72,12 +77,14 @@ class BellScheduleController extends Controller
             name: 'template',
             in: 'path',
             required: true,
-            schema: new OA\Schema(type: 'integer'))],
+            schema: new OA\Schema(type: 'integer')
+        )],
         responses: [new OA\Response(response: 302, description: 'Обновлено')]
     )]
     public function update(BellScheduleTemplateRequest $request, BellScheduleTemplate $template)
     {
         $template->update($request->validated());
+
         return redirect()->route('bells.templates.index')->with('success', 'Шаблон обновлен.');
     }
 
@@ -89,12 +96,14 @@ class BellScheduleController extends Controller
             name: 'template',
             in: 'path',
             required: true,
-            schema: new OA\Schema(type: 'integer'))],
+            schema: new OA\Schema(type: 'integer')
+        )],
         responses: [new OA\Response(response: 302, description: 'Удалено')]
     )]
     public function destroy(BellScheduleTemplate $template)
     {
         $template->delete();
+
         return redirect()->route('bells.templates.index')->with('success', 'Шаблон удален.');
     }
 
@@ -106,7 +115,8 @@ class BellScheduleController extends Controller
             name: 'template',
             in: 'path',
             required: true,
-            schema: new OA\Schema(type: 'integer'))],
+            schema: new OA\Schema(type: 'integer')
+        )],
         responses: [new OA\Response(response: 302, description: 'Добавлено')]
     )]
     public function addSlot(BellScheduleSlotRequest $request, BellScheduleTemplate $template)
@@ -130,12 +140,14 @@ class BellScheduleController extends Controller
             name: 'slot',
             in: 'path',
             required: true,
-            schema: new OA\Schema(type: 'integer'))],
+            schema: new OA\Schema(type: 'integer')
+        )],
         responses: [new OA\Response(response: 302, description: 'Удалено')]
     )]
     public function destroySlot(BellScheduleSlot $slot)
     {
         $slot->delete();
+
         return back()->with('success', 'Звонок удален.');
     }
 
@@ -148,6 +160,7 @@ class BellScheduleController extends Controller
     public function print()
     {
         $templates = BellScheduleTemplate::with('slots')->get();
+
         return view('bells.print', compact('templates'));
     }
 }
