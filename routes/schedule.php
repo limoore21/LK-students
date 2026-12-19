@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\ScheduleLessonController;
+use App\Http\Controllers\ScheduleLesson\ScheduleLessonController;
 use App\Http\Controllers\StudyScheduleController;
 use Illuminate\Support\Facades\Route;
 

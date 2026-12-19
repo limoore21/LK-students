@@ -4,12 +4,15 @@ namespace App\Http\Controllers\JournalGradesAndAttendance\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Journal\JournalRecord;
+use App\Models\Schedule\ScheduleLesson;
 use App\Models\Structure\Group;
 use App\Models\StudentProfile;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Services\Journal\AccessService;
 use App\Support\XlsxWriter;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -20,23 +23,34 @@ class ExportController extends Controller
     ) {
     }
 
-    public function monthly(Request $request): Response
+    public function monthly(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
 
+        $groupIdRaw = $request->input('group_id');
+
+        // Если группа не выбрана или невалидна — понятная ошибка «Групп нет»
+        if ($groupIdRaw === null || $groupIdRaw === '' || ! is_numeric($groupIdRaw)) {
+            return redirect()->back()->with('error', 'Групп нет');
+        }
+
+        $groupId = (int) $groupIdRaw;
+
+        $groupExists = Group::query()->whereKey($groupId)->exists();
+        if (! $groupExists) {
+            return redirect()->back()->with('error', 'Групп нет');
+        }
+
+        // Доступ: admin/study_office — любая, teacher — только свои (по расписанию), curator — через AccessService
+        $allowed = $this->canExportGroup($user, $groupId);
+        if (! $allowed) {
+            return redirect()->back()->with('error', 'Групп нет');
+        }
+
         $request->validate([
-            'group_id' => ['required', 'integer', 'exists:study_groups,id'],
             'month' => ['nullable', 'integer', 'between:1,12'],
             'year' => ['nullable', 'integer', 'between:2000,2100'],
         ]);
-
-        $groupId = (int) $request->input('group_id');
-
-        abort_unless(
-            in_array($groupId, $this->accessService->accessibleGroupIds($user), true),
-            403,
-            'У вас нет доступа к выбранной группе.'
-        );
 
         $month = $request->filled('month') ? (int) $request->input('month') : now()->month;
         $year = $request->filled('year') ? (int) $request->input('year') : now()->year;
@@ -90,7 +104,6 @@ class ExportController extends Controller
             ];
         }
 
-        // Имя файла только из латинских букв и цифр — так его не испортит ни один браузер
         $filename = 'attendance-g'.$groupId.'-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.xlsx';
 
         $content = XlsxWriter::make([$this->monthlySheet($groupName, $monthName, $report)]);
@@ -99,6 +112,28 @@ class ExportController extends Controller
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
+    }
+
+    private function canExportGroup(User $user, int $groupId): bool
+    {
+        if (in_array($user->role, ['admin', 'study_office'], true)) {
+            return true;
+        }
+
+        if ($user->role === 'teacher') {
+            $teacherId = Teacher::query()->where('user_id', $user->id)->value('id');
+
+            if ($teacherId === null) {
+                return false;
+            }
+
+            return ScheduleLesson::query()
+                ->where('teacher_id', $teacherId)
+                ->where('group_id', $groupId)
+                ->exists();
+        }
+
+        return in_array($groupId, $this->accessService->accessibleGroupIds($user), true);
     }
 
     /**
@@ -114,7 +149,7 @@ class ExportController extends Controller
             ['Учет посещаемости'],
             [$monthName],
             ['Группа: '.$groupName],
-            [], // пустая строка перед таблицей
+            [],
             [
                 '№ П/П',
                 'Ф.И.О. курсанта',
@@ -150,10 +185,8 @@ class ExportController extends Controller
 
         $rows[] = [];
         $rows[] = ['Классный руководитель группы ________________'];
-        $rows[] = ['Заведующий отделением эксплуатации и технологий ________________'];
+        $rows[] = ['Заведующий отделением ________________'];
 
-        // 0-based индексы строк, которые нужно выделить жирным:
-        // заголовок таблицы (строка 6) и строка «Итого»
         $totalRowIndex = count($rows) - 4;
 
         return [
