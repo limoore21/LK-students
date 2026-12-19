@@ -5,6 +5,7 @@ namespace App\Http\Controllers\JournalGradesAndAttendance\Web;
 use App\Http\Controllers\Controller;
 use App\Models\JournalGradesAndAttendance\Grade;
 use App\Models\StudentProfile;
+use App\Models\Structure\Group;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\Journal\AccessService;
@@ -22,36 +23,43 @@ class GradeController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+
+        // Доступные группы: admin — все, curator — только свои
+        $accessibleIds = $this->accessService->accessibleGroupIds($user);
+        $groups = Group::whereIn('id', $accessibleIds)->orderBy('name')->get();
+
+        // Выбранная группа: из запроса или первая доступная
+        $selectedGroupId = $request->integer('group_id') ?: $groups->first()?->id;
+
+        if ($selectedGroupId && !in_array($selectedGroupId, $accessibleIds, true)) {
+            abort(403, 'Нет доступа к этой группе.');
+        }
+
         $subjects = Subject::query()->orderBy('name')->get();
 
-        if ($user->role === 'admin') {
-            $students = User::query()->where('role', 'user')->orderBy('name')->get();
-            $grades = Grade::query()->where('grade_type', 'semester')->get();
-        } else {
-            $groupIds = $this->accessService->accessibleGroupIds($user);
+        $students = $selectedGroupId
+            ? User::query()
+                ->where('role', 'user')
+                ->whereIn('id', StudentProfile::query()->where('group_id', $selectedGroupId)->select('user_id'))
+                ->orderBy('name')
+                ->get()
+            : collect();
 
-            $students = $groupIds === []
-                ? collect()
-                : User::query()
-                    ->where('role', 'user')
-                    ->whereIn('id', StudentProfile::query()->whereIn('group_id', $groupIds)->select('user_id'))
-                    ->orderBy('name')
-                    ->get();
-
-            $grades = $students->isEmpty()
-                ? collect()
-                : Grade::query()
-                    ->where('grade_type', 'semester')
-                    ->whereIn('student_id', $students->pluck('id'))
-                    ->get();
-        }
+        $grades = $students->isEmpty()
+            ? collect()
+            : Grade::query()
+                ->where('grade_type', 'semester')
+                ->whereIn('student_id', $students->pluck('id'))
+                ->get();
 
         $gradesMatrix = [];
         foreach ($grades as $grade) {
             $gradesMatrix[$grade->student_id][$grade->subject_id] = $grade;
         }
 
-        return view('journal-grades-and-attendance.index', compact('students', 'subjects', 'gradesMatrix'));
+        return view('journal-grades-and-attendance.index', compact(
+            'groups', 'selectedGroupId', 'students', 'subjects', 'gradesMatrix'
+        ));
     }
 
     public function inlineUpdate(Request $request): JsonResponse
