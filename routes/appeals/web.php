@@ -19,6 +19,12 @@ Route::middleware('auth')->group(function () {
         ->name('appeals.suggestions.create-comment');
 
     // Просмотр карточки обращения (предложение)
+    Route::get('appeals/suggestions/{id}/change', [SuggestionController::class, 'show_change_form'])
+        ->name('appeals.suggestions.change');
+
+    Route::post('appeals/suggestions/{id}/change', [SuggestionController::class,'change'])
+        ->name('appeals.suggestion.change');
+
     Route::get('appeals/suggestions/{id}/show', [SuggestionController::class, 'show'])
         ->name('appeals.suggestions.show');
     

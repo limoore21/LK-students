@@ -2,16 +2,48 @@
     <x-slot name="header">
         <div class="flex justify-between items-center">
             <h2 class="font-semibold text-xl text-slate-900 leading-tight">Просмотр обращения</h2>
-            <div class="flex items-center gap-2">
+           <div class="flex items-center gap-2">
+    @if (!$isPoll && (int) $appeal->user_id === (int) Auth::id())
+        {{-- Удалить --}}
+        @if ($appeal->status === 'open')
+            <a href="{{ route('appelas.suggestions.delete', $appeal->id) }}"
+               class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition"
+               onclick="return confirm('Вы уверены?')">
+                Удалить
+            </a>
+        @else
+            <span class="px-4 py-2 bg-slate-300 text-slate-500 text-sm font-semibold rounded-lg cursor-not-allowed select-none"
+                  title="Удаление недоступно. Чтобы вы могли удалить своё обращениe, оно должно быть в статусе 'открыто'"
+                  aria-disabled="true">
+                Удалить
+            </span>
+        @endif
+
+        {{-- Изменить --}}
+        @if ($appeal->status === 'open' && now()->lt($appeal->created_at->copy()->addMinutes(30)))
+            <a href="{{ route('appeals.suggestions.change', $appeal->id) }}"
+               class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-black transition">
+                Изменить
+            </a>
+        @else
+            <span class="px-4 py-2 bg-slate-300 text-slate-500 text-sm font-semibold rounded-lg cursor-not-allowed select-none"
+                  title="Редактирование недоступно. Чтобы вы могли редактировать своё обращение, оно должно быть в статусе 'открыто' и пройти не более 30 минут после создания"
+                  aria-disabled="true"> 
+                Изменить
+            </span>
+        @endif
+    @endif
+
+
                 @if ($canModerate)
                     @if ($isPoll)
                         <a href="{{ route('appelas.surveys.delete', $appeal->id)  }}"
-                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition">
+                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition" onclick="confirm('Вы уверены?')">
                             Удалить
                         </a>
                     @else
                         <a href="{{ route('appelas.suggestions.delete', $appeal->id)  }}"
-                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition">
+                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition" onclick="confirm('Вы уверены?')">
                             Удалить
                         </a>
                     @endif
