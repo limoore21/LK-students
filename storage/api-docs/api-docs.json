@@ -2285,7 +2285,7 @@
                     "API журнала"
                 ],
                 "summary": "Выгрузка журнала в Excel",
-                "description": "Полный адрес: GET /api/v1/journal/export. Файл .xlsx с листами «Журнал», «Сводка» и «Подписи» за выбранную неделю.",
+                "description": "Полный адрес: GET /api/v1/journal/export. Файл .xlsx за неделю (period=week, листы «Журнал», «Сводка», «Подписи») или за месяц (period=month, по листу на неделю, «Сводка» и «Подписи» за месяц).",
                 "operationId": "journalApiExport",
                 "parameters": [
                     {
@@ -2298,6 +2298,19 @@
                         }
                     },
                     {
+                        "name": "period",
+                        "in": "query",
+                        "description": "week (по умолчанию) или month",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "week",
+                                "month"
+                            ]
+                        }
+                    },
+                    {
                         "name": "week",
                         "in": "query",
                         "description": "Дата недели (ГГГГ-ММ-ДД)",
@@ -2305,6 +2318,16 @@
                         "schema": {
                             "type": "string",
                             "format": "date"
+                        }
+                    },
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "description": "Месяц (ГГГГ-ММ)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "2026-12"
                         }
                     }
                 ],
@@ -2601,21 +2624,35 @@
                 "tags": [
                     "Журнал"
                 ],
-                "summary": "Экспорт журнала посещаемости в Excel/CSV",
-                "description": "Скачать журнал выбранной группы за неделю в формате Excel (.xlsx)",
+                "summary": "Экспорт журнала посещаемости в Excel",
+                "description": "Файл .xlsx за неделю (period=week, параметр week) или за месяц (period=month, параметр month). Периоды длиннее месяца не поддерживаются.",
                 "operationId": "01007c2645e3dcecab983cf3b2a1defd",
                 "parameters": [
                     {
                         "name": "group_id",
                         "in": "query",
-                        "required": false,
+                        "required": true,
                         "schema": {
                             "type": "integer"
                         }
                     },
                     {
-                        "name": "date_from",
+                        "name": "period",
                         "in": "query",
+                        "description": "week (по умолчанию) или month",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "week",
+                                "month"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "week",
+                        "in": "query",
+                        "description": "Любая дата недели (ГГГГ-ММ-ДД)",
                         "required": false,
                         "schema": {
                             "type": "string",
@@ -2623,18 +2660,28 @@
                         }
                     },
                     {
-                        "name": "date_to",
+                        "name": "month",
                         "in": "query",
+                        "description": "Месяц (ГГГГ-ММ)",
                         "required": false,
                         "schema": {
                             "type": "string",
-                            "format": "date"
+                            "example": "2026-12"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
                         "description": "Файл отчёта"
+                    },
+                    "403": {
+                        "description": "Доступ запрещён"
+                    },
+                    "404": {
+                        "description": "Группа не найдена"
+                    },
+                    "422": {
+                        "description": "Неверный период или месяц"
                     }
                 }
             }
@@ -4165,7 +4212,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Удаление предложения",
-                "description": "Доступно ролям curator и admin.",
+                "description": "Доступно ролям admin, curator и study_office; автор может удалить собственное предложение только со статусом open.",
                 "operationId": "acbce4ed465b405c088025deed622234",
                 "parameters": [
                     {
@@ -4201,6 +4248,68 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Опросы и предложения"
+                ],
+                "summary": "Изменение предложения",
+                "description": "Доступно автору предложения в течение 30 минут после создания, пока статус предложения — open.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Идентификатор предложения",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AppealSuggestionCreateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Предложение изменено",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Предложение изменено"
+                                        },
+                                        "suggestion": {
+                                            "$ref": "#/components/schemas/AppealSuggestion"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
                     }
                 }
             }

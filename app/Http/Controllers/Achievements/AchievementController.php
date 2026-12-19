@@ -64,10 +64,8 @@ class AchievementController extends Controller
 
         $achievements = StudentAchievement::with(['category', 'level'])
             ->where('user_id', $user->id)
-            ->when(
-                $status,
-                fn ($query) => $query->where('status', $status->value)
-            )
+            ->whereDoesntHave('resubmissions')
+            ->when( $status, fn ($query) => $query->where('status', $status->value))
             ->latest()
             ->paginate(10);
 
@@ -117,12 +115,17 @@ class AchievementController extends Controller
             ->orderBy('rank')
             ->get();
 
-        $parentAchievement = $request->filled('resubmit')
-            ? StudentAchievement::where('id', $request->integer('resubmit'))
+        $parentAchievement = null;
+
+        if ($request->filled('resubmit')) {
+            $parentAchievement = StudentAchievement::query()
+                ->whereKey($request->integer('resubmit'))
                 ->where('user_id', $request->user()->id)
-                ->where('status', AchievementStatus::Rejected)
-                ->first()
-            : null;
+                ->where('status', AchievementStatus::Rejected->value)
+                ->whereNull('parent_id')
+                ->doesntHave('resubmissions')
+                ->firstOrFail();
+        }
 
         $formAchievement = $parentAchievement;
         $isEditing = false;
@@ -311,7 +314,14 @@ class AchievementController extends Controller
     public function destroy(Request $request, StudentAchievement $achievement): RedirectResponse
     {
 
-        abort_if($achievement->user_id !== $request->user()->id || $achievement->status !== AchievementStatus::Draft, 403);
+                abort_if(
+                (int) $achievement->user_id !== (int) $request->user()->id
+                || ! in_array($achievement->status, [
+                    AchievementStatus::Draft,
+                    AchievementStatus::Pending,
+                ], true),
+                403
+            );
 
         $this->achievementService->deleteDraft($achievement);
 

@@ -6,9 +6,12 @@
 <div class="container mx-auto px-4 py-8">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold">Список задолженностей</h1>
-        <a href="{{ route('debts.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-            Добавить задолженность
-        </a>
+
+        @if(in_array(auth()->user()->role, ['admin', 'teacher', 'curator'], true))
+            <a href="{{ route('debts.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                Добавить задолженность
+            </a>
+        @endif
     </div>
 
     @if(session('success'))
@@ -25,7 +28,9 @@
                     <th class="px-4 py-2 text-left">Предмет</th>
                     <th class="px-4 py-2 text-left">Описание</th>
                     <th class="px-4 py-2 text-left">Статус</th>
-                    <th class="px-4 py-2 text-left">Действия</th>
+                    @if(auth()->user()->role !== 'user')
+                        <th class="px-4 py-2 text-left">Действия</th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -45,19 +50,15 @@
                                 <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm">Открыта</span>
                             @endif
                         </td>
-                        <td class="px-4 py-2 flex space-x-2">
-                            <a href="{{ route('debts.edit', $debt->id) }}" class="text-blue-600 hover:underline">Редактировать</a>
-
-                            <form action="{{ route('debts.destroy', $debt->id) }}" method="POST" onsubmit="return confirm('Вы уверены, что хотите удалить эту задолженность?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:underline">Удалить</button>
-                            </form>
-                        </td>
+                        @if(auth()->user()->role !== 'user')
+                            <td class="px-4 py-2">
+                                <a href="{{ route('debts.edit', $debt->id) }}" class="text-blue-600 hover:underline">Редактировать</a>
+                            </td>
+                        @endif
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="px-4 py-4 text-center text-gray-500">Задолженностей пока нет.</td>
+                        <td colspan="{{ auth()->user()->role !== 'user' ? 5 : 4 }}" class="px-4 py-4 text-center text-gray-500">Задолженностей пока нет.</td>
                     </tr>
                 @endforelse
             </tbody>
