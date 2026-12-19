@@ -8,6 +8,21 @@ use Illuminate\Http\Request;
 
 class DebtController extends Controller
 {
+    private function canCreate(): bool
+    {
+        return in_array(auth()->user()->role, ['admin', 'teacher', 'curator'], true);
+    }
+
+    private function canEdit(): bool
+    {
+        return in_array(auth()->user()->role, ['admin', 'teacher', 'curator', 'study_office'], true);
+    }
+
+    private function canDelete(): bool
+    {
+        return auth()->user()->role === 'admin';
+    }
+
     public function index()
     {
         if (auth()->user()->role === 'user') {
@@ -33,7 +48,7 @@ class DebtController extends Controller
 
     public function store(Request $request)
     {
-        if (auth()->user()->role === 'user') {
+        if (!$this->canCreate()) {
             return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
         }
 
@@ -52,7 +67,7 @@ class DebtController extends Controller
 
     public function update(Request $request, Debt $debt)
     {
-        if (auth()->user()->role === 'user') {
+        if (!$this->canEdit()) {
             return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
         }
 
@@ -68,7 +83,7 @@ class DebtController extends Controller
 
     public function destroy(Debt $debt)
     {
-        if (auth()->user()->role === 'user') {
+        if (!$this->canDelete()) {
             return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
         }
 
