@@ -131,22 +131,30 @@ class CadetCabinetTest extends TestCase
 
     /** 6. Админ может удалить долг */
     public function test_admin_can_delete_debt(): void
-    {
-        $admin = $this->createAdmin();
-        $cadet = $this->createCadet();
-        $subject = $this->createSubject();
+{
+    $admin = User::factory()->create(['role' => 'admin']);
+    $cadet = User::factory()->create(['role' => 'user']);
+    $subject = Subject::create(['name' => 'Математика']);
 
-        $debt = Debt::create([
-            'student_id' => $cadet->id,
-            'subject_id' => $subject->id,
-            'description' => 'Удаляемый долг',
-            'status' => 'open',
-            'created_by' => $admin->id,
-        ]);
+    $debt = Debt::create([
+        'student_id' => $cadet->id,
+        'subject_id' => $subject->id,
+        'description' => 'Удаляемый долг',
+        'status' => 'open',
+        'created_by' => $admin->id,
+    ]);
 
-        $response = $this->actingAs($admin)->delete('/debts/' . $debt->id);
+    // Удаление через destroy отключено
+    $this->actingAs($admin)->delete('/debts/' . $debt->id)->assertStatus(403);
 
-        $response->assertRedirect('/debts');
-        $this->assertDatabaseMissing('debts', ['id' => $debt->id]);
-    }
+    // Закрытие = удаление
+    $this->actingAs($admin)->put('/debts/' . $debt->id, [
+        'student_id' => $cadet->id,
+        'subject_id' => $subject->id,
+        'description' => 'Удаляемый долг',
+        'status' => 'closed',
+    ])->assertRedirect('/debts');
+
+    $this->assertDatabaseMissing('debts', ['id' => $debt->id]);
+}
 }
