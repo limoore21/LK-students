@@ -62,8 +62,7 @@
                         @foreach($report->attachments as $attachment)
                             <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded">
                                 <span class="text-sm text-slate-900">{{ $attachment->file_name }}</span>
-                                <a href="{{ Storage::url($attachment->file_path) }}" target="_blank"
-                                   class="text-blue-900 hover:underline text-sm font-medium">Скачать</a>
+                                <a href="{{ asset('storage/' . $attachment->file_path) }}" target="_blank">Скачать</a>
                             </div>
                         @endforeach
                     </div>

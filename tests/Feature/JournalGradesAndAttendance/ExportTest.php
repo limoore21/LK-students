@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\JournalGradesAndAttendance;
 
+use App\Models\Schedule\ScheduleLesson;
 use App\Models\Structure\Group;
 use App\Models\StudentProfile;
+use App\Models\Subject;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Support\XlsxReader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,6 +53,27 @@ class ExportTest extends TestCase
         return $student;
     }
 
+    private function makeTeacherForGroup(Group $group): User
+    {
+        $teacherUser = User::factory()->create(['role' => 'teacher']);
+        $teacher = Teacher::create([
+            'user_id' => $teacherUser->id,
+            'full_name' => 'Преподаватель Тест',
+        ]);
+
+        $subject = Subject::factory()->create();
+
+        ScheduleLesson::create([
+            'group_id' => $group->id,
+            'subject_id' => $subject->id,
+            'teacher_id' => $teacher->id,
+            'date' => '2026-12-15',
+            'pair_number' => 1,
+        ]);
+
+        return $teacherUser;
+    }
+
     public function test_admin_can_export_monthly_attendance(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -63,8 +87,6 @@ class ExportTest extends TestCase
         $response->assertDownload();
         $this->assertStringStartsWith('PK', $response->getContent());
 
-        // .xlsx — ZIP-архив: разбираем его штатным XlsxReader (нужно только расширение zip).
-        // Пустые строки XlsxReader не возвращает, поэтому индексы идут подряд.
         $tmp = tempnam(sys_get_temp_dir(), 'xlsx_test_');
         file_put_contents($tmp, $response->getContent());
 
@@ -77,7 +99,7 @@ class ExportTest extends TestCase
         $this->assertSame('Учет посещаемости', $rows[1][0]);
         $this->assertSame('Группа: '.$group->name, $rows[3][0]);
         $this->assertSame('Иванов Иван', $rows[5][1]);
-        $this->assertSame('0', $rows[5][2]); // отметок в месяце нет
+        $this->assertSame('0', $rows[5][2]);
         $this->assertSame('Итого', $rows[6][0]);
         $this->assertSame('0', $rows[6][2]);
     }
@@ -95,14 +117,54 @@ class ExportTest extends TestCase
         $response->assertDownload();
     }
 
-    public function test_curator_gets_403_for_foreign_group_monthly_export(): void
+    public function test_curator_gets_error_redirect_for_foreign_group_monthly_export(): void
     {
         $curator = User::factory()->create(['role' => 'curator']);
         $foreignGroup = $this->makeGroup();
 
         $this->actingAs($curator)
             ->get("/journal-grades/journal/monthly/export?group_id={$foreignGroup->id}&month=12&year=2026")
-            ->assertForbidden();
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Групп нет');
+    }
+
+    public function test_study_office_can_export_any_group(): void
+    {
+        $studyOffice = User::factory()->create(['role' => 'study_office']);
+        $group = $this->makeGroup();
+        $this->makeStudent($group);
+
+        $response = $this->actingAs($studyOffice)
+            ->get("/journal-grades/journal/monthly/export?group_id={$group->id}&month=12&year=2026");
+
+        $response->assertOk();
+        $response->assertDownload();
+    }
+
+    public function test_teacher_can_export_own_group(): void
+    {
+        $group = $this->makeGroup();
+        $this->makeStudent($group);
+        $teacherUser = $this->makeTeacherForGroup($group);
+
+        $response = $this->actingAs($teacherUser)
+            ->get("/journal-grades/journal/monthly/export?group_id={$group->id}&month=12&year=2026");
+
+        $response->assertOk();
+        $response->assertDownload();
+    }
+
+    public function test_teacher_gets_error_redirect_for_foreign_group(): void
+    {
+        $group = $this->makeGroup();
+        $teacherUser = $this->makeTeacherForGroup($group);
+
+        $foreignGroup = $this->makeGroup();
+
+        $this->actingAs($teacherUser)
+            ->get("/journal-grades/journal/monthly/export?group_id={$foreignGroup->id}&month=12&year=2026")
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Групп нет');
     }
 
     public function test_student_gets_403_on_monthly_export(): void
@@ -123,23 +185,23 @@ class ExportTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_monthly_export_requires_group_id(): void
+    public function test_monthly_export_without_group_id_redirects_with_error(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($admin)
-            ->getJson('/journal-grades/journal/monthly/export')
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['group_id']);
+            ->get('/journal-grades/journal/monthly/export')
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Групп нет');
     }
 
-    public function test_monthly_export_validates_group_id(): void
+    public function test_monthly_export_with_invalid_group_id_redirects_with_error(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($admin)
-            ->getJson('/journal-grades/journal/monthly/export?group_id=999999')
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['group_id']);
+            ->get('/journal-grades/journal/monthly/export?group_id=999999')
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Групп нет');
     }
 }
