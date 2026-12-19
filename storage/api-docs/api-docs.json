@@ -999,14 +999,6 @@
                 "operationId": "e072463d106348657ab2a2a0b2595e1a",
                 "parameters": [
                     {
-                        "name": "is_consultation",
-                        "in": "query",
-                        "schema": {
-                            "type": "boolean",
-                            "default": false
-                        }
-                    },
-                    {
                         "name": "type",
                         "in": "query",
                         "schema": {
@@ -1015,6 +1007,13 @@
                                 "exam",
                                 "diff_cert"
                             ]
+                        }
+                    },
+                    {
+                        "name": "is_consultation",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
                         }
                     },
                     {
@@ -1061,7 +1060,9 @@
                         "name": "semester",
                         "in": "query",
                         "schema": {
-                            "type": "integer"
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10
                         }
                     },
                     {
@@ -1080,7 +1081,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             },
@@ -1103,7 +1104,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             }
@@ -1122,7 +1123,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             }
@@ -1154,7 +1155,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             },
@@ -1184,7 +1185,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             },
@@ -1211,7 +1212,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             },
@@ -1241,7 +1242,7 @@
                 },
                 "security": [
                     {
-                        "sanctum": []
+                        "session": []
                     }
                 ]
             }
@@ -5681,10 +5682,10 @@
             }
         },
         "securitySchemes": {
-            "sanctum": {
-                "type": "http",
-                "scheme": "bearer",
-                "bearerFormat": "Token"
+            "session": {
+                "type": "apiKey",
+                "name": "laravel_session",
+                "in": "cookie"
             }
         }
     },

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Journal;
 
+use App\Services\Journal\AccessService;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,15 +17,33 @@ class StoreRemarkRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'group_id' => ['required', 'integer', 'exists:study_groups,id'],
-            // Курсант должен быть из выбранной группы
+            // Старшина группу не выбирает: замечание всегда относится к его группе.
+            // Куратору, командиру и админу группа нужна в запросе.
+            'group_id' => [
+                Rule::requiredIf(fn () => ! $this->actorIsSergeant()),
+                'nullable',
+                'integer',
+                'exists:study_groups,id',
+            ],
+            // Курсант должен быть из группы замечания
             'user_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('student_profiles', 'user_id')->where('group_id', $this->groupIdForCheck()),
+                Rule::exists('student_profiles', 'user_id')->where('group_id', $this->remarkGroupId()),
             ],
             'date' => ['required', 'date'],
             'text' => ['required', 'string', 'min:3', 'max:1000'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($this->actorIsSergeant() && $this->remarkGroupId() === null) {
+                    $validator->errors()->add('group_id', 'За вами не закреплена группа. Обратитесь к администратору.');
+                }
+            },
         ];
     }
 
@@ -40,11 +60,24 @@ class StoreRemarkRequest extends FormRequest
         ];
     }
 
-    /** ID группы из запроса; null, если пришло не число */
-    private function groupIdForCheck(): mixed
+    /** Старшина не выбирает группу: замечание относится к группе из его личного дела */
+    public function actorIsSergeant(): bool
     {
+        return $this->user()?->role === 'sergeant';
+    }
+
+    /**
+     * Группа замечания: у старшины — своя, у остальных — из запроса.
+     * null, если группы нет.
+     */
+    public function remarkGroupId(): ?int
+    {
+        if ($this->actorIsSergeant()) {
+            return app(AccessService::class)->ownGroupId($this->user());
+        }
+
         $groupId = $this->input('group_id');
 
-        return is_scalar($groupId) ? $groupId : null;
+        return is_numeric($groupId) ? (int) $groupId : null;
     }
 }
