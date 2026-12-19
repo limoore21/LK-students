@@ -85,7 +85,7 @@
                 </a>
 
                 {{-- 2.5. Старшинский журнал / Справки и рапорты --}}
-                @if(in_array(Auth::user()->role, ['sergeant', 'curator', 'commander', 'admin'], true))
+             @if(in_array(Auth::user()->role, ['sergeant', 'curator', 'commander', 'admin', 'study_office'], true))
                     <a href="{{ route('journal.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Старшинский журнал</h4>
                         <p class="text-sm text-slate-600">Посещаемость, справки и рапорты</p>
