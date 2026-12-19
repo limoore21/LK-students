@@ -87,10 +87,12 @@
                             </div>
                         @endif
 
-                        <button type="submit"
-                                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
-                            Показать
-                        </button>
+                        @if (count($groups) > 1 || $view === 'day')
+                            <button type="submit"
+                                    class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+                                Показать
+                            </button>
+                        @endif
                     </form>
                 </div>
             </div>
