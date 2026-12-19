@@ -3,15 +3,26 @@
         <div class="flex justify-between items-center">
             <h2 class="font-semibold text-xl text-slate-900 leading-tight">Просмотр обращения</h2>
             <div class="flex items-center gap-2">
+                @if (!$isPoll && $appeal->user_id == Auth::user()->id && $appeal->status === "open")
+                    <a href="{{ route('appelas.suggestions.delete', $appeal->id)  }}"
+                        class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition" onclick="confirm('Вы уверены?')">
+                        Удалить
+                    </a>
+                    <a href="{{ route('appeals.suggestions.change', $appeal->id) }}"
+                        class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-black transition"
+                        >
+                        Изменить
+                    </a>
+                @endif
                 @if ($canModerate)
                     @if ($isPoll)
                         <a href="{{ route('appelas.surveys.delete', $appeal->id)  }}"
-                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition">
+                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition" onclick="confirm('Вы уверены?')">
                             Удалить
                         </a>
                     @else
                         <a href="{{ route('appelas.suggestions.delete', $appeal->id)  }}"
-                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition">
+                            class="px-4 py-2 bg-rose-700 text-white text-sm font-semibold rounded-lg hover:bg-rose-800 transition" onclick="confirm('Вы уверены?')">
                             Удалить
                         </a>
                     @endif

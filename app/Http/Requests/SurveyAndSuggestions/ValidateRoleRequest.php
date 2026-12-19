@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\SurveyAndSuggestions;
 
+use App\Models\SurveyAndSuggestions\AppealSuggestion;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -14,9 +15,23 @@ class ValidateRoleRequest extends FormRequest
     {
         $user = $this->user();
 
-        if (!$user) { return false; } 
+        if (in_array($user->role, ['admin', 'curator', 'study_office'], true)) {
+            return true;
+        } else if ($user->role === 'user') {
+            $recordId = $this->route('id');
 
-        return in_array($user->role, ['admin', 'curator', 'study_office'], true);
+            if (!$recordId) {
+                return false;
+            }
+
+            $record = AppealSuggestion::find($recordId);
+
+            if ($record !== null && $record->user_id === $user->id && $record->status === 'open') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
