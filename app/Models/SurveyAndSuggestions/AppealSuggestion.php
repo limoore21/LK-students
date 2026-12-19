@@ -62,7 +62,8 @@ class AppealSuggestion extends Model
         };
     }
 
-    public function scopeVisiableFor($query, ?int $userId = null, string $userRole = 'user') {
+    public function scopeVisiableFor($query, ?int $userId = null, string $userRole = 'user')
+    {
         if ($userRole === 'admin') {
             return $query;
         }
@@ -70,19 +71,31 @@ class AppealSuggestion extends Model
         if (in_array($userRole, ['curator', 'study_office'], true)) {
             $curatorGroupId = Group::where('curator_id', $userId)->value('id');
 
-            $stats = $query->where(
-                function ($query_first) use ($curatorGroupId) {
-                    $query_first->where('is_anonymously', false)
-                       ->orWhere(function ($query_second) use ($curatorGroupId) {
-                          $query_second->where('is_anonymously', true)->where('group_id', $curatorGroupId);
-                       }
-                    );
-                }
-            );
+            return $query->where(function ($visibilityQuery) use ($curatorGroupId, $userId) {
+                $visibilityQuery->where('is_anonymously', false)
+                    ->orWhere(function ($groupQuery) use ($curatorGroupId) {
+                        $groupQuery->where('is_anonymously', true)
+                            ->where('group_id', $curatorGroupId);
+                    });
 
-            return $stats;
+                if ($userId !== null) {
+                    $visibilityQuery->orWhere(function ($ownerQuery) use ($userId) {
+                        $ownerQuery->where('is_anonymously', true)
+                            ->where('user_id', $userId);
+                    });
+                }
+            });
         }
 
-        return $query->where('is_anonymously', false);
+        return $query->where(function ($visibilityQuery) use ($userId) {
+            $visibilityQuery->where('is_anonymously', false);
+
+            if ($userId !== null) {
+                $visibilityQuery->orWhere(function ($ownerQuery) use ($userId) {
+                    $ownerQuery->where('is_anonymously', true)
+                        ->where('user_id', $userId);
+                });
+            }
+        });
     }
 }

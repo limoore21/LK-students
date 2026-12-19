@@ -5,9 +5,11 @@
                 Посещение и успеваемость курсантов за неделю
             </h2>
             <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('journal.remarks.index') }}" class="px-3 py-1.5 bg-amber-50 text-amber-900 border border-amber-200 text-sm rounded-md hover:bg-amber-100">
-                    Замечания
-                </a>
+                @if (! ($readOnly ?? false))
+                    <a href="{{ route('journal.remarks.index') }}" class="px-3 py-1.5 bg-amber-50 text-amber-900 border border-amber-200 text-sm rounded-md hover:bg-amber-100">
+                        Замечания
+                    </a>
+                @endif
                 <a href="{{ route('journal.documents.index') }}" class="px-3 py-1.5 bg-blue-50 text-blue-900 border border-blue-200 text-sm rounded-md hover:bg-blue-100">
                     Справки и рапорты
                 </a>
@@ -225,8 +227,8 @@
                                                         name="status_id"
                                                         data-attendance-select
                                                         onchange="this.form.submit()"
-                                                        @disabled($lockReason !== null)
-                                                        title="{{ $lockReason }}"
+                                                        @disabled($lockReason !== null || ($readOnly ?? false))
+                                                        title="{{ $lockReason ?? (($readOnly ?? false) ? 'Только просмотр' : '') }}"
                                                         class="w-full border-0 bg-transparent bg-none appearance-none text-center text-xs text-slate-900 py-1 px-0 focus:ring-0 cursor-pointer"
                                                     >
                                                         <option value=""></option>

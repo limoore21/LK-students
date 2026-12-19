@@ -52,7 +52,7 @@ class JournalController extends Controller
             fn (int $offset) => $weekStart->copy()->addDays($offset)
         );
 
-                abort_unless($this->accessService->isStaff($request->user()), 403);
+                abort_unless($this->accessService->canOpenJournal($request->user()), 403);
 
         // Показываем только те группы, к которым у пользователя есть доступ
         $groups = Group::query()
@@ -167,6 +167,7 @@ class JournalController extends Controller
             'weeklySummary' => $weeklySummary,
             'logs' => $logs,
             'exportMonths' => $this->exportMonths($weekStart),
+            'readOnly' => $this->accessService->isViewOnly($request->user()),
         ]);
     }
 

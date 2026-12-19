@@ -8,18 +8,33 @@ use Illuminate\Support\Facades\DB;
 class AccessService
 {
     /** Роли, которым доступен модуль журнала */
-    private const STAFF_ROLES = ['sergeant', 'curator', 'commander', 'admin'];
+        private const STAFF_ROLES = ['sergeant', 'curator', 'commander', 'admin'];
+
+    /** Учебное отделение: смотрит журналы всех групп, но ничего не меняет */
+    private const VIEW_ONLY_ROLES = ['study_office'];
 
     public function isStaff(User $user): bool
     {
         return in_array($user->role, self::STAFF_ROLES, true);
     }
 
+    /** Роль только для просмотра: отметки, замечания и подписи не меняет */
+    public function isViewOnly(User $user): bool
+    {
+        return in_array($user->role, self::VIEW_ONLY_ROLES, true);
+    }
+
+    /** Может ли пользователь открыть модуль журнала */
+    public function canOpenJournal(User $user): bool
+    {
+        return $this->isStaff($user) || $this->isViewOnly($user);
+    }
+
     /** ID групп, которые пользователь имеет право открывать */
     public function accessibleGroupIds(User $user): array
     {
         $ids = match ($user->role) {
-            'admin' => DB::table('study_groups')->pluck('id'),
+                        'admin', 'study_office' => DB::table('study_groups')->pluck('id'),
             'sergeant' => DB::table('student_profiles')
                 ->where('user_id', $user->id)
                 ->whereNotNull('group_id')
@@ -53,7 +68,7 @@ class AccessService
     /** Может ли пользователь открыть журнал группы */
     public function canViewGroup(User $user, int $groupId): bool
     {
-        return $this->isStaff($user)
+        return $this->canOpenJournal($user)
             && in_array($groupId, $this->accessibleGroupIds($user), true);
     }
 

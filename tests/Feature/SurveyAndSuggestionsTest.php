@@ -253,11 +253,12 @@ class SurveyAndSuggestionsTest extends TestCase
         $other = $this->group('Чужая группа', User::factory()->create(['role' => 'curator']));
         $office = $this->user('study_office');
         $officeGroup = $this->group('Группа учебного отделения', $office);
-        $public = $this->suggestion();
-        $ownAnonymous = $this->suggestion(['is_anonymously' => true, 'group_id' => $own->id]);
-        $officeAnonymous = $this->suggestion(['is_anonymously' => true, 'group_id' => $officeGroup->id]);
-        $otherAnonymous = $this->suggestion(['is_anonymously' => true, 'group_id' => $other->id]);
-        $ungrouped = $this->suggestion(['is_anonymously' => true]);
+        $author = User::factory()->create(['role' => 'user']);
+        $public = $this->suggestion(['user_id' => $author->id]);
+        $ownAnonymous = $this->suggestion(['user_id' => $author->id, 'is_anonymously' => true, 'group_id' => $own->id]);
+        $officeAnonymous = $this->suggestion(['user_id' => $author->id, 'is_anonymously' => true, 'group_id' => $officeGroup->id]);
+        $otherAnonymous = $this->suggestion(['user_id' => $author->id, 'is_anonymously' => true, 'group_id' => $other->id]);
+        $ungrouped = $this->suggestion(['user_id' => $author->id, 'is_anonymously' => true]);
         $survey = $this->survey(['is_anonymously' => true]);
         $expected = ['admin' => [$public->id, $ownAnonymous->id, $officeAnonymous->id, $otherAnonymous->id, $ungrouped->id],
             'curator' => [$public->id, $ownAnonymous->id],
@@ -267,10 +268,48 @@ class SurveyAndSuggestionsTest extends TestCase
             $this->actingAs($this->user($role));
             $this->assertEqualsCanonicalizing($ids, $this->indexIds());
             if ($role === 'admin') {
-                $this->get(route('appeals.suggestions.show', $ownAnonymous->id))->assertOk()->assertSee('Аноним')->assertDontSee($this->user()->name);
+                $this->get(route('appeals.suggestions.show', $ownAnonymous->id))->assertOk()->assertSee('Аноним')->assertDontSee($author->name);
                 $this->get(route('appeals.surveys.show', $survey->id))->assertOk()->assertSee('Аноним')->assertDontSee($curator->name);
             }
         }
+    }
+
+    /** Проверяет, что автор видит своё анонимное предложение в веб- и API-списках без раскрытия имени. */
+    public function test_creator_can_see_their_own_anonymous_suggestion(): void
+    {
+        $creator = $this->user();
+        $otherAuthor = $this->user('sergeant');
+        $ownAnonymous = $this->suggestion(['user_id' => $creator->id, 'is_anonymously' => true]);
+        $otherAnonymous = $this->suggestion(['user_id' => $otherAuthor->id, 'is_anonymously' => true]);
+        $public = $this->suggestion(['user_id' => $otherAuthor->id]);
+        $expectedIds = [$ownAnonymous->id, $public->id];
+
+        $this->actingAs($creator);
+
+        $this->assertEqualsCanonicalizing($expectedIds, $this->indexIds());
+
+        $response = $this->getJson('/api/v1/appeals')->assertOk();
+        $apiSuggestions = collect($response->json('suggestions.data'));
+        $this->assertEqualsCanonicalizing($expectedIds, $apiSuggestions->pluck('id')->all());
+        $this->assertSame('Аноним', $apiSuggestions->firstWhere('id', $ownAnonymous->id)['author_name']);
+        $this->assertSame(2, $response->json('total_appeals'));
+    }
+
+    /** Проверяет, что анонимное предложение доступно создавшему его куратору вне его группы. */
+    public function test_curator_can_see_their_own_anonymous_suggestion_outside_their_group(): void
+    {
+        $curator = $this->user('curator');
+        $this->group('Группа куратора', $curator);
+        $otherGroup = $this->group('Чужая группа', User::factory()->create(['role' => 'curator']));
+        $ownAnonymous = $this->suggestion([
+            'user_id' => $curator->id,
+            'group_id' => $otherGroup->id,
+            'is_anonymously' => true,
+        ]);
+
+        $this->actingAs($curator);
+
+        $this->assertSame([$ownAnonymous->id], $this->indexIds());
     }
 
     /** Проверяет голосование, сроки, раскрытие результатов, независимость и проценты. */

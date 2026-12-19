@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SurveyAndSuggestions\Web;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SurveyAndSuggestions\ChangeSuggestionRequest;
 use App\Http\Requests\SurveyAndSuggestions\CreateAppealCommentRequest;
 use App\Http\Requests\SurveyAndSuggestions\CreateSuggestionRequest;
 use App\Http\Requests\SurveyAndSuggestions\DeleteSuggestionRequest;
@@ -12,6 +13,7 @@ use App\Models\SurveyAndSuggestions\AppealComment;
 use App\Models\SurveyAndSuggestions\AppealSuggestion;
 use App\Services\SurveyAndSuggestions\SuggestionService;
 use Auth;
+use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Http\Request;
 
 class SuggestionController extends Controller
@@ -81,5 +83,30 @@ class SuggestionController extends Controller
         AppealSuggestion::destroy($id);
 
         return redirect()->route('appeals.index')->with('success_message', 'Предложение удаленo');
+    }
+
+    public function show_change_form(Request $request, int $id) {
+        $data = AppealSuggestion::find($id);
+
+        return view('survey_and_suggestions.change_suggestion')
+            ->with('suggestionId', $id)
+            ->with('current_title', $data->title)
+            ->with('current_appeal_category_id', $data->appeal_category_id)
+            ->with('current_description', $data->content);
+    }
+
+    public function change(ChangeSuggestionRequest $request, int $id) {
+        $request->validated();
+        
+        $data = AppealSuggestion::findOrFail($id);
+
+        $data->title = $request->title;
+        $data->appeal_category_id = $request->appeal_category_id;
+        $data->content = $request->content;
+
+        $data->save();
+
+        return redirect()->route('appeals.suggestions.show', $id)->with('success', "Ваше предложение было изменено");
+
     }
 }
