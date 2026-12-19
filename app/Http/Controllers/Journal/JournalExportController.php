@@ -60,7 +60,7 @@ class JournalExportController extends Controller
     /** Скачать журнал выбранной группы за неделю или за месяц в формате Excel (.xlsx) */
     public function index(Request $request): Response
     {
-        abort_unless($this->accessService->isStaff($request->user()), 403);
+        abort_unless($this->accessService->canOpenJournal($request->user()), 403);
 
         $group = Group::findOrFail($request->integer('group_id'));
         Gate::authorize('viewJournal', $group);

@@ -209,7 +209,7 @@ class AchievementModerationTest extends TestCase
             ->post(route('curator.achievements.decide', $achievement), [
                 'decision' => 'approved',
                 'rejection_reason' => 'Это поле должно игнорироваться',
-                'reviewer_comment' => 'Молодец!',
+                'reviewer_comment' => 'Это поле тоже должно игнорироваться',
             ])
             ->assertRedirect(route('curator.achievements.index'))
             ->assertSessionHasNoErrors();
@@ -219,7 +219,7 @@ class AchievementModerationTest extends TestCase
         $this->assertSame($this->curator->id, (int) $achievement->reviewed_by);
         $this->assertNotNull($achievement->reviewed_at);
         $this->assertNull($achievement->rejection_reason);
-        $this->assertSame('Молодец!', $achievement->reviewer_comment);
+        $this->assertNull($achievement->reviewer_comment);
 
         $this->assertDatabaseHas('achievement_review_history', [
             'achievement_id' => $achievement->id,
@@ -270,6 +270,7 @@ class AchievementModerationTest extends TestCase
             ->post(route('curator.achievements.decide', $achievement), [
                 'decision' => 'rejected',
                 'rejection_reason' => 'Документ не читается',
+                'reviewer_comment' => 'Загрузите скан лучшего качества',
             ])
             ->assertRedirect(route('curator.achievements.index'))
             ->assertSessionHasNoErrors();
@@ -277,11 +278,13 @@ class AchievementModerationTest extends TestCase
         $achievement->refresh();
         $this->assertSame(AchievementStatus::Rejected, $achievement->status);
         $this->assertSame('Документ не читается', $achievement->rejection_reason);
+        $this->assertSame('Загрузите скан лучшего качества', $achievement->reviewer_comment);
 
         $this->assertDatabaseHas('achievement_review_history', [
             'achievement_id' => $achievement->id,
             'action' => 'rejected',
             'reason' => 'Документ не читается',
+            'comment' => 'Загрузите скан лучшего качества',
         ]);
 
         $notification = $achievement->notifications()->where('user_id', $cadet->id)->first();
@@ -700,7 +703,8 @@ class AchievementModerationTest extends TestCase
 
     private function createCadet(Group $group, string $lastName = 'Иванов'): User
     {
-        $cadet = User::factory()->create(['role' => 'user']);
+        // Явное имя: случайное ФИО (ru_RU) может содержать «Петров» в отчестве и сломать тесты поиска
+        $cadet = User::factory()->create(['role' => 'user', 'name' => $lastName.' Иван']);
 
         $profile = StudentProfile::create([
             'user_id' => $cadet->id,

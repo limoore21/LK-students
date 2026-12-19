@@ -5,12 +5,18 @@
         </h2>
     </x-slot>
 
+    @php
+        $canEdit = in_array(Auth::user()->role, ['curator', 'admin', 'teacher'], true);
+    @endphp
+
     <div class="py-6">
         <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             <div class="flex justify-between items-center">
                 <div>
                     <h1 class="text-2xl font-bold text-slate-900">Посещаемость</h1>
-                    <p class="text-slate-600 text-sm mt-1">Недельная матрица</p>
+                    <p class="text-slate-600 text-sm mt-1">
+                        Недельная матрица @if(!$canEdit) (только просмотр) @endif
+                    </p>
                 </div>
                 <div class="flex space-x-2">
                     <a href="{{ route('journal-grades.journal.index') }}" class="px-4 py-2 text-sm rounded-md bg-slate-900 text-white font-medium hover:bg-black">Недельная матрица</a>
@@ -23,9 +29,11 @@
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Группа</label>
                         <select name="group_id" class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
-                            @foreach ($groups as $group)
+                            @forelse ($groups as $group)
                                 <option value="{{ $group->id }}" @selected($selectedGroupId === $group->id)>{{ $group->name }}</option>
-                            @endforeach
+                            @empty
+                                <option value="">Групп нет</option>
+                            @endforelse
                         </select>
                     </div>
                     <div>
@@ -87,64 +95,70 @@
                                                 $initialType = $record ? ($isExcused ? 'excused' : 'unexcused') : 'none';
                                             @endphp
                                             <td class="border border-slate-300 p-0 text-center">
-                                                <form x-data="{
-                                                        currentType: '{{ $initialType }}',
-                                                        saved: false,
-                                                        error: false
-                                                    }"
-                                                    @submit.prevent
-                                                    @change="
-                                                        let newVal = $event.target.value;
-                                                        let isExcused = $event.target.options[$event.target.selectedIndex].getAttribute('data-excused');
-                                                        let newType = newVal === '' ? 'none' : (isExcused === '1' ? 'excused' : 'unexcused');
+                                                @if($canEdit)
+                                                    <form x-data="{
+                                                            currentType: '{{ $initialType }}',
+                                                            saved: false,
+                                                            error: false
+                                                        }"
+                                                        @submit.prevent
+                                                        @change="
+                                                            let newVal = $event.target.value;
+                                                            let isExcused = $event.target.options[$event.target.selectedIndex].getAttribute('data-excused');
+                                                            let newType = newVal === '' ? 'none' : (isExcused === '1' ? 'excused' : 'unexcused');
 
-                                                        if (currentType === 'excused') { excused--; total--; }
-                                                        if (currentType === 'unexcused') { unexcused--; total--; }
+                                                            if (currentType === 'excused') { excused--; total--; }
+                                                            if (currentType === 'unexcused') { unexcused--; total--; }
 
-                                                        if (newType === 'excused') { excused++; total++; }
-                                                        if (newType === 'unexcused') { unexcused++; total++; }
+                                                            if (newType === 'excused') { excused++; total++; }
+                                                            if (newType === 'unexcused') { unexcused++; total++; }
 
-                                                        currentType = newType;
+                                                            currentType = newType;
 
-                                                        fetch('{{ route('journal-grades.journal.attendance.store') }}', {
-                                                          method: 'POST',
-                                                          headers: {
-                                                              'Content-Type': 'application/json',
-                                                              'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                                                              'Accept': 'application/json'
-                                                          },
-                                                          body: JSON.stringify({
-                                                              user_id: {{ $cadet->id }},
-                                                              group_id: {{ $selectedGroupId }},
-                                                              date: '{{ $dateStr }}',
-                                                              lesson_number: {{ $lesson }},
-                                                              subject_name: 'Занятие {{ $lesson }}',
-                                                              status_id: newVal || null
-                                                          })
-                                                      }).then(res => {
-                                                          if(res.ok) {
-                                                              saved = true;
-                                                              setTimeout(() => saved = false, 1000);
-                                                          } else {
-                                                              error = true;
-                                                              setTimeout(() => error = false, 2000);
-                                                          }
-                                                      });
-                                                      ">
-                                                    @csrf
-                                                    <select name="status_id"
-                                                            class="w-full border-0 bg-transparent appearance-none text-center text-xs text-slate-900 py-1 px-0 focus:ring-0 cursor-pointer transition-colors duration-300"
-                                                            :class="saved ? 'bg-emerald-100 text-emerald-800' : (error ? 'bg-rose-100 text-rose-800' : '')">
-                                                        <option value="">—</option>
-                                                        @foreach ($statuses as $status)
-                                                            <option value="{{ $status->id }}"
-                                                                    data-excused="{{ $status->is_excused }}"
-                                                                    @selected($record?->status_id === $status->id)>
-                                                                {{ $status->code }}
-                                                            </option>
-                                                        @endforeach
-                                                    </select>
-                                                </form>
+                                                            fetch('{{ route('journal-grades.journal.attendance.store') }}', {
+                                                              method: 'POST',
+                                                              headers: {
+                                                                  'Content-Type': 'application/json',
+                                                                  'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                                                  'Accept': 'application/json'
+                                                              },
+                                                              body: JSON.stringify({
+                                                                  user_id: {{ $cadet->id }},
+                                                                  group_id: {{ $selectedGroupId }},
+                                                                  date: '{{ $dateStr }}',
+                                                                  lesson_number: {{ $lesson }},
+                                                                  subject_name: 'Занятие {{ $lesson }}',
+                                                                  status_id: newVal || null
+                                                              })
+                                                          }).then(res => {
+                                                              if(res.ok) {
+                                                                  saved = true;
+                                                                  setTimeout(() => saved = false, 1000);
+                                                              } else {
+                                                                  error = true;
+                                                                  setTimeout(() => error = false, 2000);
+                                                              }
+                                                          });
+                                                          ">
+                                                        @csrf
+                                                        <select name="status_id"
+                                                                class="w-full border-0 bg-transparent appearance-none text-center text-xs text-slate-900 py-1 px-0 focus:ring-0 cursor-pointer transition-colors duration-300"
+                                                                :class="saved ? 'bg-emerald-100 text-emerald-800' : (error ? 'bg-rose-100 text-rose-800' : '')">
+                                                            <option value="">—</option>
+                                                            @foreach ($statuses as $status)
+                                                                <option value="{{ $status->id }}"
+                                                                        data-excused="{{ $status->is_excused }}"
+                                                                        @selected($record?->status_id === $status->id)>
+                                                                    {{ $status->code }}
+                                                                </option>
+                                                            @endforeach
+                                                        </select>
+                                                    </form>
+                                                @else
+                                                    <span class="block py-1 text-xs text-slate-900 font-semibold">
+                                                        {{ $record?->status?->code ?? '—' }}
+                                                    </span>
+                                                @endif
                                             </td>
                                         @endfor
                                     @endforeach

@@ -43,7 +43,10 @@ class AchievementService
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                if (StudentAchievement::where('parent_id', $lockedParent->id)->exists()) {
+                if (
+                        $lockedParent->parent_id !== null
+                        || StudentAchievement::where('parent_id', $lockedParent->id)->exists()
+                    ) {
                     throw ValidationException::withMessages([
                         'parent_id' => 'Для этой заявки уже создана повторная подача.',
                     ]);

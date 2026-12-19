@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center gap-4">
-            <a href="{{ route('curator.reports.index') }}" class="text-slate-600 hover:text-slate-900 text-sm font-medium">
+            <a href="{{ route('commander.reports.index') }}" class="text-slate-600 hover:text-slate-900 text-sm font-medium">
                 &larr; Назад к списку
             </a>
             <h2 class="font-semibold text-xl text-slate-900 leading-tight">
@@ -62,8 +62,7 @@
                         @foreach($report->attachments as $attachment)
                             <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded">
                                 <span class="text-sm text-slate-900">{{ $attachment->file_name }}</span>
-                                <a href="{{ Storage::url($attachment->file_path) }}" target="_blank"
-                                   class="text-blue-900 hover:underline text-sm font-medium">Скачать</a>
+                                <a href="{{ asset('storage/' . $attachment->file_path) }}" target="_blank">Скачать</a>
                             </div>
                         @endforeach
                     </div>

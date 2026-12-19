@@ -62,7 +62,7 @@ public function fetch_all_categories(): JsonResponse
     #[OA\Get(
         path: '/v1/appeals',
         summary: 'Список обращений: предложения или опросы',
-        description: 'Возвращает одну страницу предложений (type=suggestion) или опросов (type=poll) с учётом фильтров, а также категории и счётчики. Анонимные предложения видны только администратору и куратору группы автора. Требуется авторизация (сессия).',
+        description: 'Возвращает одну страницу предложений (type=suggestion) или опросов (type=poll) с учётом фильтров, а также категории и счётчики. Анонимные предложения видны автору, администратору и куратору (учебному отделению) группы автора. Требуется авторизация (сессия).',
         tags: ['Опросы и предложения'],
         parameters: [
             new OA\Parameter(name: 'type', description: 'Тип обращений', in: 'query', required: false, schema: new OA\Schema(type: 'string', default: 'suggestion', enum: ['suggestion', 'poll'])),

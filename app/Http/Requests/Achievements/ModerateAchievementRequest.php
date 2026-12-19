@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Gate;
  *
  * decision = approved | rejected.
  * При отклонении причина обязательна (required_if:decision,rejected),
- * при одобрении поле причины отбрасывается (exclude_if) и не попадает в validated().
+ * при одобрении поля причины и комментария отбрасываются (exclude_if)
+ * и не попадают в validated(): комментарий оставляют только при отклонении.
  */
 class ModerateAchievementRequest extends FormRequest
 {
@@ -31,7 +32,12 @@ class ModerateAchievementRequest extends FormRequest
                 'string',
                 'max:1000',
             ],
-            'reviewer_comment' => ['nullable', 'string', 'max:1000'],
+            'reviewer_comment' => [
+                'exclude_if:decision,approved',
+                'nullable',
+                'string',
+                'max:1000',
+            ],
         ];
     }
 

@@ -69,9 +69,9 @@
                         <ul class="space-y-1">
                             @foreach($report->attachments as $att)
                                 <li>
-                                    <a href="{{ Storage::url($att->file_path) }}" target="_blank" class="text-blue-900 hover:underline">
-                                        {{ $att->file_name }}
-                                    </a>
+                                    <a href="{{ asset('storage/' . $att->file_path) }}" target="_blank" class="text-blue-900 hover:underline">
+    {{ $att->file_name }}
+</a>
                                 </li>
                             @endforeach
                         </ul>
@@ -102,9 +102,15 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-slate-700 mb-1">Файл решения (необязательно)</label>
-                            <input type="file" name="file" accept=".pdf,.docx,.jpg,.png"
-                                class="w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border file:border-blue-200 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-900 hover:file:bg-blue-100">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Файл решения (необязательно, макс. 5 МБ)
+                            </label>
+                            <input type="file" name="file" id="resolution-file" accept=".pdf,.docx,.jpg,.png"
+                                class="w-full rounded-md border-gray-300 shadow-sm">
+                            <p id="file-size-error" class="mt-1 text-sm text-red-600 hidden"></p>
+                            @error('file')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <button type="submit"
@@ -113,6 +119,40 @@
                         </button>
                     </div>
                 </form>
+
+                <script>
+(function () {
+    const MAX_SIZE = 5 * 1024 * 1024; // 5 МБ
+    const input = document.getElementById('resolution-file');
+    const errorEl = document.getElementById('file-size-error');
+    if (!input) return;
+    const form = input.closest('form');
+
+    function validateFile() {
+        errorEl.classList.add('hidden');
+        errorEl.textContent = '';
+        if (!input.files || input.files.length === 0) return true;
+        const file = input.files[0];
+        if (file.size > MAX_SIZE) {
+            errorEl.textContent =
+                'Файл «' + file.name + '» больше 5 МБ (' +
+                (file.size / 1024 / 1024).toFixed(2) + ' МБ). Выберите файл меньшего размера.';
+            errorEl.classList.remove('hidden');
+            input.value = '';
+            return false;
+        }
+        return true;
+    }
+
+    input.addEventListener('change', validateFile);
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            if (!validateFile()) e.preventDefault();
+        });
+    }
+})();
+</script>
+
             </div>
         </div>
     </div>

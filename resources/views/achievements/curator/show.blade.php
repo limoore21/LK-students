@@ -166,11 +166,11 @@
                                     <x-input-error :messages="$errors->get('rejection_reason')" class="mt-1" />
                                 </div>
 
-                                <div>
+                                <div x-show="decision === 'rejected'" x-cloak>
                                     <label for="reviewer_comment" class="block text-sm font-medium text-slate-700">
                                         Комментарий для курсанта
                                     </label>
-                                    <textarea id="reviewer_comment" name="reviewer_comment" rows="3" maxlength="1000"
+                                    <textarea id="reviewer_comment" name="reviewer_comment" rows="3" maxlength="1000" :disabled="decision !== 'rejected'"
                                               class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-blue-900 focus:ring-blue-900 text-sm">{{ old('reviewer_comment') }}</textarea>
                                     <x-input-error :messages="$errors->get('reviewer_comment')" class="mt-1" />
                                 </div>
