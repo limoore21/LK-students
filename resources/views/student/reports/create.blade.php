@@ -5,27 +5,7 @@
             <div class="bg-white shadow-sm sm:rounded-lg p-6">
                 <form action="{{ $old ? route('student.reports.resubmit', $old->id) : route('student.reports.store') }}"
       method="POST" enctype="multipart/form-data">
-                @csrf
-                <input type="text" name="subject" value="{{ old('subject', $old?->subject) }}" required>
-                <textarea name="body" required>{{ old('body', $old?->body) }}</textarea>
-                                @csrf
-
-
-                    @if ($errors->any())
-                        <div class="mb-4 p-4 bg-rose-50/70 border border-rose-200 text-rose-800 rounded-md">
-                            <ul class="list-disc list-inside">
-                                @foreach ($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
-
-                    @if (session('error'))
-                        <div class="mb-4 p-4 bg-rose-50/70 border border-rose-200 text-rose-800 rounded-md">
-                            {{ session('error') }}
-                        </div>
-                    @endif
+                
 
                     {{-- Тип рапорта --}}
                     <div class="mb-4">
