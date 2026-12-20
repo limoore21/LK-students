@@ -113,6 +113,28 @@ class ExportController extends Controller
         ]);
     }
 
+    private function canExportGroup(User $user, int $groupId): bool
+    {
+        if (in_array($user->role, ['admin', 'study_office'], true)) {
+            return true;
+        }
+
+        if ($user->role === 'teacher') {
+            $teacherId = Teacher::query()->where('user_id', $user->id)->value('id');
+
+            if ($teacherId === null) {
+                return false;
+            }
+
+            return ScheduleLesson::query()
+                ->where('teacher_id', $teacherId)
+                ->where('group_id', $groupId)
+                ->exists();
+        }
+
+        return in_array($groupId, $this->accessService->accessibleGroupIds($user), true);
+    }
+
     /**
      * @return array<int, int>
      */
