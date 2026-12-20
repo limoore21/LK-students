@@ -72,14 +72,17 @@
                                                 @elseif($request->status === 'ready' && $request->format === 'paper')
                                                     <span class="text-emerald-800 text-xs font-semibold">Можно забрать в отделении</span>
                                                 @endif
-
+                                                
                                                 @if($request->status === 'pending')
+                                                    <a href="{{ route('student.requests.edit', $request->id) }}" class="text-blue-900 hover:underline mr-3">Редактировать</a>
+
                                                     <form action="{{ route('student.requests.cancel', $request->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Вы уверены, что хотите отменить заявку?');">
                                                         @csrf
                                                         @method('PATCH')
                                                         <button type="submit" class="text-rose-700 hover:underline">Отменить</button>
                                                     </form>
                                                 @endif
+
                                             </td>
                                         </tr>
                                     @endforeach
