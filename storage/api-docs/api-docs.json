@@ -646,7 +646,7 @@
                                     },
                                     "reviewer_comment": {
                                         "type": "string",
-                                        "description": "Комментарий проверяющего — необязательно, только при decision=rejected (при одобрении игнорируется)",
+                                        "description": "Комментарий проверяющего (необязательно)",
                                         "nullable": true,
                                         "maxLength": 1000,
                                         "example": "После исправления подайте заявку повторно."
@@ -2798,8 +2798,8 @@
                 "tags": [
                     "Рапорты - Командир"
                 ],
-                "summary": "Согласовать рапорт командиром роты",
-                "description": "Командир роты одобряет рапорт. Для объяснительной записки статус сразу меняется на approved. Для обычного рапорта — если куратор уже согласовал, статус меняется на pending_head_approval.",
+                "summary": "Согласовать рапорт командиром",
+                "description": "Командир роты одобряет рапорт. Для объяснительной записки статус сразу меняется на approved, для обычного рапорта — если куратор уже согласовал, статус pending_head_approval.",
                 "operationId": "0e5d181b378d0b833f1e3f7b794bcb5c",
                 "parameters": [
                     {
@@ -2819,7 +2819,6 @@
                                 "properties": {
                                     "comment": {
                                         "type": "string",
-                                        "description": "Комментарий к согласованию (опционально)",
                                         "example": "Ок"
                                     }
                                 }
@@ -2833,9 +2832,6 @@
                     },
                     "404": {
                         "description": "Рапорт или согласование не найдены"
-                    },
-                    "422": {
-                        "description": "Ошибка валидации"
                     }
                 }
             }
@@ -2846,7 +2842,6 @@
                     "Рапорты - Командир"
                 ],
                 "summary": "Вернуть рапорт на доработку",
-                "description": "Командир роты возвращает рапорт курсанту со статусом returned. Курсант может подать его повторно через /student/reports/{id}/resubmit.",
                 "operationId": "0d08025a9d9b06be94680ea003152294",
                 "parameters": [
                     {
@@ -2866,8 +2861,7 @@
                                 "properties": {
                                     "comment": {
                                         "type": "string",
-                                        "description": "Причина возврата (обязательно)",
-                                        "example": "Не хватает подтверждающих документов"
+                                        "example": "Уточните причину"
                                     }
                                 },
                                 "required": [
@@ -2880,13 +2874,10 @@
                 },
                 "responses": {
                     "302": {
-                        "description": "Рапорт возвращён на доработку"
-                    },
-                    "404": {
-                        "description": "Рапорт или согласование не найдены"
+                        "description": "Рапорт возвращён"
                     },
                     "422": {
-                        "description": "Ошибка валидации"
+                        "description": "Комментарий обязателен"
                     }
                 }
             }
@@ -2938,7 +2929,7 @@
                     "Рапорты - Куратор"
                 ],
                 "summary": "Согласовать рапорт куратором",
-                "description": "Куратор одобряет рапорт. Для объяснительной записки статус сразу меняется на approved. Для обычного рапорта — статус меняется на pending_head_approval (ждёт командира). Курсант получает уведомление.",
+                "description": "Куратор одобряет рапорт. Для объяснительной записки статус сразу меняется на approved, для обычного рапорта — ждём согласования командира.",
                 "operationId": "c704f4c7864f9b6797ffbfe9d9853dd1",
                 "parameters": [
                     {
@@ -2958,7 +2949,6 @@
                                 "properties": {
                                     "comment": {
                                         "type": "string",
-                                        "description": "Комментарий к согласованию (опционально)",
                                         "example": "Ок"
                                     }
                                 }
@@ -2972,9 +2962,6 @@
                     },
                     "404": {
                         "description": "Рапорт или согласование не найдены"
-                    },
-                    "422": {
-                        "description": "Ошибка валидации"
                     }
                 }
             }
@@ -2985,7 +2972,6 @@
                     "Рапорты - Куратор"
                 ],
                 "summary": "Вернуть рапорт на доработку",
-                "description": "Куратор возвращает рапорт курсанту со статусом returned. Курсант может подать его повторно через /student/reports/{id}/resubmit. Курсант получает уведомление.",
                 "operationId": "1fcb7c7acd9b0b3ff8ac6f68831d1211",
                 "parameters": [
                     {
@@ -3005,8 +2991,7 @@
                                 "properties": {
                                     "comment": {
                                         "type": "string",
-                                        "description": "Причина возврата (обязательно)",
-                                        "example": "Не хватает подтверждающих документов"
+                                        "example": "Укажите дату опоздания"
                                     }
                                 },
                                 "required": [
@@ -3019,13 +3004,10 @@
                 },
                 "responses": {
                     "302": {
-                        "description": "Рапорт возвращён на доработку"
-                    },
-                    "404": {
-                        "description": "Рапорт или согласование не найдены"
+                        "description": "Рапорт возвращён"
                     },
                     "422": {
-                        "description": "Ошибка валидации"
+                        "description": "Комментарий обязателен"
                     }
                 }
             }
@@ -3045,60 +3027,42 @@
             },
             "post": {
                 "tags": [
-                    "Рапорты - Курсант"
+                    "Рапорты"
                 ],
                 "summary": "Подать рапорт",
-                "description": "Создаёт новый рапорт со статусом pending_approval. Для объяснительной записки поле addressee_type обязательно. При отсутствии профиля или учебной группы возвращается ошибка на русском языке.",
                 "operationId": "f99fd468a6b061a88064a2336f8976ca",
                 "requestBody": {
                     "content": {
-                        "multipart/form-data": {
+                        "application/json": {
                             "schema": {
                                 "type": "object",
                                 "properties": {
                                     "report_type_id": {
                                         "type": "integer",
-                                        "description": "ID типа рапорта из report_document_types",
                                         "example": 1
                                     },
                                     "subject": {
                                         "type": "string",
-                                        "maxLength": 500,
-                                        "example": "Отсутствие"
+                                        "example": "Опоздание"
                                     },
                                     "body": {
                                         "type": "string",
-                                        "example": "Ходил сдавать кровь"
-                                    },
-                                    "desired_date": {
-                                        "type": "string",
-                                        "format": "date",
-                                        "description": "Желаемая дата (опционально)",
-                                        "example": "2026-12-25"
+                                        "example": "Опоздал на занятия"
                                     },
                                     "addressee_type": {
                                         "type": "string",
-                                        "description": "Адресат (обязателен только для объяснительной записки)",
                                         "enum": [
                                             "curator",
                                             "commander"
                                         ],
                                         "example": "curator"
                                     },
-                                    "files[]": {
-                                        "type": "array",
-                                        "description": "Вложения: PDF, JPG, PNG, DOCX, макс. 5 МБ",
-                                        "items": {
-                                            "type": "string",
-                                            "format": "binary"
-                                        }
+                                    "desired_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-12-20"
                                     }
-                                },
-                                "required": [
-                                    "report_type_id",
-                                    "subject",
-                                    "body"
-                                ]
+                                }
                             }
                         }
                     },
@@ -3106,10 +3070,10 @@
                 },
                 "responses": {
                     "302": {
-                        "description": "Рапорт подан, редирект на список"
+                        "description": "Рапорт подан"
                     },
                     "422": {
-                        "description": "Ошибка валидации (сообщения на русском)"
+                        "description": "Ошибка валидации"
                     }
                 }
             }
@@ -3158,10 +3122,10 @@
         "/student/reports/{id}/resubmit": {
             "post": {
                 "tags": [
-                    "Рапорты - Курсант"
+                    "Рапорты"
                 ],
                 "summary": "Повторная подача рапорта",
-                "description": "Создаёт новый рапорт с attempt + 1 после запроса уточнения (needs_clarification) или возврата (returned). Старые решения сохраняются в истории. Требует статус returned или needs_clarification.",
+                "description": "Создаёт новый рапорт с attempt + 1 после запроса уточнения (needs_clarification) или возврата (returned). Старые решения остаются в истории.",
                 "operationId": "17175b79607b6cfb75390840b8edb4af",
                 "parameters": [
                     {
@@ -3282,8 +3246,8 @@
                 "tags": [
                     "Рапорты - Зав. отделением"
                 ],
-                "summary": "Вынести итоговое решение по рапорту",
-                "description": "Зав. отделением принимает решение: approved / rejected / needs_clarification. При needs_clarification рапорт возвращается курсанту для повторной подачи. Курсант получает уведомление с текстом резолюции.",
+                "summary": "Вынести решение по рапорту",
+                "description": "Зав. отделением принимает итоговое решение: одобрить / отклонить / запросить уточнение. При needs_clarification рапорт возвращается курсанту для повторной подачи.",
                 "operationId": "1711a4f41ebd48c0d610aea7dff2f42c",
                 "parameters": [
                     {
@@ -3314,8 +3278,7 @@
                                     },
                                     "resolution_text": {
                                         "type": "string",
-                                        "description": "Текст резолюции (обязательно)",
-                                        "maxLength": 2000,
+                                        "description": "Текст резолюции",
                                         "example": "Одобрено"
                                     },
                                     "file": {
@@ -3677,7 +3640,7 @@
                     "Учебное расписание"
                 ],
                 "summary": "Форма ручного добавления пары в расписание",
-                "operationId": "bc4655477c3d40c379536c7af0269da3",
+                "operationId": "4b532366e16e01744e5e0f238a4a0aaa",
                 "responses": {
                     "200": {
                         "description": "OK"
@@ -3691,7 +3654,7 @@
                     "Учебное расписание"
                 ],
                 "summary": "Сохранение новой пары в расписание",
-                "operationId": "1d932c91d0969094f8029e3e12c8dc1e",
+                "operationId": "99d528559f800728aa1213ba4c88e1c9",
                 "responses": {
                     "302": {
                         "description": "Занятие добавлено"
@@ -3708,7 +3671,7 @@
                     "Учебное расписание"
                 ],
                 "summary": "Форма редактирования занятия",
-                "operationId": "52a8cbe8c836dfda4fb23953ef1fd63f",
+                "operationId": "5e650bc8fa7dcd625cd0f79c9c5f72eb",
                 "parameters": [
                     {
                         "name": "lesson",
@@ -3732,7 +3695,7 @@
                     "Учебное расписание"
                 ],
                 "summary": "Обновление занятия в расписании",
-                "operationId": "10ae66c617c469ba4397f3f02d31a304",
+                "operationId": "70dbd297be7ccdb4630165319b81754f",
                 "parameters": [
                     {
                         "name": "lesson",
@@ -3754,7 +3717,7 @@
                     "Учебное расписание"
                 ],
                 "summary": "Удаление занятия из расписания",
-                "operationId": "890e0f198018a98a87ee2dcb1d1e6c13",
+                "operationId": "3f5bcf26cb7b620a78b8279741c9c2a5",
                 "parameters": [
                     {
                         "name": "lesson",
@@ -3778,7 +3741,7 @@
                     "Учебное расписание"
                 ],
                 "summary": "Массовое назначение аудиторий на день",
-                "operationId": "cf924bdcadd703688089a9e6f93ecfa1",
+                "operationId": "97cf403c50b4e7ddcb3d01932b9a3a49",
                 "responses": {
                     "302": {
                         "description": "Аудитории назначены"
@@ -4244,69 +4207,6 @@
                     }
                 }
             },
-            "put": {
-                "tags": [
-                    "Опросы и предложения"
-                ],
-                "summary": "Изменение предложения",
-                "description": "Доступно автору предложения в течение 30 минут после создания, пока статус предложения — open.",
-                "operationId": "85dfbe45c42b7fc3b2aa23829a352947",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "description": "Идентификатор предложения",
-                        "required": true,
-                        "schema": {
-                            "type": "integer",
-                            "minimum": 1
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/AppealSuggestionCreateRequest"
-                            }
-                        }
-                    },
-                    "required": true
-                },
-                "responses": {
-                    "200": {
-                        "description": "Предложение изменено",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Предложение изменено"
-                                        },
-                                        "suggestion": {
-                                            "$ref": "#/components/schemas/AppealSuggestion"
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Unauthenticated"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/Forbidden"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFound"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationError"
-                    }
-                }
-            },
             "delete": {
                 "tags": [
                     "Опросы и предложения"
@@ -4461,7 +4361,7 @@
                     "Опросы и предложения"
                 ],
                 "summary": "Список обращений: предложения или опросы",
-                "description": "Возвращает одну страницу предложений (type=suggestion) или опросов (type=poll) с учётом фильтров, а также категории и счётчики. Анонимные предложения видны автору, администратору и куратору (учебному отделению) группы автора. Требуется авторизация (сессия).",
+                "description": "Возвращает одну страницу предложений (type=suggestion) или опросов (type=poll) с учётом фильтров, а также категории и счётчики. Анонимные предложения видны только администратору и куратору группы автора. Требуется авторизация (сессия).",
                 "operationId": "f8f1328629c1f73966fd17a96bea41dd",
                 "parameters": [
                     {
@@ -5958,10 +5858,6 @@
         {
             "name": "Рапорты",
             "description": "Рапорты"
-        },
-        {
-            "name": "Рапорты - Курсант",
-            "description": "Рапорты - Курсант"
         },
         {
             "name": "Рапорты - Зав. отделением",

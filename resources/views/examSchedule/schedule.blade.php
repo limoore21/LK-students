@@ -18,52 +18,36 @@
                     @endphp
 
                     @if ($fullAccess)
-                        @if ($activeTab === 'consultations')
-                            <a href="{{ route('examSchedules.create', ['consultation' => 1]) }}"
-                               class="px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700">
-                                + Добавить консультацию
-                            </a>
-                        @else
-                            <a href="{{ route('examSchedules.create') }}"
-                               class="px-4 py-2 bg-slate-900 text-white text-sm rounded-md hover:bg-black">
-                                + Добавить запись
-                            </a>
-                        @endif
-                    @elseif ($role === 'teacher')
                         <a href="{{ route('examSchedules.create') }}"
-                           class="px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700">
-                            + Добавить консультацию
+                           class="px-4 py-2 bg-slate-900 text-white text-sm rounded-md hover:bg-black">
+                            + Добавить запись
                         </a>
                     @endif
                 </div>
             </div>
 
-            {{-- Вкладки: Экзамены / Диф. зачёты / Консультации --}}
-            <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('examSchedules.index', array_merge(request()->except(['tab', 'page', 'type']), ['tab' => 'exams'])) }}"
-                   class="px-4 py-2 text-sm rounded-md {{ $activeTab === 'exams' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50' }}">
+            {{-- Вкладки: Экзамены / Диф. зачёты --}}
+            <div class="flex items-center gap-2">
+                <a href="{{ route('examSchedules.index', array_merge(request()->except(['type', 'page']), ['type' => 'exam'])) }}"
+                   class="px-4 py-2 text-sm rounded-md {{ $activeType === 'exam' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50' }}">
                     Экзамены
                 </a>
-                <a href="{{ route('examSchedules.index', array_merge(request()->except(['tab', 'page', 'type']), ['tab' => 'diff'])) }}"
-                   class="px-4 py-2 text-sm rounded-md {{ $activeTab === 'diff' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50' }}">
+
+                <a href="{{ route('examSchedules.index', array_merge(request()->except(['type', 'page']), ['type' => 'diff_cert'])) }}"
+                   class="px-4 py-2 text-sm rounded-md {{ $activeType === 'diff_cert' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50' }}">
                     Диф. зачёты
-                </a>
-                <a href="{{ route('examSchedules.index', array_merge(request()->except(['tab', 'page', 'type']), ['tab' => 'consultations'])) }}"
-                   class="px-4 py-2 text-sm rounded-md {{ $activeTab === 'consultations' ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50' }}">
-                    Консультации
                 </a>
             </div>
 
             @if ($showFilters)
                 <form method="GET" action="{{ route('examSchedules.index') }}">
-                    <input type="hidden" name="tab" value="{{ $activeTab }}">
+                    <input type="hidden" name="type" value="{{ $activeType }}">
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <select name="type" class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
-                            <option value="">Тип: все</option>
-                            @foreach ($typeLabels as $value => $label)
-                                <option value="{{ $value }}" @selected(request('type') === $value)>{{ $label }}</option>
-                            @endforeach
+                        <select name="is_consultation" class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
+                            <option value="">Консультация: все</option>
+                            <option value="0" @selected(request('is_consultation') === '0')>Нет</option>
+                            <option value="1" @selected(request('is_consultation') === '1')>Да</option>
                         </select>
 
                         <select name="format_type" class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
@@ -87,14 +71,12 @@
                             @endforeach
                         </select>
 
-                        @if ($role !== 'teacher')
-                            <select name="teacher_id" class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
-                                <option value="">Преподаватель: все</option>
-                                @foreach ($teachers as $teacher)
-                                    <option value="{{ $teacher->id }}" @selected(request('teacher_id') == $teacher->id)>{{ $teacher->full_name }}</option>
-                                @endforeach
-                            </select>
-                        @endif
+                        <select name="teacher_id" class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
+                            <option value="">Преподаватель: все</option>
+                            @foreach ($teachers as $teacher)
+                                <option value="{{ $teacher->id }}" @selected(request('teacher_id') == $teacher->id)>{{ $teacher->full_name }}</option>
+                            @endforeach
+                        </select>
 
                         <select name="room_id" class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
                             <option value="">Аудитория: все</option>
@@ -109,7 +91,7 @@
 
                         <div class="flex gap-2">
                             <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-sm rounded-md hover:bg-black">Применить</button>
-                            <a href="{{ route('examSchedules.index', ['tab' => $activeTab]) }}"
+                            <a href="{{ route('examSchedules.index', ['type' => $activeType]) }}"
                                class="px-4 py-2 bg-white border border-slate-300 text-slate-800 text-sm rounded-md hover:bg-slate-50">Сбросить</a>
                         </div>
                     </div>
@@ -143,6 +125,7 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Преподаватель</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Аудитория</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Семестр</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Консультация</th>
                         @if ($canManageAny || $isTeacher)
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Действия</th>
                         @endif
@@ -151,13 +134,7 @@
                     <tbody class="bg-white divide-y divide-slate-200">
                     @forelse ($examSchedules as $schedule)
                         <tr class="hover:bg-slate-50">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">
-                                @if ($schedule->is_consultation)
-                                    <span class="font-medium text-blue-900">Консультация</span>
-                                @else
-                                    {{ $schedule->type_label }}
-                                @endif
-                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->type_label }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->starts_at_formatted }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->ends_at_formatted }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->format_label }}</td>
@@ -166,6 +143,7 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->teacher?->full_name }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->room?->number }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->semester }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->consultation_label }}</td>
 
                             @if ($canManageAny || $isTeacher)
                                 <td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">
@@ -182,10 +160,8 @@
                                             && $currentTeacherId
                                             && (int) $schedule->teacher_id === (int) $currentTeacherId
                                         ) {
+                                            // teacher редактирует любые свои записи
                                             $canEdit = true;
-                                            if ($schedule->is_consultation) {
-                                                $canDelete = true;
-                                            }
                                         }
                                     @endphp
 
@@ -206,7 +182,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ ($canManageAny || $isTeacher) ? 10 : 9 }}" class="px-6 py-4 text-center text-sm text-slate-500">
+                            <td colspan="{{ ($canManageAny || $isTeacher) ? 11 : 10 }}" class="px-6 py-4 text-center text-sm text-slate-500">
                                 Записей нет
                             </td>
                         </tr>
@@ -215,7 +191,7 @@
                 </table>
             </div>
 
-            <div class="mt-4">{{ $examSchedules->links() }} </div>
+            <div class="mt-4">{{ $examSchedules->links() }}</div>
         </div>
     </div>
 </x-app-layout>

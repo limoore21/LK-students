@@ -19,8 +19,8 @@ Route::middleware('auth')->group(function () {
         // Просмотр — всем авторизованным
         Route::get('/', [ExamScheduleController::class, 'index'])->name('index');
 
-        // Управление — учебный отдел, диспетчер и преподаватель.
-        // Для teacher дополнительно ограничено в контроллере (только свои записи, без удаления).
+        // Управление — учебный отдел, диспетчер и преподаватель
+        // (create/destroy дополнительно ограничены в контроллере — только full access)
         Route::middleware('role:study_office,dispatcher,teacher')->group(function () {
             Route::get('/create', [ExamScheduleController::class, 'create'])->name('create');
             Route::post('/', [ExamScheduleController::class, 'store'])->name('store');

@@ -27,18 +27,23 @@ class ExportController extends Controller
     {
         $user = $request->user();
 
-        $accessibleIds = $this->accessibleGroupIds($user);
+        $groupIdRaw = $request->input('group_id');
 
-        if ($accessibleIds === []) {
+        // Если группа не выбрана или невалидна — понятная ошибка «Групп нет»
+        if ($groupIdRaw === null || $groupIdRaw === '' || ! is_numeric($groupIdRaw)) {
             return redirect()->back()->with('error', 'Групп нет');
         }
 
-        $groupIdRaw = $request->input('group_id');
-        $groupId = (is_numeric($groupIdRaw) && $groupIdRaw !== '')
-            ? (int) $groupIdRaw
-            : (int) $accessibleIds[0];
+        $groupId = (int) $groupIdRaw;
 
-        if (! Group::query()->whereKey($groupId)->exists() || ! in_array($groupId, $accessibleIds, true)) {
+        $groupExists = Group::query()->whereKey($groupId)->exists();
+        if (! $groupExists) {
+            return redirect()->back()->with('error', 'Групп нет');
+        }
+
+        // Доступ: admin/study_office — любая, teacher — только свои (по расписанию), curator — через AccessService
+        $allowed = $this->canExportGroup($user, $groupId);
+        if (! $allowed) {
             return redirect()->back()->with('error', 'Групп нет');
         }
 
@@ -99,17 +104,13 @@ class ExportController extends Controller
             ];
         }
 
-        $safeGroupName = preg_replace('/[^\p{L}\p{N}_\-\s]+/u', '', $groupName) ?? '';
-        $safeGroupName = trim($safeGroupName);
-
-        $fileName = 'отчет_за_месяц_' . ($safeGroupName !== '' ? $safeGroupName . '_' : '') . $year . '-' . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '.xlsx';
-        $asciiFallback = 'attendance-report-' . $groupId . '-' . $year . '-' . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '.xlsx';
+        $filename = 'attendance-g'.$groupId.'-'.$year.'-'.str_pad((string) $month, 2, '0', STR_PAD_LEFT).'.xlsx';
 
         $content = XlsxWriter::make([$this->monthlySheet($groupName, $monthName, $report)]);
 
         return response($content, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="' . $asciiFallback . '"; filename*=UTF-8\'\'' . rawurlencode($fileName),
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
     }
 
@@ -136,34 +137,7 @@ class ExportController extends Controller
     }
 
     /**
-     * @return array<int, int>
-     */
-    private function accessibleGroupIds(User $user): array
-    {
-        if (in_array($user->role, ['admin', 'study_office'], true)) {
-            return Group::query()->pluck('id')->all();
-        }
-
-        if ($user->role === 'teacher') {
-            $teacherId = Teacher::query()->where('user_id', $user->id)->value('id');
-
-            if ($teacherId === null) {
-                return [];
-            }
-
-            return ScheduleLesson::query()
-                ->where('teacher_id', $teacherId)
-                ->pluck('group_id')
-                ->unique()
-                ->values()
-                ->all();
-        }
-
-        return $this->accessService->accessibleGroupIds($user);
-    }
-
-    /**
-     * Лист «Учет посещаемости» за месяц — как в примере Excel.
+     * Лист «Учет посещаемости» за месяц.
      *
      * @param  array<int, array{name: string, total_lessons: int, total_missed: int, excused: int, unexcused: int}>  $report
      * @return array<string, mixed>
@@ -171,21 +145,18 @@ class ExportController extends Controller
     private function monthlySheet(string $groupName, string $monthName, array $report): array
     {
         $rows = [
-            ['Федеральное государственное бюджетное образовательное учреждение высшего образования «Волжский государственный университет водного транспорта» (ФГБОУ ВО «ВГУВТ»)'],
-            ['Каспийский институт морского и речного транспорта им. ген.-адм. Ф. М. Апраксина филиал ФГБОУ ВО «ВГУВТ»'],
-            ['Факультет среднего профессионального образования'],
-            ['очная форма обучения'],
+            ['ФГБОУ ВО «ВГУВТ» / Каспийский институт (филиал)'],
             ['Учет посещаемости'],
-            [$monthName . ' (2026-2027 учебный год)'],
-            ['Группа: ' . $groupName],
+            [$monthName],
+            ['Группа: '.$groupName],
             [],
             [
                 '№ П/П',
                 'Ф.И.О. курсанта',
                 'Всего занятий',
                 'Всего пропущено',
-                'Пропущено по уважительной причине',
-                'Пропущено по неуважительной причине',
+                'По уважительной причине',
+                'По неуважительной причине',
             ],
         ];
 
@@ -211,20 +182,19 @@ class ExportController extends Controller
         }
 
         $rows[] = ['Итого', '', $sumLessons, $sumMissed, $sumExcused, $sumUnexcused];
-        $rows[] = [];
-        $rows[] = [];
-        $rows[] = [];
-        $rows[] = ['Классный руководитель группы', '', '', '', '', ''];
-        $rows[] = ['Заведующий отделением', '', '', '', '', ''];
 
-        $totalRowIndex = count($rows) - 5;
+        $rows[] = [];
+        $rows[] = ['Классный руководитель группы ________________'];
+        $rows[] = ['Заведующий отделением ________________'];
+
+        $totalRowIndex = count($rows) - 4;
 
         return [
             'name' => 'Посещаемость',
             'rows' => $rows,
-            'widths' => [8, 34, 18, 16, 30, 30],
+            'widths' => [8, 34, 14, 16, 24, 26],
             'header_rows' => 0,
-            'bold_rows' => [4, 8, $totalRowIndex],
+            'bold_rows' => [5, $totalRowIndex],
         ];
     }
 }

@@ -27,7 +27,6 @@
                             <a href="{{ route('bells.changes.create') }}" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2 px-4 rounded whitespace-nowrap transition">Изменить звонки на дату</a>
                         @endif
                         <a href="{{ route('bells.print') }}" target="_blank" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold py-2 px-4 rounded whitespace-nowrap transition">Печать расписания</a>
-                        <a href="{{ route('bells.print.pdf') }}" target="_blank" class="bg-slate-900 hover:bg-black text-white font-semibold py-2 px-4 rounded whitespace-nowrap transition">Скачать PDF</a>
                     </div>
 
                     <table class="min-w-full divide-y divide-slate-200 mt-4 border border-slate-200">
@@ -77,11 +76,11 @@
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-slate-200">
-                                @forelse($defaultTemplate->slots->sortBy('start_time') as $slot)
+                                @forelse($defaultTemplate->slots->sortBy('pair_number') as $slot)
                                 <tr class="hover:bg-slate-50">
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->pair_number == 0 ? 'Классный час' : $slot->pair_number }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ \Carbon\Carbon::parse($slot->start_time)->format('H:i') }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ \Carbon\Carbon::parse($slot->end_time)->format('H:i') }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->pair_number }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->start_time }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->end_time }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->break_minutes }}</td>
                                 </tr>
                                 @empty

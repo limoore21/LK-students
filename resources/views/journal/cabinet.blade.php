@@ -82,7 +82,7 @@
                             @endphp
                             <tr>
                                 <td class="border border-slate-300 px-3 py-2 whitespace-nowrap text-slate-900">
-                                    {{ \App\Support\ScheduleDate::dayName($day) }}, {{ $day->format('d.m') }}
+                                    {{ $day->translatedFormat('l') }}, {{ $day->format('d.m') }}
                                 </td>
                                 @for ($lesson = 1; $lesson <= $maxLessons; $lesson++)
                                     @if ($lesson > $dayCount)

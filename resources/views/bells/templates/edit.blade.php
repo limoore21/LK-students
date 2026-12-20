@@ -21,6 +21,7 @@
                     @endif
 
                     @if($canEdit)
+                        <!-- Форма обновления названия -->
                         <form action="{{ route('bells.templates.update', $template) }}" method="POST" class="mt-4 mb-8 max-w-md bg-slate-50 p-4 rounded border border-slate-200">
                             @csrf
                             @method('PUT')
@@ -50,11 +51,11 @@
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-slate-200">
-                            @forelse($template->slots->sortBy('start_time') as $slot)
+                            @forelse($template->slots as $slot)
                             <tr class="hover:bg-slate-50">
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->pair_number == 0 ? 'Классный час' : $slot->pair_number }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ \Carbon\Carbon::parse($slot->start_time)->format('H:i') }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ \Carbon\Carbon::parse($slot->end_time)->format('H:i') }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->pair_number }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->start_time }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->end_time }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->break_minutes }}</td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                                     @if($canEdit)
@@ -77,6 +78,7 @@
                     </table>
 
                     @if($canEdit)
+                        <!-- Форма добавления нового звонка -->
                         <h3 class="text-xl font-bold text-slate-900 mb-4">Добавить звонок</h3>
                         <form action="{{ route('bells.slots.store', $template) }}" method="POST" class="max-w-md">
                             @csrf
@@ -94,7 +96,7 @@
 
                             <div class="mb-4">
                                 <label class="block text-slate-700 text-sm font-bold mb-2">Номер пары:</label>
-                                <input type="number" name="pair_number" required min="0" value="{{ old('pair_number') }}" class="shadow-sm appearance-none border border-slate-300 rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900">
+                                <input type="number" name="pair_number" required min="1" value="{{ old('pair_number') }}" class="shadow-sm appearance-none border border-slate-300 rounded w-full py-2 px-3 text-slate-900 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-900 focus:border-blue-900">
                                 @error('pair_number') <span class="text-rose-700 text-xs italic">{{ $message }}</span> @enderror
                             </div>
                             <div class="mb-4">

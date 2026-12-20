@@ -2,38 +2,25 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Расписание звонков</title>
+    <title>Расписание звонков на печать</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 20px; font-size: 14px; color: #000; }
-        h1 { text-align: center; font-size: 20px; margin-bottom: 20px; }
+        body { font-family: Arial, sans-serif; margin: 20px; font-size: 14px; color: #0f172a; }
+        h1 { text-align: center; font-size: 20px; color: #1e3a8a; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        th, td { border: 1px solid #000; padding: 8px; text-align: center; }
-        th { background-color: #f2f2f2; }
-        .template-name { font-size: 16px; font-weight: bold; margin-top: 20px; margin-bottom: 10px; }
-        .print-btn { margin-bottom: 16px; padding: 8px 16px; background: #1e293b; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
-        .print-btn:hover { background: #000; }
-        @page { margin: 0.8cm; size: A4; }
+        th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: center; }
+        th { background-color: #f8fafc; color: #0f172a; }
+        .template-name { font-size: 16px; font-weight: bold; margin-top: 20px; margin-bottom: 10px; color: #0f172a; }
         @media print {
+            @page { margin: 1cm; }
             body { margin: 0; }
-            .print-btn { display: none; }
         }
     </style>
 </head>
 <body>
-    <button class="print-btn" onclick="window.print()">Печать</button>
-
     <h1>Расписание звонков КИМРТ</h1>
 
     @foreach($templates as $template)
-        @php
-            $title = $template->name;
-            if ($template->is_default) {
-                $title = 'Основное расписание Вт–Сб';
-            } elseif (mb_stripos($template->name, 'понедельник') !== false) {
-                $title = 'Расписание на понедельник (с 8:50)';
-            }
-        @endphp
-        <div class="template-name">{{ $title }}</div>
+        <div class="template-name">{{ $template->name }} {{ $template->is_default ? '(Основное)' : '' }}</div>
         <table>
             <thead>
                 <tr>
@@ -44,11 +31,11 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse($template->slots->sortBy('start_time') as $slot)
+                @forelse($template->slots as $slot)
                 <tr>
-                    <td>{{ $slot->pair_number == 0 ? 'Классный час' : $slot->pair_number }}</td>
-                    <td>{{ \Carbon\Carbon::parse($slot->start_time)->format('H:i') }}</td>
-                    <td>{{ \Carbon\Carbon::parse($slot->end_time)->format('H:i') }}</td>
+                    <td>{{ $slot->pair_number }}</td>
+                    <td>{{ $slot->start_time }}</td>
+                    <td>{{ $slot->end_time }}</td>
                     <td>{{ $slot->break_minutes }}</td>
                 </tr>
                 @empty
@@ -59,5 +46,16 @@
             </tbody>
         </table>
     @endforeach
+
+    <div style="text-align: center; margin-top: 40px; font-size: 12px; color: #475569;">
+        Сгенерировано: {{ date('d.m.Y H:i') }}
+    </div>
+
+    <script>
+        // Автоматически открываем окно печати при загрузке страницы
+        window.onload = function() {
+            window.print();
+        }
+    </script>
 </body>
 </html>

@@ -35,29 +35,6 @@ class RequestService
             return $request;
         });
     }
-    /**
-     * Редактирование заявки курсантом (только в статусе pending)
-     */
-    public function updateByStudent(Request $request, int $userId, array $data): Request
-    {
-        if ($request->user_id !== $userId) {
-            throw new Exception('Вы не можете редактировать чужую заявку.');
-        }
-
-        if ($request->status !== 'pending') {
-            throw new Exception('Редактировать можно только заявку в статусе «В ожидании».');
-        }
-
-        $request->update([
-            'doc_type_id' => $data['doc_type_id'],
-            'quantity' => $data['quantity'],
-            'format' => $data['format'],
-            'is_urgent' => !empty($data['is_urgent']),
-            'comment' => $data['comment'] ?? null,
-        ]);
-
-        return $request;
-    }
 
     /**
      * Отмена заявки курсантом (этап 05.12)

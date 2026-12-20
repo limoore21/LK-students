@@ -1,12 +1,13 @@
 @php
     $user = Auth::user();
-    $avatarUrl = ($user->avatar_status === 'approved' && $user->avatar_path)
-        ? asset('storage/' . $user->avatar_path)
+    $avatarUrl = $user->avatar_path
+        ? Storage::disk('public')->url($user->avatar_path)
         : null;
 @endphp
 
 <section>
     <header>
+
         <h2 class="text-lg font-medium text-slate-900">Аватарка</h2>
         <p class="mt-1 text-sm text-slate-600">
             JPG/PNG до 2 МБ. Курсантам аватарка становится видна после модерации старшиной.
@@ -14,12 +15,13 @@
     </header>
 
     <div class="mt-4 flex items-start gap-4">
-        {{-- Кружок: если фото нет (или не approved) — пустой круг --}}
-        <div class="h-20 w-20 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0">
-            @if($avatarUrl)
-                <img src="{{ $avatarUrl }}" alt="" class="h-full w-full object-cover">
-            @endif
-        </div>
+        @if($avatarUrl)
+            <img src="{{ $avatarUrl }}" alt="Аватар" class="h-20 w-20 rounded-full object-cover border border-slate-300">
+        @else
+            <div class="h-20 w-20 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 text-xs">
+                Нет фото
+            </div>
+        @endif
 
         <div class="space-y-2">
             <form method="POST" action="{{ route('profile.avatar') }}" enctype="multipart/form-data" class="space-y-2">
@@ -54,6 +56,7 @@
             @elseif($user->avatar_status === 'rejected')
                 <p class="text-xs text-rose-800">Аватарка отклонена. Загрузите другую.</p>
             @endif
+
         </div>
     </div>
 </section>

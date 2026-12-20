@@ -96,18 +96,12 @@ class ExportTest extends TestCase
             @unlink($tmp);
         }
 
-        $flat = collect($rows)->flatten()->filter()->values()->all();
-
-        $has = fn (string $needle) => collect($flat)->contains(
-            fn ($v) => is_string($v) && str_contains($v, $needle)
-        );
-
-        $this->assertTrue($has('Учет посещаемости'));
-        $this->assertTrue($has('Группа: '.$group->name));
-        $this->assertTrue($has('Иванов Иван'));
-        $this->assertTrue($has('Итого'));
-        $this->assertTrue($has('Классный руководитель группы'));
-        $this->assertTrue($has('Заведующий отделением'));
+        $this->assertSame('Учет посещаемости', $rows[1][0]);
+        $this->assertSame('Группа: '.$group->name, $rows[3][0]);
+        $this->assertSame('Иванов Иван', $rows[5][1]);
+        $this->assertSame('0', $rows[5][2]);
+        $this->assertSame('Итого', $rows[6][0]);
+        $this->assertSame('0', $rows[6][2]);
     }
 
     public function test_curator_can_export_monthly_for_own_group(): void
@@ -191,17 +185,14 @@ class ExportTest extends TestCase
             ->assertRedirect(route('login'));
     }
 
-    public function test_monthly_export_without_group_id_exports_first_accessible_group(): void
+    public function test_monthly_export_without_group_id_redirects_with_error(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $group = $this->makeGroup();
-        $this->makeStudent($group);
 
-        $response = $this->actingAs($admin)
-            ->get('/journal-grades/journal/monthly/export?month=12&year=2026');
-
-        $response->assertOk();
-        $response->assertDownload();
+        $this->actingAs($admin)
+            ->get('/journal-grades/journal/monthly/export')
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Групп нет');
     }
 
     public function test_monthly_export_with_invalid_group_id_redirects_with_error(): void

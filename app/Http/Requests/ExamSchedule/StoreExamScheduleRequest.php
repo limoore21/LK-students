@@ -3,7 +3,6 @@
 namespace App\Http\Requests\ExamSchedule;
 
 use App\Models\ExamSchedule\ExamSchedule;
-use App\Models\Teacher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,26 +19,16 @@ class StoreExamScheduleRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return in_array($this->normalizeRole(), ['study_office', 'dispatcher', 'teacher'], true);
+        return in_array($this->normalizeRole(), ['study_office', 'dispatcher'], true);
     }
 
     protected function prepareForValidation(): void
     {
-        $merge = [
+        $this->merge([
             'starts_at'       => $this->normalizeDate($this->starts_at),
             'ends_at'         => $this->normalizeDate($this->ends_at),
             'is_consultation' => $this->boolean('is_consultation'),
-        ];
-
-        if ($this->normalizeRole() === 'teacher') {
-            $teacher = Teacher::where('user_id', auth()->id())->first();
-            if ($teacher) {
-                $merge['teacher_id'] = $teacher->id;
-            }
-            $merge['is_consultation'] = true;
-        }
-
-        $this->merge($merge);
+        ]);
     }
 
     private function normalizeDate($value): ?string
