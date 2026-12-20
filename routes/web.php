@@ -117,46 +117,53 @@ Route::middleware(['auth'])->group(function () {
         Route::get('bells/notifications', [BellNotificationController::class, 'index'])->name('bells.notifications.index');
         Route::post('bells/notifications/{notification}/read', [BellNotificationController::class, 'read'])->name('bells.notifications.read');
     });
-});
 
-// Курсант — отчёты
-Route::post('/student/reports/{id}/resubmit', [StudentReportController::class, 'resubmit'])->name('student.reports.resubmit');
-Route::middleware(['auth', 'role:user'])->prefix('student/reports')->name('student.reports.')->group(function () {
-    Route::get('/', [StudentReportController::class, 'index'])->name('index');
-    Route::get('/create', [StudentReportController::class, 'create'])->name('create');
-    Route::post('/', [StudentReportController::class, 'store'])->name('store');
-    Route::get('/archive', [StudentReportController::class, 'archive'])->name('archive');
-    Route::get('/{id}', [StudentReportController::class, 'show'])->name('show');
-});
 
-// Куратор — отчёты
-Route::middleware(['auth', 'role:curator'])->prefix('curator/reports')->name('curator.reports.')->group(function () {
-    Route::get('/', [CuratorReportController::class, 'index'])->name('index');
-    Route::get('/{id}', [CuratorReportController::class, 'show'])->name('show');
-    Route::post('/{id}/approve', [CuratorReportController::class, 'approve'])->name('approve');
-    Route::post('/{id}/return', [CuratorReportController::class, 'return'])->name('return');
-});
+// ==========================================
+// МОДУЛЬ РАПОРТОВ
+// ==========================================
 
-// Командир — отчёты
-Route::middleware(['auth', 'role:commander'])->prefix('commander/reports')->name('commander.reports.')->group(function () {
-    Route::get('/', [CommanderReportController::class, 'index'])->name('index');
-    Route::get('/{id}', [CommanderReportController::class, 'show'])->name('show');
-    Route::post('/{id}/approve', [CommanderReportController::class, 'approve'])->name('approve');
-    Route::post('/{id}/return', [CommanderReportController::class, 'return'])->name('return');
-});
 
-// Зав. отделением — отчёты
-Route::middleware(['auth', 'role:study_office,admin'])->prefix('study-office/reports')->name('study-office.reports.')->group(function () {
-    Route::get('/', [StudyOfficeReportController::class, 'index'])->name('index');
-    Route::get('/{id}', [StudyOfficeReportController::class, 'show'])->name('show');
-    Route::post('/{id}/decide', [StudyOfficeReportController::class, 'decide'])->name('decide');
-});
+// Курсант и старшина — рапорты
+    Route::middleware(['role:user,sergeant'])->prefix('student/reports')->name('student.reports.')->group(function () {
+        Route::get('/', [StudentReportController::class, 'index'])->name('index');
+        Route::get('/create', [StudentReportController::class, 'create'])->name('create');
+        Route::post('/', [StudentReportController::class, 'store'])->name('store');
+        Route::post('/{id}/resubmit', [StudentReportController::class, 'resubmit'])->name('resubmit');
+        Route::get('/archive', [StudentReportController::class, 'archive'])->name('archive');
+        Route::get('/{id}', [StudentReportController::class, 'show'])->name('show');
+    });
 
-// Уведомления
-Route::middleware(['auth'])->prefix('notifications')->name('notifications.')->group(function () {
-    Route::get('/', [NotificationController::class, 'index'])->name('index');
-    Route::post('/{id}/read', [NotificationController::class, 'markAsRead'])->name('read');
-    Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
-});
+    // Куратор — рапорты
+    Route::middleware('role:curator')->prefix('curator/reports')->name('curator.reports.')->group(function () {
+        Route::get('/', [CuratorReportController::class, 'index'])->name('index');
+        Route::get('/{id}', [CuratorReportController::class, 'show'])->name('show');
+        Route::post('/{id}/approve', [CuratorReportController::class, 'approve'])->name('approve');
+        Route::post('/{id}/return', [CuratorReportController::class, 'return'])->name('return');
+    });
+
+    // Командир — рапорты
+    Route::middleware('role:commander')->prefix('commander/reports')->name('commander.reports.')->group(function () {
+        Route::get('/', [CommanderReportController::class, 'index'])->name('index');
+        Route::get('/{id}', [CommanderReportController::class, 'show'])->name('show');
+        Route::post('/{id}/approve', [CommanderReportController::class, 'approve'])->name('approve');
+        Route::post('/{id}/return', [CommanderReportController::class, 'return'])->name('return');
+    });
+
+    // Зав. отделением — рапорты
+    Route::middleware('role:study_office,admin')->prefix('study-office/reports')->name('study-office.reports.')->group(function () {
+        Route::get('/', [StudyOfficeReportController::class, 'index'])->name('index');
+        Route::get('/{id}', [StudyOfficeReportController::class, 'show'])->name('show');
+        Route::post('/{id}/decide', [StudyOfficeReportController::class, 'decide'])->name('decide');
+    });
+
+    // Уведомления (для всех авторизованных)
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('/{id}/read', [NotificationController::class, 'markAsRead'])->name('read');
+        Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
+    });
+
+}); 
 
 Route::resource('debts', DebtController::class)->middleware('auth');

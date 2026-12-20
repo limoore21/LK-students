@@ -122,6 +122,31 @@ class DocumentTest extends TestCase
         });
     }
 
+    /** Курсант со страницы документов возвращается в «Мой журнал», а не в журнал группы (403) */
+    public function test_cadet_documents_page_links_back_to_cabinet(): void
+    {
+        [$group, $cadet] = $this->createGroupWithCadet();
+
+        $response = $this->actingAs($cadet)->get(route('journal.documents.index'));
+
+        $response->assertOk();
+        $response->assertSee('href="'.route('journal.cabinet').'"', false);
+        $response->assertDontSee('href="'.route('journal.index').'"', false);
+    }
+
+    /** Сотрудник со страницы документов возвращается в журнал группы */
+    public function test_sergeant_documents_page_links_back_to_journal(): void
+    {
+        [$group] = $this->createGroupWithCadet();
+        $sergeant = $this->createSergeant($group);
+
+        $response = $this->actingAs($sergeant)->get(route('journal.documents.index'));
+
+        $response->assertOk();
+        $response->assertSee('href="'.route('journal.index').'"', false);
+        $response->assertDontSee('href="'.route('journal.cabinet').'"', false);
+    }
+
     public function test_rejected_document_does_not_fill_journal(): void
     {
         [$group, $cadet] = $this->createGroupWithCadet();

@@ -35,11 +35,11 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse($template->slots->sortBy('pair_number') as $slot)
+                @forelse($template->slots->sortBy('start_time') as $slot)
                 <tr>
-                    <td>{{ $slot->pair_number }}</td>
-                    <td>{{ $slot->start_time }}</td>
-                    <td>{{ $slot->end_time }}</td>
+                    <td>{{ $slot->pair_number == 0 ? 'Классный час' : $slot->pair_number }}</td>
+                    <td>{{ \Carbon\Carbon::parse($slot->start_time)->format('H:i') }}</td>
+                    <td>{{ \Carbon\Carbon::parse($slot->end_time)->format('H:i') }}</td>
                     <td>{{ $slot->break_minutes }}</td>
                 </tr>
                 @empty

@@ -4,7 +4,8 @@
             <h2 class="font-semibold text-xl text-slate-900 leading-tight">
                 Справки и рапорты
             </h2>
-            <a href="{{ route('journal.index') }}" class="text-sm text-blue-900 hover:underline font-medium">
+            {{-- Курсант возвращается в «Мой журнал», сотрудники — в журнал группы --}}
+            <a href="{{ auth()->user()->role === 'user' ? route('journal.cabinet') : route('journal.index') }}" class="text-sm text-blue-900 hover:underline font-medium">
                 ← Вернуться в журнал
             </a>
         </div>
