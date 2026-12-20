@@ -24,8 +24,8 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             @php
                 $user = Auth::user();
-                $avatarUrl = $user->avatar_path
-                    ? Storage::disk('public')->url($user->avatar_path)
+                $avatarUrl = ($user->avatar_status === 'approved' && $user->avatar_path)
+                    ? asset('storage/' . $user->avatar_path)
                     : null;
             @endphp
 
@@ -33,14 +33,12 @@
             <a href="{{ route('profile.edit') }}"
                class="flex items-center justify-between gap-4 p-6 mb-6 bg-slate-50 rounded-lg border border-slate-200 hover:bg-blue-50/40 hover:border-blue-200 transition group">
                 <div class="flex items-center gap-4 min-w-0">
-                    @if($avatarUrl)
-                        <img src="{{ $avatarUrl }}" alt="Аватар"
-                             class="h-16 w-16 rounded-full object-cover border border-slate-300 shrink-0">
-                    @else
-                        <div class="h-16 w-16 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 text-xs shrink-0">
-                            Нет фото
-                        </div>
-                    @endif
+                    {{-- Кружок: если фото нет — пустой круг; alt пустой --}}
+                    <div class="h-16 w-16 rounded-full bg-slate-100 border border-slate-200 overflow-hidden shrink-0">
+                        @if($avatarUrl)
+                            <img src="{{ $avatarUrl }}" alt="" class="h-full w-full object-cover">
+                        @endif
+                    </div>
 
                     <div class="min-w-0">
                         <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-900 transition truncate">
@@ -84,8 +82,8 @@
                     <p class="text-sm text-slate-600">Расписание экзаменов и дифференцированных зачётов</p>
                 </a>
 
-                {{-- 2.5. Старшинский журнал / Справки и рапорты --}}
-             @if(in_array(Auth::user()->role, ['sergeant', 'curator', 'commander', 'admin', 'study_office'], true))
+                {{-- Старшинский журнал / Справки и рапорты --}}
+                @if(in_array(Auth::user()->role, ['sergeant', 'curator', 'commander', 'admin', 'study_office'], true))
                     <a href="{{ route('journal.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Старшинский журнал</h4>
                         <p class="text-sm text-slate-600">Посещаемость, справки и рапорты</p>
@@ -179,8 +177,8 @@
                     <p class="text-sm text-slate-600">Список задолженностей и управление ими</p>
                 </a>
 
-                {{--  Ведомость оценок и Посещаемость (curator, admin, study_office) --}}
-                @if(in_array(Auth::user()->role, ['curator', 'admin', 'study_office'], true))
+                {{-- Ведомость оценок и Посещаемость (curator, admin, study_office, teacher) --}}
+                @if(in_array(Auth::user()->role, ['curator', 'admin', 'study_office', 'teacher'], true))
                     <a href="{{ route('journal-grades.grades.index') }}" class="block p-6 bg-white rounded-lg border border-slate-200 hover:border-blue-900 hover:bg-slate-50 transition">
                         <h4 class="font-semibold text-lg text-slate-900 mb-2">Ведомость оценок</h4>
                         <p class="text-sm text-slate-600">Семестровые оценки и средний балл курсантов</p>

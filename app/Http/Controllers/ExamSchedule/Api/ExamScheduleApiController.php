@@ -13,8 +13,6 @@ use App\Models\Teacher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(name: 'Расписание экзаменов', description: 'API расписания экзаменов и диф. зачётов')]
@@ -41,6 +39,7 @@ class ExamScheduleApiController extends Controller
         tags: ['Расписание экзаменов'],
         security: [['session' => []]],
         parameters: [
+            new OA\Parameter(name: 'tab', in: 'query', schema: new OA\Schema(type: 'string', enum: ['exams', 'diff', 'consultations'])),
             new OA\Parameter(name: 'type', in: 'query', schema: new OA\Schema(type: 'string', enum: ['exam', 'diff_cert'])),
             new OA\Parameter(name: 'is_consultation', in: 'query', schema: new OA\Schema(type: 'boolean')),
             new OA\Parameter(name: 'format_type', in: 'query', schema: new OA\Schema(type: 'string', enum: ['oral', 'written', 'computer'])),
@@ -71,7 +70,6 @@ class ExamScheduleApiController extends Controller
     protected function applyRoleScope(Builder $query, ?string $role): bool
     {
         return match ($role) {
-            'user'    => $this->scopeByGroupIds($query, $this->studentGroupIds()),
             'curator' => $this->scopeByGroupIds($query, $this->curatorGroupIds()),
             'teacher' => $this->scopeByTeacher($query),
             default   => false,
@@ -87,13 +85,11 @@ class ExamScheduleApiController extends Controller
     protected function scopeByTeacher(Builder $query): bool
     {
         $teacher = $this->resolveTeacher();
-
         if ($teacher) {
             $query->where('teacher_id', $teacher->id);
         } else {
             $query->whereRaw('1 = 0');
         }
-
         return false;
     }
 
@@ -103,33 +99,41 @@ class ExamScheduleApiController extends Controller
         ?string $role,
         bool $restrictedToOwnGroup
     ): void {
+        $this->applyTabOrTypeFilter($query, $request);
         $this->applyColumnFilters($query, $request);
-        $this->applyConsultationFilter($query, $request, $role);
         $this->applyGroupFilter($query, $request, $restrictedToOwnGroup);
         $this->applyTeacherFilter($query, $request, $role);
         $this->applySemesterFilter($query, $request);
     }
 
+    protected function applyTabOrTypeFilter(Builder $query, Request $request): void
+    {
+        $tab  = $request->query('tab');
+        $type = $request->query('type');
+
+        if ($request->filled('is_consultation')) {
+            $query->where('is_consultation', $request->boolean('is_consultation'));
+        } elseif ($tab === 'consultations') {
+            $query->where('is_consultation', 1);
+        }
+
+        if ($request->filled('type')) {
+            $query->where('type', $type);
+        } elseif ($tab === 'exams') {
+            $query->where('type', 'exam')->where('is_consultation', 0);
+        } elseif ($tab === 'diff') {
+            $query->where('type', 'diff_cert')->where('is_consultation', 0);
+        }
+    }
+
     protected function applyColumnFilters(Builder $query, Request $request): void
     {
-        $columns = ['type', 'format_type', 'subject_id', 'room_id'];
+        $columns = ['format_type', 'subject_id', 'room_id'];
 
         foreach ($columns as $column) {
             if ($request->filled($column)) {
                 $query->where($column, $request->input($column));
             }
-        }
-    }
-
-    protected function applyConsultationFilter(Builder $query, Request $request, ?string $role): void
-    {
-        if ($request->filled('is_consultation')) {
-            $query->where('is_consultation', $request->boolean('is_consultation'));
-            return;
-        }
-
-        if (!in_array($role, ['user', 'curator', 'teacher'], true)) {
-            $query->where('is_consultation', false);
         }
     }
 
@@ -211,10 +215,22 @@ class ExamScheduleApiController extends Controller
     public function store(StoreExamScheduleRequest $request): JsonResponse
     {
         $data = $request->validated();
+
+        if ($this->currentRole() === 'teacher') {
+            $teacher = $this->resolveTeacher();
+            if (!$teacher) {
+                abort(403, 'Профиль Teacher не найден.');
+            }
+            $data['teacher_id'] = $teacher->id;
+            $data['is_consultation'] = true;
+        }
+
         $schedule = ExamSchedule::create($data);
 
         return response()->json([
-            'message' => 'Запись в расписании экзаменов успешно добавлена.',
+            'message' => !empty($data['is_consultation'])
+                ? 'Консультация успешно добавлена.'
+                : 'Запись в расписании экзаменов успешно добавлена.',
             'data'    => $schedule->load(['subject', 'group', 'teacher', 'room']),
         ], 201);
     }
@@ -273,7 +289,7 @@ class ExamScheduleApiController extends Controller
     )]
     public function destroy(ExamSchedule $schedule): JsonResponse
     {
-        $this->authorizeDelete();
+        $this->authorizeDelete($schedule);
         $schedule->delete();
 
         return response()->json([
@@ -300,10 +316,23 @@ class ExamScheduleApiController extends Controller
         abort(403, 'Недостаточно прав. Доступен только просмотр.');
     }
 
-    protected function authorizeDelete(): void
+    protected function authorizeDelete(ExamSchedule $schedule): void
     {
-        if ($this->isFullAccessRole($this->currentRole())) {
+        $role = $this->currentRole();
+
+        if ($this->isFullAccessRole($role)) {
             return;
+        }
+
+        if ($role === 'teacher') {
+            $teacher = $this->resolveTeacher();
+            if ($teacher
+                && (int) $schedule->teacher_id === (int) $teacher->id
+                && (bool) $schedule->is_consultation === true
+            ) {
+                return;
+            }
+            abort(403, 'Преподаватель может удалять только свои консультации.');
         }
 
         abort(403, 'Недостаточно прав для удаления.');
@@ -315,33 +344,6 @@ class ExamScheduleApiController extends Controller
             return Teacher::where('user_id', auth()->id())->first();
         }
         return null;
-    }
-
-    protected function studentGroupIds(): array
-    {
-        $ids = DB::table('student_profiles')
-            ->where('user_id', auth()->id())
-            ->whereNotNull('group_id')
-            ->pluck('group_id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
-        if (empty($ids)) {
-            if (Schema::hasColumn('users', 'group_id')) {
-                $groupId = DB::table('users')->where('id', auth()->id())->value('group_id');
-                if ($groupId) {
-                    $ids = [(int) $groupId];
-                }
-            }
-            if (empty($ids) && Schema::hasColumn('users', 'study_group_id')) {
-                $groupId = DB::table('users')->where('id', auth()->id())->value('study_group_id');
-                if ($groupId) {
-                    $ids = [(int) $groupId];
-                }
-            }
-        }
-
-        return $ids;
     }
 
     protected function curatorGroupIds(): array

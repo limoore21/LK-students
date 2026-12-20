@@ -11,8 +11,6 @@ use App\Models\Room;
 use App\Models\Subject;
 use App\Models\Teacher;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class ExamScheduleController extends Controller
 {
@@ -30,6 +28,11 @@ class ExamScheduleController extends Controller
         return in_array($role, ['study_office', 'dispatcher'], true);
     }
 
+    protected function canSeeFilters(?string $role): bool
+    {
+        return in_array($role, ['study_office', 'dispatcher', 'user', 'sergeant', 'teacher'], true);
+    }
+
     public function index(Request $request)
     {
         $role = $this->currentRole();
@@ -41,13 +44,8 @@ class ExamScheduleController extends Controller
 
         $scopedGroupIds = null;
 
-        if ($role === 'user') {
-            $ids = $this->studentGroupIds();
-            if (!empty($ids)) {
-                $query->whereIn('group_id', $ids);
-                $scopedGroupIds = $ids;
-            }
-        } elseif ($role === 'curator') {
+        // Ролевая видимость
+        if ($role === 'curator') {
             $ids = $this->curatorGroupIds();
             if (!empty($ids)) {
                 $query->whereIn('group_id', $ids);
@@ -65,11 +63,18 @@ class ExamScheduleController extends Controller
             }
         }
 
+        // Вкладки: exams | diff | consultations
         $type = $request->query('type');
-        if (!in_array($type, ['exam', 'diff_cert'], true)) {
-            if (in_array($role, ['user', 'curator'], true)) {
-                $examQuery = ExamSchedule::where('type', 'exam');
-                $diffQuery = ExamSchedule::where('type', 'diff_cert');
+        $tab  = $request->query('tab');
+
+        if (in_array($type, ['exam', 'diff_cert'], true)) {
+            $tab = $type === 'diff_cert' ? 'diff' : 'exams';
+        }
+
+        if (!in_array($tab, ['exams', 'diff', 'consultations'], true)) {
+            if ($role === 'curator') {
+                $examQuery = ExamSchedule::where('is_consultation', 0)->where('type', 'exam');
+                $diffQuery = ExamSchedule::where('is_consultation', 0)->where('type', 'diff_cert');
 
                 if ($scopedGroupIds !== null) {
                     $examQuery->whereIn('group_id', $scopedGroupIds);
@@ -79,19 +84,23 @@ class ExamScheduleController extends Controller
                 $hasExam = $examQuery->exists();
                 $hasDiff = $diffQuery->exists();
 
-                $type = (!$hasExam && $hasDiff) ? 'diff_cert' : 'exam';
+                $tab = (!$hasExam && $hasDiff) ? 'diff' : 'exams';
             } else {
-                $type = 'exam';
+                $tab = 'exams';
             }
         }
-        $query->where('type', $type);
 
-        $showFilters = $fullAccess;
+        if ($tab === 'consultations') {
+            $query->where('is_consultation', 1);
+        } else {
+            $query->where('is_consultation', 0);
+            $query->where('type', $tab === 'diff' ? 'diff_cert' : 'exam');
+        }
+
+        // Фильтры
+        $showFilters = $this->canSeeFilters($role);
 
         if ($showFilters) {
-            if ($request->filled('is_consultation')) {
-                $query->where('is_consultation', $request->boolean('is_consultation'));
-            }
             if ($request->filled('format_type')) {
                 $query->where('format_type', $request->format_type);
             }
@@ -101,7 +110,8 @@ class ExamScheduleController extends Controller
             if ($request->filled('group_id')) {
                 $query->where('group_id', $request->group_id);
             }
-            if ($request->filled('teacher_id')) {
+            // teacher_id игнорируется для teacher — он и так заскоплен на свой профиль
+            if ($role !== 'teacher' && $request->filled('teacher_id')) {
                 $query->where('teacher_id', $request->teacher_id);
             }
             if ($request->filled('room_id')) {
@@ -124,7 +134,7 @@ class ExamScheduleController extends Controller
             ['examSchedules' => $examSchedules],
             $this->formData(),
             [
-                'activeType'       => $type,
+                'activeTab'        => $tab,
                 'showFilters'      => $showFilters,
                 'canManageAny'     => $fullAccess,
                 'isTeacher'        => $isTeacher,
@@ -134,15 +144,30 @@ class ExamScheduleController extends Controller
         ));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        if (!$this->isFullAccessRole($this->currentRole())) {
+        $role = $this->currentRole();
+
+        if (!$this->isFullAccessRole($role) && $role !== 'teacher') {
             abort(403, 'Недостаточно прав.');
         }
 
+        $teacher = $role === 'teacher' ? $this->resolveTeacher() : null;
+
+        if ($role === 'teacher' && !$teacher) {
+            abort(403, 'Профиль Teacher не найден.');
+        }
+
+        $groups = $this->groupsForForm($role, $teacher);
+
+        $isConsultation = ($role === 'teacher') || $request->boolean('consultation');
+
         return view('examSchedule.create', array_merge(
-            $this->formData(),
-            ['currentTeacher' => null]
+            $this->formData($groups),
+            [
+                'currentTeacher' => $teacher,
+                'isConsultation' => $isConsultation,
+            ]
         ));
     }
 
@@ -150,14 +175,24 @@ class ExamScheduleController extends Controller
     {
         $data = $request->validated();
 
+        if ($this->currentRole() === 'teacher') {
+            $teacher = $this->resolveTeacher();
+            if (!$teacher) {
+                abort(403, 'Профиль Teacher не найден.');
+            }
+            $data['teacher_id'] = $teacher->id;
+            $data['is_consultation'] = true;
+        }
+
         ExamSchedule::create($data);
 
         return redirect()
             ->route('examSchedules.index', [
-                'type'            => $data['type'],
-                'is_consultation' => (int) ($data['is_consultation'] ?? 0),
+                'tab' => !empty($data['is_consultation']) ? 'consultations' : ($data['type'] === 'diff_cert' ? 'diff' : 'exams'),
             ])
-            ->with('success', 'Запись в расписании экзаменов успешно добавлена.');
+            ->with('success', !empty($data['is_consultation'])
+                ? 'Консультация успешно добавлена.'
+                : 'Запись в расписании экзаменов успешно добавлена.');
     }
 
     public function edit(ExamSchedule $schedule)
@@ -193,22 +228,20 @@ class ExamScheduleController extends Controller
 
         return redirect()
             ->route('examSchedules.index', [
-                'type'            => $schedule->type,
-                'is_consultation' => (int) $schedule->is_consultation,
+                'tab' => $schedule->is_consultation ? 'consultations' : ($schedule->type === 'diff_cert' ? 'diff' : 'exams'),
             ])
             ->with('success', 'Запись в расписании экзаменов обновлена.');
     }
 
     public function destroy(ExamSchedule $schedule)
     {
-        $this->authorizeDelete();
+        $this->authorizeDelete($schedule);
 
         $schedule->delete();
 
         return redirect()
             ->route('examSchedules.index', [
-                'type'            => $schedule->type,
-                'is_consultation' => (int) $schedule->is_consultation,
+                'tab' => $schedule->is_consultation ? 'consultations' : ($schedule->type === 'diff_cert' ? 'diff' : 'exams'),
             ])
             ->with('success', 'Запись из расписания экзаменов удалена.');
     }
@@ -219,33 +252,6 @@ class ExamScheduleController extends Controller
             return Teacher::where('user_id', auth()->id())->first();
         }
         return null;
-    }
-
-    protected function studentGroupIds(): array
-    {
-        $ids = DB::table('student_profiles')
-            ->where('user_id', auth()->id())
-            ->whereNotNull('group_id')
-            ->pluck('group_id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
-        if (empty($ids)) {
-            if (Schema::hasColumn('users', 'group_id')) {
-                $groupId = DB::table('users')->where('id', auth()->id())->value('group_id');
-                if ($groupId) {
-                    $ids = [(int) $groupId];
-                }
-            }
-            if (empty($ids) && Schema::hasColumn('users', 'study_group_id')) {
-                $groupId = DB::table('users')->where('id', auth()->id())->value('study_group_id');
-                if ($groupId) {
-                    $ids = [(int) $groupId];
-                }
-            }
-        }
-
-        return $ids;
     }
 
     protected function curatorGroupIds(): array
@@ -294,10 +300,23 @@ class ExamScheduleController extends Controller
         abort(403, 'Недостаточно прав. Доступен только просмотр.');
     }
 
-    protected function authorizeDelete(): void
+    protected function authorizeDelete(ExamSchedule $schedule): void
     {
-        if ($this->isFullAccessRole($this->currentRole())) {
+        $role = $this->currentRole();
+
+        if ($this->isFullAccessRole($role)) {
             return;
+        }
+
+        if ($role === 'teacher') {
+            $teacher = $this->resolveTeacher();
+            if ($teacher
+                && (int) $schedule->teacher_id === (int) $teacher->id
+                && (bool) $schedule->is_consultation === true
+            ) {
+                return;
+            }
+            abort(403, 'Преподаватель может удалять только свои консультации.');
         }
 
         abort(403, 'Недостаточно прав для удаления.');
