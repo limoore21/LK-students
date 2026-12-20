@@ -96,16 +96,12 @@
                         </x-slot>
                     </x-dropdown>
 
-                    {{-- Одна быстрая ролевая ссылка рядом --}}
-                    @if($role === 'user')
-                        <x-nav-link :href="route('study-schedule.index')" :active="request()->routeIs('study-schedule.*')" class="!rounded-md !px-3 !py-1.5 !text-sm">
-                            {{ __('Расписание') }}
-                        </x-nav-link>
-                    @elseif($role === 'curator' || $role === 'study_office')
-                        <x-nav-link :href="route('journal.index')" :active="request()->routeIs('journal.*')" class="!rounded-md !px-3 !py-1.5 !text-sm">
-                            {{ __('Журнал') }}
-                        </x-nav-link>
-                    @endif
+                            {{-- Одна быстрая ролевая ссылка рядом --}}
+                            @if($role === 'curator' || $role === 'study_office')
+                                <x-nav-link :href="route('journal.index')" :active="request()->routeIs('journal.*')" class="!rounded-md !px-3 !py-1.5 !text-sm">
+                                {{ __('Журнал') }}
+                                </x-nav-link>
+                            @endif
                 </div>
             </div>
 
