@@ -20,7 +20,6 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-
             @if ($currentTeacher)
                 <div class="mb-4 p-4 bg-blue-50/70 border border-blue-200 text-slate-900 rounded">
                     Режим преподавателя: можно редактировать свои записи.
