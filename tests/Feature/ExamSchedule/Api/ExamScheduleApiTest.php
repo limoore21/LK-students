@@ -153,6 +153,24 @@ class ExamScheduleApiTest extends TestCase
         $this->assertFalse($row['is_consultation']);
     }
 
+    public function test_index_returns_consultation_type_label(): void
+    {
+        $this->makeSchedule([
+            'type' => 'exam',
+            'is_consultation' => true,
+        ]);
+
+        $office = $this->createStudyOffice();
+
+        $response = $this->actingAs($office)
+            ->getJson('/api/schedules?is_consultation=1')
+            ->assertOk();
+
+        $row = $response->json('data.0');
+        $this->assertSame('Консультация', $row['type_label']);
+        $this->assertTrue($row['is_consultation']);
+    }
+
     public function test_show_returns_record_with_relations(): void
     {
         $schedule = $this->makeSchedule();
@@ -246,20 +264,46 @@ class ExamScheduleApiTest extends TestCase
         $this->assertDatabaseHas('exam_schedules', ['is_consultation' => 1]);
     }
 
-    public function test_teacher_cannot_create(): void
+    public function test_teacher_can_create_consultation(): void
     {
         [$teacherUser, $teacher] = $this->createTeacherUser();
 
         $this->actingAs($teacherUser)
             ->postJson('/api/schedules', $this->makePayload([
-                'teacher_id' => $teacher->id,
+                'type' => 'exam',
+                'is_consultation' => true,
+                'teacher_id' => $this->dict['teacher']->id,
             ]))
-            ->assertStatus(403);
+            ->assertStatus(201);
+
+        $this->assertDatabaseHas('exam_schedules', [
+            'type' => 'exam',
+            'is_consultation' => 1,
+            'teacher_id' => $teacher->id,
+        ]);
+    }
+
+    public function test_teacher_can_create_diff_cert_consultation(): void
+    {
+        [$teacherUser, $teacher] = $this->createTeacherUser();
+
+        $this->actingAs($teacherUser)
+            ->postJson('/api/schedules', $this->makePayload([
+                'type' => 'diff_cert',
+                'is_consultation' => true,
+            ]))
+            ->assertStatus(201);
+
+        $this->assertDatabaseHas('exam_schedules', [
+            'type' => 'diff_cert',
+            'is_consultation' => 1,
+            'teacher_id' => $teacher->id,
+        ]);
     }
 
     public function test_non_privileged_role_cannot_create(): void
     {
-        foreach (['user', 'sergeant', 'curator', 'commander', 'teacher'] as $role) {
+        foreach (['user', 'sergeant', 'curator', 'commander'] as $role) {
             $user = User::factory()->create(['role' => $role]);
 
             $this->actingAs($user)
@@ -373,7 +417,7 @@ class ExamScheduleApiTest extends TestCase
             ->putJson('/api/schedules/' . $schedule->id, $this->makePayload([
                 'type' => 'exam',
                 'teacher_id' => $teacher->id,
-                'is_consultation' => true,   // ← было по умолчанию false
+                'is_consultation' => true,
                 'semester' => 7,
             ]))
             ->assertOk();
@@ -505,7 +549,7 @@ class ExamScheduleApiTest extends TestCase
         $this->assertDatabaseMissing('exam_schedules', ['id' => $schedule->id]);
     }
 
-    public function test_teacher_cannot_delete_own_or_foreign(): void
+    public function test_teacher_can_delete_own_consultation(): void
     {
         [$teacherUser, $teacher] = $this->createTeacherUser();
 
@@ -517,7 +561,31 @@ class ExamScheduleApiTest extends TestCase
 
         $this->actingAs($teacherUser)
             ->deleteJson('/api/schedules/' . $own->id)
+            ->assertOk();
+
+        $this->assertDatabaseMissing('exam_schedules', ['id' => $own->id]);
+    }
+
+    public function test_teacher_cannot_delete_own_exam(): void
+    {
+        [$teacherUser, $teacher] = $this->createTeacherUser();
+
+        $own = $this->makeSchedule([
+            'type' => 'exam',
+            'teacher_id' => $teacher->id,
+            'is_consultation' => false,
+        ]);
+
+        $this->actingAs($teacherUser)
+            ->deleteJson('/api/schedules/' . $own->id)
             ->assertStatus(403);
+
+        $this->assertDatabaseHas('exam_schedules', ['id' => $own->id]);
+    }
+
+    public function test_teacher_cannot_delete_foreign_consultation(): void
+    {
+        [$teacherUser, $teacher] = $this->createTeacherUser();
 
         $foreign = $this->makeSchedule([
             'type' => 'exam',
@@ -528,6 +596,8 @@ class ExamScheduleApiTest extends TestCase
         $this->actingAs($teacherUser)
             ->deleteJson('/api/schedules/' . $foreign->id)
             ->assertStatus(403);
+
+        $this->assertDatabaseHas('exam_schedules', ['id' => $foreign->id]);
     }
 
     public function test_non_privileged_role_cannot_delete(): void
@@ -556,7 +626,7 @@ class ExamScheduleApiTest extends TestCase
         ]);
 
         $this->actingAs($office)
-            ->getJson('/api/schedules')
+            ->getJson('/api/schedules?is_consultation=0')
             ->assertOk()
             ->assertJsonCount(2, 'data');
 
@@ -564,6 +634,20 @@ class ExamScheduleApiTest extends TestCase
             ->getJson('/api/schedules?is_consultation=1')
             ->assertOk()
             ->assertJsonCount(1, 'data');
+    }
+
+    public function test_tab_consultations_filter(): void
+    {
+        $office = $this->createStudyOffice();
+
+        $this->makeSchedule(['is_consultation' => false]);
+        $this->makeSchedule(['is_consultation' => true]);
+
+        $this->actingAs($office)
+            ->getJson('/api/schedules?tab=consultations')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.is_consultation', true);
     }
 
     public function test_type_filter(): void
@@ -621,7 +705,7 @@ class ExamScheduleApiTest extends TestCase
             ->assertJsonPath('per_page', 100);
     }
 
-    public function test_user_sees_only_own_group(): void
+    public function test_user_sees_all_groups(): void
     {
         $this->makeSchedule(['group_id' => $this->dict['group']->id]);
 
@@ -639,8 +723,7 @@ class ExamScheduleApiTest extends TestCase
 
         $response = $this->actingAs($cadet)->getJson('/api/schedules')->assertOk();
 
-        $this->assertSame(1, $response->json('total'));
-        $this->assertSame($this->dict['group']->id, $response->json('data.0.group_id'));
+        $this->assertSame(2, $response->json('total'));
     }
 
     public function test_curator_sees_only_own_groups(): void
@@ -692,7 +775,7 @@ class ExamScheduleApiTest extends TestCase
         }
     }
 
-    public function test_user_cannot_override_group_filter(): void
+    public function test_user_can_filter_by_group(): void
     {
         $this->makeSchedule(['group_id' => $this->dict['group']->id]);
 
@@ -710,6 +793,43 @@ class ExamScheduleApiTest extends TestCase
 
         $response = $this->actingAs($cadet)
             ->getJson('/api/schedules?group_id=' . $otherGroup->id)
+            ->assertOk();
+
+        $this->assertSame(1, $response->json('total'));
+        $this->assertSame($otherGroup->id, $response->json('data.0.group_id'));
+    }
+
+    public function test_sergeant_sees_all_groups(): void
+    {
+        $this->makeSchedule(['group_id' => $this->dict['group']->id]);
+
+        $otherGroup = Group::create([
+            'company_id' => $this->dict['group']->company_id,
+            'name' => 'Другая-' . uniqid(),
+        ]);
+        $this->makeSchedule(['group_id' => $otherGroup->id]);
+
+        $sergeant = User::factory()->create(['role' => 'sergeant']);
+
+        $response = $this->actingAs($sergeant)->getJson('/api/schedules')->assertOk();
+
+        $this->assertSame(2, $response->json('total'));
+    }
+
+    public function test_sergeant_can_filter_by_group(): void
+    {
+        $this->makeSchedule(['group_id' => $this->dict['group']->id]);
+
+        $otherGroup = Group::create([
+            'company_id' => $this->dict['group']->company_id,
+            'name' => 'Другая-' . uniqid(),
+        ]);
+        $this->makeSchedule(['group_id' => $otherGroup->id]);
+
+        $sergeant = User::factory()->create(['role' => 'sergeant']);
+
+        $response = $this->actingAs($sergeant)
+            ->getJson('/api/schedules?group_id=' . $this->dict['group']->id)
             ->assertOk();
 
         $this->assertSame(1, $response->json('total'));
