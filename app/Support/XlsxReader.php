@@ -130,7 +130,7 @@ class XlsxReader
 
         foreach ($rowMatches[1] as $rowXml) {
             preg_match_all(
-                '#<c\b([^>]*)(?:/>|>(.*?)</c>)#su',
+                '#<c\b([^>]*?)(?:/>|>(.*?)</c>)#su',
                 $rowXml,
                 $cellMatches,
                 PREG_SET_ORDER
