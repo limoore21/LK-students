@@ -2,15 +2,24 @@
 
 namespace App\Models\ExamSchedule;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Group;
+use App\Models\Room;
+use App\Models\Subject;
+use App\Models\Teacher;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ExamSchedule extends Model
 {
-    use HasFactory;
+    public const TYPE_LABELS = [
+        'exam'      => 'Экзамен',
+        'diff_cert' => 'Диф. зачёт',
+    ];
 
-    protected $table = 'exam_schedules';
+    public const FORMAT_LABELS = [
+        'oral'     => 'Устный',
+        'written'  => 'Письменный',
+        'computer' => 'Компьютерный',
+    ];
 
     protected $fillable = [
         'type',
@@ -29,7 +38,6 @@ class ExamSchedule extends Model
         'starts_at'       => 'datetime',
         'ends_at'         => 'datetime',
         'is_consultation' => 'boolean',
-        'semester'        => 'integer',
     ];
 
     protected $appends = [
@@ -40,19 +48,16 @@ class ExamSchedule extends Model
         'consultation_label',
     ];
 
-    public const TYPE_LABELS = [
-        'exam'      => 'Экзамен',
-        'diff_cert' => 'Диф. зачёт',
-    ];
-
-    public const FORMAT_LABELS = [
-        'oral'     => 'Устный',
-        'written'  => 'Письменный',
-        'computer' => 'Компьютерный',
-    ];
-
+    /**
+     * Отображаемый тип:
+     *  - is_consultation = 1 → «Консультация»
+     *  - иначе → «Экзамен» / «Диф. зачёт»
+     */
     public function getTypeLabelAttribute(): string
     {
+        if ($this->is_consultation) {
+            return 'Консультация';
+        }
         return self::TYPE_LABELS[$this->type] ?? (string) $this->type;
     }
 
@@ -76,23 +81,23 @@ class ExamSchedule extends Model
         return $this->is_consultation ? 'Да' : 'Нет';
     }
 
-    public function subject(): BelongsTo
+    public function subject()
     {
-        return $this->belongsTo(\App\Models\Subject::class, 'subject_id');
+        return $this->belongsTo(Subject::class);
     }
 
-    public function group(): BelongsTo
+    public function group()
     {
-        return $this->belongsTo(\App\Models\Group::class, 'group_id');
+        return $this->belongsTo(Group::class);
     }
 
-    public function teacher(): BelongsTo
+    public function teacher()
     {
-        return $this->belongsTo(\App\Models\Teacher::class, 'teacher_id');
+        return $this->belongsTo(Teacher::class);
     }
 
-    public function room(): BelongsTo
+    public function room()
     {
-        return $this->belongsTo(\App\Models\Room::class, 'room_id');
+        return $this->belongsTo(Room::class);
     }
 }
