@@ -27,6 +27,7 @@
                             <a href="{{ route('bells.changes.create') }}" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2 px-4 rounded whitespace-nowrap transition">Изменить звонки на дату</a>
                         @endif
                         <a href="{{ route('bells.print') }}" target="_blank" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-semibold py-2 px-4 rounded whitespace-nowrap transition">Печать расписания</a>
+                        <a href="{{ route('bells.print.pdf') }}" target="_blank" class="bg-slate-900 hover:bg-black text-white font-semibold py-2 px-4 rounded whitespace-nowrap transition">Скачать PDF</a>
                     </div>
 
                     <table class="min-w-full divide-y divide-slate-200 mt-4 border border-slate-200">
