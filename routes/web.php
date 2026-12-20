@@ -84,13 +84,12 @@ Route::middleware(['auth'])->group(function () {
     // Модуль оценок и посещаемости
     require __DIR__.'/journal-grades/journal-grades.php';
 
-    // ==========================================
     // МОДУЛЬ РАСПИСАНИЯ ЗВОНКОВ
-    // ==========================================
 
     // Просмотр (доступно всем авторизованным)
     Route::get('bells/templates', [BellScheduleController::class, 'index'])->name('bells.templates.index');
     Route::get('bells/print', [BellScheduleController::class, 'print'])->name('bells.print');
+    Route::get('bells/print/pdf', [BellScheduleController::class, 'printPdf'])->name('bells.print.pdf');
     Route::get('bells', function () {
         return redirect()->route('bells.templates.index');
     })->name('bells.index');
