@@ -215,7 +215,7 @@
                 </table>
             </div>
 
-            <div class="mt-4">{{ $examSchedules->links() }}</div>
+            <div class="mt-4">{{ $examSchedules->links() }} </div>
         </div>
     </div>
 </x-app-layout>
