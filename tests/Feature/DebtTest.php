@@ -22,6 +22,11 @@ class DebtTest extends TestCase
         return User::factory()->create(['role' => 'user']);
     }
 
+    protected function createStudyOffice(): User
+    {
+        return User::factory()->create(['role' => 'study_office']);
+    }
+
     protected function createSubject(): Subject
     {
         return Subject::create(['name' => 'Математика']);
@@ -124,7 +129,7 @@ class DebtTest extends TestCase
         $response->assertSessionHasErrors('student_id');
     }
 
-    public function test_admin_can_delete_debt(): void
+    public function test_closing_debt_deletes_it(): void
     {
         $admin = $this->createAdmin();
         $cadet = $this->createCadet();
@@ -133,14 +138,65 @@ class DebtTest extends TestCase
         $debt = Debt::create([
             'student_id' => $cadet->id,
             'subject_id' => $subject->id,
-            'description' => 'Удаляемый долг',
+            'description' => 'Закрываемый долг',
             'status' => 'open',
             'created_by' => $admin->id,
         ]);
 
-        $response = $this->actingAs($admin)->delete('/debts/' . $debt->id);
+        $response = $this->actingAs($admin)->put('/debts/' . $debt->id, [
+            'student_id' => $cadet->id,
+            'subject_id' => $subject->id,
+            'description' => 'Закрываемый долг',
+            'status' => 'closed',
+        ]);
 
         $response->assertRedirect('/debts');
         $this->assertDatabaseMissing('debts', ['id' => $debt->id]);
+    }
+
+    public function test_study_office_can_see_all_and_close_debt(): void
+    {
+        $office = $this->createStudyOffice();
+        $cadet = $this->createCadet();
+        $subject = $this->createSubject();
+        $admin = $this->createAdmin();
+
+        $debt = Debt::create([
+            'student_id' => $cadet->id,
+            'subject_id' => $subject->id,
+            'description' => 'Долг для отделения',
+            'status' => 'open',
+            'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($office)->get('/debts')->assertStatus(200);
+        $this->actingAs($office)->get('/debts/create')->assertStatus(403);
+
+        $response = $this->actingAs($office)->put('/debts/' . $debt->id, [
+            'student_id' => $cadet->id,
+            'subject_id' => $subject->id,
+            'description' => 'Долг для отделения',
+            'status' => 'closed',
+        ]);
+        $response->assertRedirect('/debts');
+        $this->assertDatabaseMissing('debts', ['id' => $debt->id]);
+    }
+
+    public function test_destroy_route_is_disabled(): void
+    {
+        $admin = $this->createAdmin();
+        $cadet = $this->createCadet();
+        $subject = $this->createSubject();
+
+        $debt = Debt::create([
+            'student_id' => $cadet->id,
+            'subject_id' => $subject->id,
+            'description' => 'Нельзя удалить',
+            'status' => 'open',
+            'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)->delete('/debts/' . $debt->id)->assertStatus(403);
+        $this->assertDatabaseHas('debts', ['id' => $debt->id]);
     }
 }

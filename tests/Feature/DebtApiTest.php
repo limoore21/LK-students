@@ -22,12 +22,15 @@ class DebtApiTest extends TestCase
         return User::factory()->create(['role' => 'user']);
     }
 
-    protected function createSubject(): Subject
+    protected function createSubject(?int $teacherId = null): Subject
     {
-        return Subject::create(['name' => 'Математика']);
+        $data = ['name' => 'Математика'];
+        if ($teacherId !== null) {
+            $data['teacher_id'] = $teacherId;
+        }
+        return Subject::create($data);
     }
 
-    /** 1. Курсант видит только свои долги через API */
     public function test_cadet_sees_only_own_debts_api(): void
     {
         $cadet1 = $this->createCadet();
@@ -59,7 +62,6 @@ class DebtApiTest extends TestCase
         $response->assertJsonMissing(['description' => 'Долг 2']);
     }
 
-    /** 2. Админ видит все долги через API */
     public function test_admin_sees_all_debts_api(): void
     {
         $admin = $this->createAdmin();
@@ -80,7 +82,6 @@ class DebtApiTest extends TestCase
         $response->assertJsonCount(1);
     }
 
-    /** 3. Админ может создать долг через API */
     public function test_admin_can_create_debt_api(): void
     {
         $admin = $this->createAdmin();
@@ -101,7 +102,6 @@ class DebtApiTest extends TestCase
         ]);
     }
 
-    /** 4. Курсант не может создать долг через API (403) */
     public function test_cadet_cannot_create_debt_api(): void
     {
         $cadet = $this->createCadet();
@@ -115,5 +115,28 @@ class DebtApiTest extends TestCase
         ]);
 
         $response->assertStatus(403);
+    }
+
+    public function test_closing_debt_via_api_deletes_it(): void
+    {
+        $admin = $this->createAdmin();
+        $cadet = $this->createCadet();
+        $subject = $this->createSubject();
+
+        $debt = Debt::create([
+            'student_id' => $cadet->id,
+            'subject_id' => $subject->id,
+            'description' => 'Закрыть через API',
+            'status' => 'open',
+            'created_by' => $admin->id,
+        ]);
+
+        $response = $this->actingAs($admin)->putJson('/api/debts/' . $debt->id, [
+            'description' => 'Закрыть через API',
+            'status' => 'closed',
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertDatabaseMissing('debts', ['id' => $debt->id]);
     }
 }
