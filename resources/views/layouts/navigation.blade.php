@@ -77,11 +77,9 @@
 
                             <div class="px-4 py-1.5 mt-1 border-t border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Документы и сервисы</div>
                             @if($role === 'user')
-                                <x-dropdown-link :href="route('student.requests.index')">Мои заявки на справки</x-dropdown-link>
                                 <x-dropdown-link :href="route('achievements.index')">Мои достижения</x-dropdown-link>
                                 <x-dropdown-link :href="route('student.reports.index')">Рапорты</x-dropdown-link>
                             @elseif($role === 'study_office')
-                                <x-dropdown-link :href="route('study-office.requests.index')">Заявки на справки</x-dropdown-link>
                                 <x-dropdown-link :href="route('study-office.reports.index')">Рапорты</x-dropdown-link>
                             @elseif($role === 'curator')
                                 <x-dropdown-link :href="route('curator.reports.index')">Согласование рапортов</x-dropdown-link>
@@ -189,14 +187,11 @@
                 {{ __('Экзамены и диф. зачёты') }}
             </x-responsive-nav-link>
             @if($role === 'user')
-                <x-responsive-nav-link :href="route('student.requests.index')" :active="request()->routeIs('student.requests.*')">
-                    {{ __('Мои заявки на справки') }}
-                </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('achievements.index')" :active="request()->routeIs('achievements.*')">
                     {{ __('Мои достижения') }}
                 </x-responsive-nav-link>
             @endif
-            <a href="https://github.com/limoore21/LK-students"
+            <a href="https://github.com"
                target="_blank"
                rel="noopener noreferrer"
                class="flex items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">
@@ -238,3 +233,4 @@
         </div>
     </div>
 </nav>
+
