@@ -34,7 +34,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <h3 class="text-lg font-semibold text-slate-900">Импорт расписания (Excel)</h3>
                         <span class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
-                            Формат: .xlsx / .csv (на 2 недели)
+                            Поддерживаемые форматы: XLSX или CSV (UTF-8)
                         </span>
                     </div>
 
