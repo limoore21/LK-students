@@ -83,55 +83,58 @@ class StudyOfficeReportController extends Controller
     )]
 
        #[OA\Post(
-        path: '/study-office/reports/{id}/decide',
-        summary: 'Вынести решение по рапорту',
-        description: 'Зав. отделением принимает итоговое решение: одобрить / отклонить / запросить уточнение. При needs_clarification рапорт возвращается курсанту для повторной подачи.',
-        tags: ['Рапорты - Зав. отделением'],
-        parameters: [
-            new OA\Parameter(
-                name: 'id',
-                in: 'path',
-                required: true,
-                schema: new OA\Schema(type: 'integer'),
-                description: 'ID рапорта'
-            )
-        ],
-        requestBody: new OA\RequestBody(
+    path: '/study-office/reports/{id}/decide',
+    summary: 'Вынести итоговое решение по рапорту',
+    description: 'Зав. отделением принимает решение: approved / rejected / needs_clarification. '
+        . 'При needs_clarification рапорт возвращается курсанту для повторной подачи. '
+        . 'Курсант получает уведомление с текстом резолюции.',
+    tags: ['Рапорты - Зав. отделением'],
+    parameters: [
+        new OA\Parameter(
+            name: 'id',
+            in: 'path',
             required: true,
-            content: new OA\MediaType(
-                mediaType: 'multipart/form-data',
-                schema: new OA\Schema(
-                    required: ['resolution_type', 'resolution_text'],
-                    properties: [
-                        new OA\Property(
-                            property: 'resolution_type',
-                            type: 'string',
-                            enum: ['approved', 'rejected', 'needs_clarification'],
-                            description: 'Тип решения',
-                            example: 'approved'
-                        ),
-                        new OA\Property(
-                            property: 'resolution_text',
-                            type: 'string',
-                            description: 'Текст резолюции',
-                            example: 'Одобрено'
-                        ),
-                        new OA\Property(
-                            property: 'file',
-                            type: 'string',
-                            format: 'binary',
-                            description: 'Файл решения (PDF/DOCX/JPG/PNG, до 5 МБ, опционально)'
-                        ),
-                    ]
-                )
+            schema: new OA\Schema(type: 'integer'),
+            description: 'ID рапорта'
+        )
+    ],
+    requestBody: new OA\RequestBody(
+        required: true,
+        content: new OA\MediaType(
+            mediaType: 'multipart/form-data',
+            schema: new OA\Schema(
+                required: ['resolution_type', 'resolution_text'],
+                properties: [
+                    new OA\Property(
+                        property: 'resolution_type',
+                        type: 'string',
+                        enum: ['approved', 'rejected', 'needs_clarification'],
+                        description: 'Тип решения',
+                        example: 'approved'
+                    ),
+                    new OA\Property(
+                        property: 'resolution_text',
+                        type: 'string',
+                        maxLength: 2000,
+                        description: 'Текст резолюции (обязательно)',
+                        example: 'Одобрено'
+                    ),
+                    new OA\Property(
+                        property: 'file',
+                        type: 'string',
+                        format: 'binary',
+                        description: 'Файл решения (PDF/DOCX/JPG/PNG, до 5 МБ, опционально)'
+                    ),
+                ]
             )
-        ),
-        responses: [
-            new OA\Response(response: 302, description: 'Решение сохранено, курсант уведомлён'),
-            new OA\Response(response: 404, description: 'Рапорт не найден'),
-            new OA\Response(response: 422, description: 'Ошибка валидации'),
-        ]
-    )]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Решение сохранено, курсант уведомлён'),
+        new OA\Response(response: 404, description: 'Рапорт не найден'),
+        new OA\Response(response: 422, description: 'Ошибка валидации'),
+    ]
+)]
    public function decide(Request $request, $id)
 {
     $request->validate([
