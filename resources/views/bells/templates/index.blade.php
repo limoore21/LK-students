@@ -77,11 +77,11 @@
                                 </tr>
                             </thead>
                             <tbody class="bg-white divide-y divide-slate-200">
-                                @forelse($defaultTemplate->slots->sortBy('pair_number') as $slot)
+                                @forelse($defaultTemplate->slots->sortBy('start_time') as $slot)
                                 <tr class="hover:bg-slate-50">
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->pair_number }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->start_time }}</td>
-                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->end_time }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->pair_number == 0 ? 'Классный час' : $slot->pair_number }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ \Carbon\Carbon::parse($slot->start_time)->format('H:i') }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ \Carbon\Carbon::parse($slot->end_time)->format('H:i') }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $slot->break_minutes }}</td>
                                 </tr>
                                 @empty
