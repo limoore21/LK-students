@@ -1,7 +1,12 @@
 @php
     $role = strtolower(str_replace(' ', '_', trim((string) (auth()->user()?->role ?? ''))));
     $fullAccess = in_array($role, ['study_office', 'dispatcher'], true);
-    $showActions = ($activeTab === 'consultations') && ($canManageAny || $isTeacher);
+
+    // Колонка «Действия»:
+    //  - staff (study_office / dispatcher) — всегда
+    //  - teacher — только на вкладке «Консультации»
+    //  - остальные — никогда
+    $showActions = $fullAccess || ($isTeacher && $activeTab === 'consultations');
 @endphp
 
 <x-app-layout>
@@ -175,14 +180,17 @@
                                         $canEdit = false;
                                         $canDelete = false;
 
-                                        if (in_array($role, ['study_office', 'dispatcher'], true)) {
+                                        if ($fullAccess) {
+                                            // staff — любые записи
                                             $canEdit = true;
                                             $canDelete = true;
                                         } elseif (
-                                            $role === 'teacher'
+                                            $isTeacher
+                                            && $activeTab === 'consultations'
                                             && $currentTeacherId
                                             && (int) $schedule->teacher_id === (int) $currentTeacherId
                                         ) {
+                                            // teacher — только свои консультации
                                             $canEdit = true;
                                             $canDelete = true;
                                         }
