@@ -1,3 +1,9 @@
+@php
+    $role = strtolower(str_replace(' ', '_', trim((string) (auth()->user()?->role ?? ''))));
+    $fullAccess = in_array($role, ['study_office', 'dispatcher'], true);
+    $showActions = ($activeTab === 'consultations') && ($canManageAny || $isTeacher);
+@endphp
+
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col gap-4">
@@ -11,11 +17,6 @@
                        class="px-4 py-2 bg-white border border-slate-300 text-slate-800 text-sm rounded-md hover:bg-slate-50">
                         ← На главную
                     </a>
-
-                    @php
-                        $role = strtolower(str_replace(' ', '_', trim((string) (auth()->user()?->role ?? ''))));
-                        $fullAccess = in_array($role, ['study_office', 'dispatcher'], true);
-                    @endphp
 
                     @if ($fullAccess)
                         @if ($activeTab === 'consultations')
@@ -54,6 +55,7 @@
                 </a>
             </div>
 
+            {{-- Фильтры --}}
             @if ($showFilters)
                 <form method="GET" action="{{ route('examSchedules.index') }}">
                     <input type="hidden" name="tab" value="{{ $activeTab }}">
@@ -143,7 +145,7 @@
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Преподаватель</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Аудитория</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Семестр</th>
-                        @if ($canManageAny || $isTeacher)
+                        @if ($showActions)
                             <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Действия</th>
                         @endif
                     </tr>
@@ -167,25 +169,22 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->room?->number }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-900">{{ $schedule->semester }}</td>
 
-                            @if ($canManageAny || $isTeacher)
+                            @if ($showActions)
                                 <td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">
                                     @php
-                                        $userRole = strtolower(str_replace(' ', '_', trim((string) (auth()->user()?->role ?? ''))));
                                         $canEdit = false;
                                         $canDelete = false;
 
-                                        if (in_array($userRole, ['study_office', 'dispatcher'], true)) {
+                                        if (in_array($role, ['study_office', 'dispatcher'], true)) {
                                             $canEdit = true;
                                             $canDelete = true;
                                         } elseif (
-                                            $userRole === 'teacher'
+                                            $role === 'teacher'
                                             && $currentTeacherId
                                             && (int) $schedule->teacher_id === (int) $currentTeacherId
                                         ) {
                                             $canEdit = true;
-                                            if ($schedule->is_consultation) {
-                                                $canDelete = true;
-                                            }
+                                            $canDelete = true;
                                         }
                                     @endphp
 
@@ -206,7 +205,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ ($canManageAny || $isTeacher) ? 10 : 9 }}" class="px-6 py-4 text-center text-sm text-slate-500">
+                            <td colspan="{{ $showActions ? 10 : 9 }}" class="px-6 py-4 text-center text-sm text-slate-500">
                                 Записей нет
                             </td>
                         </tr>
@@ -215,7 +214,7 @@
                 </table>
             </div>
 
-            <div class="mt-4">{{ $examSchedules->links() }} </div>
+            <div class="mt-4">{{ $examSchedules->links() }}</div>
         </div>
     </div>
 </x-app-layout>

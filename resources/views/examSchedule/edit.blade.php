@@ -44,6 +44,7 @@
             <form action="{{ route('examSchedules.update', $schedule) }}" method="POST">
                 @csrf
                 @method('PUT')
+                <input type="hidden" name="is_consultation" value="{{ $schedule->is_consultation ? 1 : 0 }}">
 
                 <table class="min-w-full divide-y divide-slate-200 bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
                     <tbody class="divide-y divide-slate-200">
@@ -146,16 +147,6 @@
                             <input type="number" name="semester" min="1" max="10" required
                                    value="{{ old('semester', $schedule->semester ?? 5) }}"
                                    class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Консультация</th>
-                        <td class="px-6 py-4 text-sm text-slate-900">
-                            <input type="hidden" name="is_consultation" value="0">
-                            <input type="checkbox" name="is_consultation" value="1"
-                                   @checked(old('is_consultation', $schedule->is_consultation))
-                                   class="rounded border-slate-300 text-slate-900 focus:ring-blue-900 shadow-sm">
                         </td>
                     </tr>
                     </tbody>
