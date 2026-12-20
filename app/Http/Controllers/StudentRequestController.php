@@ -73,7 +73,69 @@ class StudentRequestController extends Controller
             in: 'path',
             required: true,
             schema: new OA\Schema(type: 'integer'))], responses: [new OA\Response(response: 302, description: 'Отменено')])]
-    public function cancel(Request $httpRequest, DocumentRequest $request): RedirectResponse
+    #[OA\Get(
+        path: '/student/requests/{request}/edit',
+        summary: 'Форма редактирования заявки (только в статусе pending)',
+        tags: ['Заявки и справки'],
+        parameters: [new OA\Parameter(
+            name: 'request',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer')
+        )],
+        responses: [
+            new OA\Response(response: 200, description: 'OK'),
+            new OA\Response(response: 302, description: 'Недоступно для редактирования'),
+        ]
+    )]
+    public function edit(Request $httpRequest, DocumentRequest $request): View|RedirectResponse
+    {
+        if ($request->user_id !== $httpRequest->user()->id) {
+            abort(403, 'Доступ к чужой заявке запрещён.');
+        }
+
+        if ($request->status !== 'pending') {
+            return redirect()
+                ->route('student.requests.index')
+                ->with('error', 'Редактировать можно только заявку в статусе «В ожидании».');
+        }
+
+        $documentTypes = DocumentType::all();
+
+        return view('student.requests.edit', compact('request', 'documentTypes'));
+    }
+
+    #[OA\Put(
+        path: '/student/requests/{request}',
+        summary: 'Сохранение изменений в заявке',
+        tags: ['Заявки и справки'],
+        parameters: [new OA\Parameter(
+            name: 'request',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer')
+        )],
+        responses: [new OA\Response(response: 302, description: 'Обновлено')]
+    )]
+    public function update(StoreRequestRequest $httpRequest, DocumentRequest $request): RedirectResponse
+    {
+        try {
+            $this->requestService->updateByStudent(
+                $request,
+                $httpRequest->user()->id,
+                $httpRequest->validated()
+            );
+
+            return redirect()
+                ->route('student.requests.index')
+                ->with('success', 'Изменения в заявке успешно сохранены.');
+        } catch (Exception $e) {
+            return redirect()
+                ->route('student.requests.index')
+                ->with('error', $e->getMessage());
+        }
+    }
+            public function cancel(Request $httpRequest, DocumentRequest $request): RedirectResponse
     {
         try {
             $this->requestService->cancelByStudent($request, $httpRequest->user()->id);

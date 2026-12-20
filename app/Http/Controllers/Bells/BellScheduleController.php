@@ -7,6 +7,7 @@ use App\Models\Bells\BellScheduleTemplate;
 use App\Models\Bells\BellScheduleSlot;
 use App\Http\Requests\Bells\BellScheduleTemplateRequest;
 use App\Http\Requests\Bells\BellScheduleSlotRequest;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 
@@ -162,5 +163,21 @@ class BellScheduleController extends Controller
         $templates = BellScheduleTemplate::with('slots')->get();
 
         return view('bells.print', compact('templates'));
+    }
+
+    #[OA\Get(
+        path: '/bells/print/pdf',
+        summary: 'Скачать PDF расписания звонков',
+        tags: ['Расписание и звонки'],
+        responses: [new OA\Response(response: 200, description: 'PDF-файл')]
+    )]
+    public function printPdf()
+    {
+        $templates = BellScheduleTemplate::with('slots')->get();
+
+        $pdf = Pdf::loadView('bells.print-pdf', compact('templates'))
+            ->setPaper('a4', 'portrait');
+
+        return $pdf->download('raspisanie-zvonkov.pdf');
     }
 }

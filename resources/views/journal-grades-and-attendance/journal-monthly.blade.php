@@ -28,8 +28,12 @@
                         Сводка за месяц
                     </a>
 
-                    @if($groups->isNotEmpty())
-                        <a href="{{ route('journal-grades.journal.monthly.export', request()->query()) }}"
+                    @if($groups->isNotEmpty() && $selectedGroupId)
+                        <a href="{{ route('journal-grades.journal.monthly.export', [
+                                'group_id' => $selectedGroupId,
+                                'month' => $month,
+                                'year' => $year,
+                            ]) }}"
                            class="px-4 py-2 text-sm rounded-md bg-emerald-700 text-white font-medium hover:bg-emerald-800">
                             Экспорт Excel
                         </a>

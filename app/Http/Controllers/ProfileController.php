@@ -69,7 +69,7 @@ class ProfileController extends Controller
         path: '/profile/avatar',
         summary: 'Загрузка аватарки',
         tags: ['Профиль'],
-        responses: [new OA\Response(response: 302, description: 'Аватар отправлен на модерацию')]
+        responses: [new OA\Response(response: 302, description: 'Аватар обновлён')]
     )]
     public function updateAvatar(Request $request): RedirectResponse
     {
@@ -86,7 +86,8 @@ class ProfileController extends Controller
 
             $path = $request->file('avatar')->store('avatars', 'public');
 
-            $status = in_array($user->role, ['sergeant', 'admin']) ? 'approved' : 'pending';
+            // Все роли, кроме курсанта (user), получают сразу approved
+            $status = $user->role === 'user' ? 'pending' : 'approved';
 
             $user->forceFill([
                 'avatar_path' => $path,

@@ -2,7 +2,13 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-4">
             <h2 class="font-semibold text-xl text-slate-900 leading-tight">
-                Добавление записи в расписание экзаменов
+                @if ($currentTeacher)
+                    Добавление записи (преподаватель)
+                @elseif (!empty($isConsultation))
+                    Добавление консультации
+                @else
+                    Добавление записи в расписание экзаменов
+                @endif
             </h2>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -20,9 +26,20 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="mb-4 p-4 bg-emerald-50/70 border border-emerald-200 text-emerald-800 rounded">
-                Доступны все типы записей (экзамен, диф. зачёт, консультация) и любой преподаватель.
-            </div>
+            @if ($currentTeacher)
+                <div class="mb-4 p-4 bg-blue-50/70 border border-blue-200 text-slate-900 rounded">
+                    Режим преподавателя: запись будет добавлена от вашего имени как <strong>консультация</strong>.
+                    Преподаватель: <strong>{{ $currentTeacher->full_name }}</strong>.
+                </div>
+            @elseif (!empty($isConsultation))
+                <div class="mb-4 p-4 bg-blue-50/70 border border-blue-200 text-slate-900 rounded">
+                    Создаётся <strong>консультация</strong>.
+                </div>
+            @else
+                <div class="mb-4 p-4 bg-emerald-50/70 border border-emerald-200 text-emerald-800 rounded">
+                    Доступны типы: экзамен, диф. зачёт.
+                </div>
+            @endif
 
             @if ($errors->any())
                 <div class="mb-4 p-4 bg-rose-50/70 border border-rose-200 text-rose-800 rounded">
@@ -36,6 +53,7 @@
 
             <form action="{{ route('examSchedules.store') }}" method="POST">
                 @csrf
+                <input type="hidden" name="is_consultation" value="{{ !empty($isConsultation) ? 1 : 0 }}">
 
                 <table class="min-w-full divide-y divide-slate-200 bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
                     <tbody class="divide-y divide-slate-200">
@@ -44,7 +62,7 @@
                         <td class="px-6 py-4 text-sm text-slate-900">
                             <select name="type" required class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
                                 @foreach ($typeLabels as $value => $label)
-                                    <option value="{{ $value }}" @selected(old('type') === $value)>{{ $label }}</option>
+                                    <option value="{{ $value }}" @selected(old('type', $currentTeacher ? 'exam' : null) === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
                         </td>
@@ -104,12 +122,17 @@
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Преподаватель</th>
                         <td class="px-6 py-4 text-sm text-slate-900">
-                            <select name="teacher_id" required class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
-                                <option value="">Выберите преподавателя</option>
-                                @foreach ($teachers as $teacher)
-                                    <option value="{{ $teacher->id }}" @selected(old('teacher_id') == $teacher->id)>{{ $teacher->full_name }}</option>
-                                @endforeach
-                            </select>
+                            @if ($currentTeacher)
+                                <input type="hidden" name="teacher_id" value="{{ $currentTeacher->id }}">
+                                <span class="font-medium">{{ $currentTeacher->full_name }}</span>
+                            @else
+                                <select name="teacher_id" required class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
+                                    <option value="">Выберите преподавателя</option>
+                                    @foreach ($teachers as $teacher)
+                                        <option value="{{ $teacher->id }}" @selected(old('teacher_id') == $teacher->id)>{{ $teacher->full_name }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
                         </td>
                     </tr>
 
@@ -131,16 +154,6 @@
                             <input type="number" name="semester" min="1" max="10" required
                                    value="{{ old('semester', 5) }}"
                                    class="border-slate-300 focus:border-blue-900 focus:ring-blue-900 rounded-md shadow-sm text-sm">
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Консультация</th>
-                        <td class="px-6 py-4 text-sm text-slate-900">
-                            <input type="hidden" name="is_consultation" value="0">
-                            <input type="checkbox" name="is_consultation" value="1"
-                                   @checked(old('is_consultation'))
-                                   class="rounded border-slate-300 text-slate-900 focus:ring-blue-900 shadow-sm">
                         </td>
                     </tr>
                     </tbody>
