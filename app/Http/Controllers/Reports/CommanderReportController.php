@@ -63,25 +63,34 @@ class CommanderReportController extends Controller
     }
 
     #[OA\Post(
-        path: '/commander/reports/{id}/approve',
-        summary: 'Согласовать рапорт командиром',
-        description: 'Командир роты одобряет рапорт. Для объяснительной записки статус сразу меняется на approved, для обычного рапорта — если куратор уже согласовал, статус pending_head_approval.',
-        tags: ['Рапорты - Командир'],
-        parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
-        ],
-        requestBody: new OA\RequestBody(
-            content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: 'comment', type: 'string', example: 'Ок'),
-                ]
-            )
-        ),
-        responses: [
-            new OA\Response(response: 302, description: 'Рапорт согласован'),
-            new OA\Response(response: 404, description: 'Рапорт или согласование не найдены'),
-        ]
-    )]
+    path: '/commander/reports/{id}/approve',
+    summary: 'Согласовать рапорт командиром роты',
+    description: 'Командир роты одобряет рапорт. Для объяснительной записки статус сразу меняется на approved. '
+        . 'Для обычного рапорта — если куратор уже согласовал, статус меняется на pending_head_approval.',
+    tags: ['Рапорты - Командир'],
+    parameters: [
+        new OA\Parameter(
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer')
+        )
+    ],
+    requestBody: new OA\RequestBody(
+        content: new OA\JsonContent(
+            properties: [
+                new OA\Property(property: 'comment', type: 'string',
+                    description: 'Комментарий к согласованию (опционально)',
+                    example: 'Ок'),
+            ]
+        )
+    ),
+    responses: [
+        new OA\Response(response: 302, description: 'Рапорт согласован'),
+        new OA\Response(response: 404, description: 'Рапорт или согласование не найдены'),
+        new OA\Response(response: 422, description: 'Ошибка валидации'),
+    ]
+)]
 
    public function approve(Request $request, $id)
 {
@@ -182,24 +191,34 @@ class CommanderReportController extends Controller
     #[OA\Post(
     path: '/commander/reports/{id}/return',
     summary: 'Вернуть рапорт на доработку',
+    description: 'Командир роты возвращает рапорт курсанту со статусом returned. '
+        . 'Курсант может подать его повторно через /student/reports/{id}/resubmit.',
     tags: ['Рапорты - Командир'],
     parameters: [
-        new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))
+        new OA\Parameter(
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: new OA\Schema(type: 'integer')
+        )
     ],
     requestBody: new OA\RequestBody(
         required: true,
         content: new OA\JsonContent(
             required: ['comment'],
             properties: [
-                new OA\Property(property: 'comment', type: 'string', example: 'Уточните причину')
+                new OA\Property(property: 'comment', type: 'string',
+                    description: 'Причина возврата (обязательно)',
+                    example: 'Не хватает подтверждающих документов'),
             ]
         )
     ),
     responses: [
-        new OA\Response(response: 302, description: 'Рапорт возвращён'),
-        new OA\Response(response: 422, description: 'Комментарий обязателен')
+        new OA\Response(response: 302, description: 'Рапорт возвращён на доработку'),
+        new OA\Response(response: 404, description: 'Рапорт или согласование не найдены'),
+        new OA\Response(response: 422, description: 'Ошибка валидации'),
     ]
-    )]
+)]
 
     public function return(Request $request, $id)
     {
