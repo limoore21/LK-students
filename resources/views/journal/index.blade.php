@@ -123,7 +123,7 @@
                         @php $sig = $signatures->get($day->toDateString()); @endphp
                         <div class="border border-slate-200 rounded-md p-3 text-sm">
                             <div class="font-medium text-slate-900 mb-1">
-                                {{ $day->translatedFormat('l') }}, {{ $day->format('d.m.Y') }}
+                                {{ \App\Support\ScheduleDate::dayName($day) }}, {{ $day->format('d.m.Y') }}
                             </div>
                             <div class="flex flex-wrap gap-2">
                                 <span class="text-xs px-2 py-0.5 rounded {{ $sig?->sergeant_signed_at ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-600' }}">
@@ -169,7 +169,7 @@
                                 <th rowspan="2" class="border border-slate-300 px-2 py-1 text-left text-slate-700 min-w-[160px]">Курсант</th>
                                 @foreach ($days as $day)
                                     <th colspan="{{ $lessonCounts[$day->toDateString()] }}" class="border border-slate-300 px-1 py-1 text-center text-slate-700 uppercase">
-                                        {{ $day->translatedFormat('l') }}<br>
+                                        {{ \App\Support\ScheduleDate::dayName($day) }}<br>
                                         <span class="font-normal text-slate-600">{{ $day->format('d.m') }}</span>
                                         @php $sig = $signatures->get($day->toDateString()); @endphp
                                         @if ($sig?->sergeant_signed_at)
