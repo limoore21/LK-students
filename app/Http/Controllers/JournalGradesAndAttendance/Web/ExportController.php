@@ -193,7 +193,7 @@ class ExportController extends Controller
         $rows[] = [];
         $rows[] = [];
         $rows[] = ['Классный руководитель группы', '', '', '', '', ''];
-        $rows[] = ['Заведующий отделением ', '', '', '', '', ''];
+        $rows[] = ['Заведующий отделением', '', '', '', '', ''];
 
         $totalRowIndex = count($rows) - 5;
 
