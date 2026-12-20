@@ -65,6 +65,11 @@ class StudentAchievement extends Model
         return $this->belongsTo(self::class, 'parent_id');
     }
 
+    public function resubmissions(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id');
+    }
+
     public function history(): HasMany
     {
         return $this->hasMany(AchievementReviewHistory::class, 'achievement_id');

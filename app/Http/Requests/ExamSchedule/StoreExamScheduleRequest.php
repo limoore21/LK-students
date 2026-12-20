@@ -3,35 +3,32 @@
 namespace App\Http\Requests\ExamSchedule;
 
 use App\Models\ExamSchedule\ExamSchedule;
-use App\Models\Teacher;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreExamScheduleRequest extends FormRequest
 {
+    protected function normalizeRole(): ?string
+    {
+        $role = auth()->user()?->role;
+        if ($role === null) {
+            return null;
+        }
+        return strtolower(str_replace(' ', '_', trim((string) $role)));
+    }
+
     public function authorize(): bool
     {
-        return in_array(auth()->user()?->role, ['admin', 'dispatcher', 'teacher'], true);
+        return in_array($this->normalizeRole(), ['study_office', 'dispatcher'], true);
     }
 
     protected function prepareForValidation(): void
     {
-        $merge = [
+        $this->merge([
             'starts_at'       => $this->normalizeDate($this->starts_at),
             'ends_at'         => $this->normalizeDate($this->ends_at),
             'is_consultation' => $this->boolean('is_consultation'),
-        ];
-
-        if (auth()->check() && auth()->user()->role === 'teacher') {
-            $teacher = Teacher::where('user_id', auth()->id())->first();
-            $merge['type']            = 'exam';
-            $merge['is_consultation'] = true;
-            if ($teacher) {
-                $merge['teacher_id'] = $teacher->id;
-            }
-        }
-
-        $this->merge($merge);
+        ]);
     }
 
     private function normalizeDate($value): ?string
@@ -49,18 +46,8 @@ class StoreExamScheduleRequest extends FormRequest
 
     public function rules(): array
     {
-        $role = auth()->user()?->role;
-
         return [
-            'type' => [
-                'required',
-                Rule::in(array_keys(ExamSchedule::TYPE_LABELS)),
-                function ($attribute, $value, $fail) use ($role) {
-                    if ($role === 'teacher' && $value !== 'exam') {
-                        $fail('Преподаватель может добавлять только консультацию.');
-                    }
-                },
-            ],
+            'type'            => ['required', Rule::in(array_keys(ExamSchedule::TYPE_LABELS))],
             'starts_at'       => ['required', 'date_format:Y-m-d H:i'],
             'ends_at'         => ['required', 'date_format:Y-m-d H:i', 'after:starts_at'],
             'format_type'     => ['required', Rule::in(array_keys(ExamSchedule::FORMAT_LABELS))],
@@ -78,29 +65,6 @@ class StoreExamScheduleRequest extends FormRequest
         $validator->after(function ($validator) {
             if ($validator->errors()->isNotEmpty()) {
                 return;
-            }
-
-            $role = auth()->user()?->role;
-
-            // Преподаватель — только в своей группе (если у него уже есть группы)
-            if ($role === 'teacher') {
-                $teacher = Teacher::where('user_id', auth()->id())->first();
-                if ($teacher) {
-                    $teacherGroupIds = ExamSchedule::where('teacher_id', $teacher->id)
-                        ->pluck('group_id')
-                        ->unique()
-                        ->map(fn ($id) => (int) $id)
-                        ->all();
-
-                    if (!empty($teacherGroupIds)
-                        && !in_array((int) $this->input('group_id'), $teacherGroupIds, true)
-                    ) {
-                        $validator->errors()->add(
-                            'group_id',
-                            'Преподаватель может добавлять консультацию только в своей группе.'
-                        );
-                    }
-                }
             }
 
             $roomId   = $this->input('room_id');

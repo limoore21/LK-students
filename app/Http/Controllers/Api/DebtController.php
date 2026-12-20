@@ -4,15 +4,35 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Debts\Debt;
+use App\Models\Subject;
 use Illuminate\Http\Request;
 
 class DebtController extends Controller
 {
+    private function canCreate(): bool
+    {
+        return in_array(auth()->user()->role, ['admin', 'teacher', 'curator'], true);
+    }
+
+    private function canEdit(): bool
+    {
+        return in_array(auth()->user()->role, ['admin', 'teacher', 'curator', 'study_office'], true);
+    }
+
     public function index()
     {
-        if (auth()->user()->role === 'user') {
+        $role = auth()->user()->role;
+
+        if ($role === 'user') {
             $debts = Debt::with(['student', 'subject'])
                         ->where('student_id', auth()->id())
+                        ->latest()
+                        ->get();
+        } elseif ($role === 'teacher') {
+            $debts = Debt::with(['student', 'subject'])
+                        ->whereHas('subject', function ($q) {
+                            $q->where('teacher_id', auth()->id());
+                        })
                         ->latest()
                         ->get();
         } else {
@@ -28,12 +48,16 @@ class DebtController extends Controller
             return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
         }
 
+        if (auth()->user()->role === 'teacher' && $debt->subject?->teacher_id !== auth()->id()) {
+            return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
+        }
+
         return response()->json($debt->load(['student', 'subject']))->setEncodingOptions(JSON_UNESCAPED_UNICODE);
     }
 
     public function store(Request $request)
     {
-        if (auth()->user()->role === 'user') {
+        if (!$this->canCreate()) {
             return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
         }
 
@@ -44,6 +68,13 @@ class DebtController extends Controller
             'status' => 'required|in:open,rescheduled,pending_review,closed',
         ]);
 
+        if (auth()->user()->role === 'teacher') {
+            $subject = Subject::find($data['subject_id']);
+            if (!$subject || $subject->teacher_id !== auth()->id()) {
+                return response()->json(['message' => 'Forbidden: not your subject'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
+            }
+        }
+
         $data['created_by'] = auth()->id();
         $debt = Debt::create($data);
 
@@ -52,14 +83,23 @@ class DebtController extends Controller
 
     public function update(Request $request, Debt $debt)
     {
-        if (auth()->user()->role === 'user') {
+        if (!$this->canEdit()) {
             return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
+        }
+
+        if (auth()->user()->role === 'teacher' && $debt->subject?->teacher_id !== auth()->id()) {
+            return response()->json(['message' => 'Forbidden: not your subject'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
         }
 
         $data = $request->validate([
             'description' => 'sometimes|required|string',
             'status' => 'sometimes|required|in:open,rescheduled,pending_review,closed',
         ]);
+
+        if (($data['status'] ?? null) === 'closed') {
+            $debt->delete();
+            return response()->json(['message' => 'Closed and deleted'])->setEncodingOptions(JSON_UNESCAPED_UNICODE);
+        }
 
         $debt->update($data);
 
@@ -68,12 +108,6 @@ class DebtController extends Controller
 
     public function destroy(Debt $debt)
     {
-        if (auth()->user()->role === 'user') {
-            return response()->json(['message' => 'Forbidden'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
-        }
-
-        $debt->delete();
-
-        return response()->json(['message' => 'Deleted'])->setEncodingOptions(JSON_UNESCAPED_UNICODE);
+        return response()->json(['message' => 'Deletion disabled. Close debt via edit.'], 403)->setEncodingOptions(JSON_UNESCAPED_UNICODE);
     }
 }

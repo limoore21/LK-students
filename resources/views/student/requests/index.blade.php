@@ -2,9 +2,6 @@
     <x-slot name="header">
         <div class="flex justify-between items-center">
             <div class="flex items-center gap-4">
-                <a href="{{ route('dashboard') }}" class="text-slate-600 hover:text-slate-900 text-sm font-medium">
-                    &larr; На главную
-                </a>
                 <h2 class="font-semibold text-xl text-slate-900 leading-tight">
                     {{ __('Мои заявки на справки') }}
                 </h2>

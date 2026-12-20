@@ -144,39 +144,42 @@
                                     </a>
                                 @endif
 
-                                @if($achievement->status === AchievementStatus::Draft)
-                                    <a href="{{ route('achievements.edit', $achievement) }}"
-                                    class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded text-sm hover:bg-slate-200">
-                                        Редактировать
-                                    </a>
+                               @if($achievement->status === AchievementStatus::Draft)
+                                <a href="{{ route('achievements.edit', $achievement) }}"
+                                class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded text-sm hover:bg-slate-200">
+                                    Редактировать
+                                </a>
 
-                                    <form method="POST" action="{{ route('achievements.destroy', $achievement) }}"
-                                        onsubmit="return confirm('Удалить этот черновик?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                                class="px-3 py-1.5 text-rose-700 rounded text-sm hover:bg-rose-50">
-                                            Удалить
-                                        </button>
-                                    </form>
-                                @endif
+                                <form method="POST"
+                                    action="{{ route('achievements.destroy', $achievement) }}"
+                                    onsubmit="return confirm('Удалить этот черновик?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                            class="px-3 py-1.5 text-rose-700 rounded text-sm hover:bg-rose-50">
+                                        Удалить
+                                    </button>
+                                </form>
+                            @endif
 
-                                @if($achievement->status === AchievementStatus::Rejected)
-                                    <a href="{{ route('achievements.create', ['resubmit' => $achievement->id]) }}"
-                                       class="px-3 py-1.5 bg-slate-900 text-white rounded text-sm hover:bg-black">
-                                        Исправить и отправить повторно
-                                    </a>
-                                @endif
-                                @if($achievement->status === AchievementStatus::Approved)
+                            @if(
+                                $achievement->status === AchievementStatus::Rejected
+                                && $achievement->parent_id === null
+                            )
+                                <a href="{{ route('achievements.create', ['resubmit' => $achievement->id]) }}"
+                                class="px-3 py-1.5 bg-slate-900 text-white rounded text-sm hover:bg-black">
+                                    Исправить и отправить повторно
+                                </a>
+                            @endif
+
+                            @if($achievement->status === AchievementStatus::Approved)
                                 <form method="POST"
                                     action="{{ route('achievements.visibility.update', $achievement) }}">
                                     @csrf
                                     @method('PATCH')
-
                                     <input type="hidden"
                                         name="show_in_profile"
                                         value="{{ $achievement->show_in_profile ? 0 : 1 }}">
-
                                     <button type="submit" class="text-sm text-blue-900 hover:underline">
                                         {{ $achievement->show_in_profile
                                             ? 'Скрыть из профиля'

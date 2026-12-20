@@ -26,9 +26,10 @@ class GroupPolicy
     }
 
     /** Смотреть и добавлять замечания по группе */
-    public function manageRemarks(User $user, Group $group): bool
+        public function manageRemarks(User $user, Group $group): bool
     {
-        return $this->access->canViewGroup($user, $group->id);
+        return ! $this->access->isViewOnly($user)
+            && $this->access->canViewGroup($user, $group->id);
     }
 
     /** Подписать учебный день группы */

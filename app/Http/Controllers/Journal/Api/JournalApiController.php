@@ -87,7 +87,7 @@ class JournalApiController extends Controller
     public function groups(Request $request): JsonResponse
     {
         abort_unless(
-            $this->accessService->isStaff($request->user()),
+            $this->accessService->canOpenJournal($request->user()),
             403,
             'Список групп доступен только сотрудникам.'
         );

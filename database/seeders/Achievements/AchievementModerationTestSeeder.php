@@ -78,7 +78,6 @@ class AchievementModerationTestSeeder extends Seeder
             'submitted_at' => now()->subDays(10),
             'reviewed_by' => $curator1->id,
             'reviewed_at' => now()->subDays(9),
-            'reviewer_comment' => 'Отличный результат!',
         ], 'pdf');
 
         // --- История: отклонённая заявка и её повторная подача (parent_id)

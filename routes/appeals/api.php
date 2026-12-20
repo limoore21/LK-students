@@ -44,7 +44,12 @@ Route::prefix('v1')->middleware('auth')->name('api.')->group(function () {
         ->whereNumber('id')
         ->name('appeals.suggestions.show');
 
-    // Удаление предложения (admin/curator/study_office)
+    // Изменение предложения автором в течение 30 минут, пока оно открыто
+    Route::put('appeals/suggestions/{id}', [SuggestionController::class, 'update'])
+        ->whereNumber('id')
+        ->name('appeals.suggestions.update');
+
+    // Удаление предложения модератором или автором при статусе open
     Route::delete('appeals/suggestions/{id}', [SuggestionController::class, 'delete'])
         ->whereNumber('id')
         ->name('appeals.suggestions.delete');

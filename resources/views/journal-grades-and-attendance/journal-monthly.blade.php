@@ -7,6 +7,12 @@
 
     <div class="py-6">
         <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @if (session('error'))
+                <div class="bg-rose-50 border border-rose-300 text-rose-800 px-4 py-3 rounded-lg text-sm">
+                    {{ session('error') }}
+                </div>
+            @endif
+
             <div class="flex justify-between items-center">
                 <div>
                     <h1 class="text-2xl font-bold text-slate-900">Посещаемость</h1>
@@ -21,10 +27,17 @@
                        class="px-4 py-2 text-sm rounded-md bg-slate-900 text-white font-medium hover:bg-black">
                         Сводка за месяц
                     </a>
-                    <a href="{{ route('journal-grades.journal.monthly.export', request()->query()) }}"
-                       class="px-4 py-2 text-sm rounded-md bg-emerald-700 text-white font-medium hover:bg-emerald-800">
-                        Экспорт Excel
-                    </a>
+
+                    @if($groups->isNotEmpty())
+                        <a href="{{ route('journal-grades.journal.monthly.export', request()->query()) }}"
+                           class="px-4 py-2 text-sm rounded-md bg-emerald-700 text-white font-medium hover:bg-emerald-800">
+                            Экспорт Excel
+                        </a>
+                    @else
+                        <span class="px-4 py-2 text-sm rounded-md bg-slate-100 text-slate-500 border border-slate-200">
+                            Групп нет
+                        </span>
+                    @endif
                 </div>
             </div>
 
@@ -34,11 +47,13 @@
                     <div>
                         <label class="block text-sm font-medium text-slate-700">Группа</label>
                         <select name="group_id" class="mt-1 rounded-md border-slate-300 focus:border-blue-900 focus:ring-blue-900 text-sm">
-                            @foreach ($groups as $group)
+                            @forelse ($groups as $group)
                                 <option value="{{ $group->id }}" @selected($selectedGroupId === $group->id)>
                                     {{ $group->name }}
                                 </option>
-                            @endforeach
+                            @empty
+                                <option value="">Групп нет</option>
+                            @endforelse
                         </select>
                     </div>
                     <div>
@@ -68,11 +83,11 @@
 
             <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-sm overflow-x-auto">
                 <div class="text-sm font-medium text-slate-700 mb-3">
-                    {{ $monthName }} — Группа: {{ $groups->firstWhere('id', $selectedGroupId)?->name ?? '—' }}
+                    {{ $monthName }} — Группа: {{ $groups->firstWhere('id', $selectedGroupId)?->name ?? 'Групп нет' }}
                 </div>
 
                 @if (empty($report))
-                    <p class="text-slate-500 text-sm">В выбранной группе пока нет курсантов.</p>
+                    <p class="text-slate-500 text-sm">Групп нет или в выбранной группе пока нет курсантов.</p>
                 @else
                     <table class="min-w-full border-collapse border border-slate-300 text-sm">
                         <thead>
