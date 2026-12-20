@@ -37,8 +37,25 @@
                     <div>
                         <h3 class="text-sm font-medium text-slate-500">Статус</h3>
                         <p class="mt-1">
-                            <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-blue-50 text-blue-900 border border-blue-200">
-                                {{ $report->status }}
+                            <span class="px-2.5 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full border
+                                @if($report->status === 'approved') bg-emerald-50 text-emerald-800 border-emerald-200
+                                @elseif($report->status === 'rejected') bg-rose-50 text-rose-800 border-rose-200
+                                @elseif($report->status === 'returned') bg-amber-50 text-amber-800 border-amber-200
+                                @elseif($report->status === 'needs_clarification') bg-yellow-50 text-yellow-800 border-yellow-200
+                                @elseif($report->status === 'pending_head_approval') bg-indigo-50 text-indigo-800 border-indigo-200
+                                @elseif($report->status === 'sent') bg-slate-50 text-slate-800 border-slate-200
+                                @else bg-blue-50 text-blue-900 border-blue-200
+                                @endif">
+                                @switch($report->status)
+                                    @case('sent') Отправлен @break
+                                    @case('pending_approval') На согласовании @break
+                                    @case('pending_head_approval') На согласовании у зав. отделением @break
+                                    @case('returned') Возвращён на доработку @break
+                                    @case('needs_clarification') Требуется уточнение @break
+                                    @case('approved') Одобрено @break
+                                    @case('rejected') Отклонено @break
+                                    @default {{ $report->status }}
+                                @endswitch
                             </span>
                         </p>
                     </div>
